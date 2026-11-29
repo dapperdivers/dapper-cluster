@@ -1,4 +1,4 @@
-# Merlin's hourly check. A one-step scheduled Chain for now; it becomes a
+# Merlin's routine check. A one-step scheduled Chain for now; it becomes a
 # schedule Trigger with a knight target when operator-managed CronJobs
 # (roundtable-k8s/roundtable#565) are deployed.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/chain_v1alpha1.json
@@ -11,12 +11,14 @@ metadata:
 spec:
   roundTableRef:
     name: roundtable-dev
-  description: "The orchestrator's 30-minute factory check"
-  # Hourly since 2026-11-28 (owner). It was every 30 minutes until it was
-  # suspended on 2026-11-27: on Fable, with a 25 minute limit, it ran almost
-  # continuously and often timed out under load. Offset from the external
-  # session's check (:17 and :47) while both run.
-  schedule: "2 * * * *"
+  description: "The orchestrator's routine factory check"
+  # Every four hours on Sonnet since 2026-11-29 (owner: "it should be very
+  # quiet"). An idle check on Fable cost about $1 to $2, hourly, so about $30
+  # to $48 a day to confirm nothing was happening. History: every 30 minutes
+  # until suspended on 2026-11-27, hourly from 2026-11-28. When the table is
+  # given a large batch, set this back to hourly for the day, or let the
+  # event-driven wake (roundtable-k8s/roundtable issue) replace the timer.
+  schedule: "2 */4 * * *"
   # Longer than the knight's 25 minute task limit, so a slow start (cold pod)
   # does not fail the run while the task is still going.
   timeoutSeconds: 1740
@@ -24,6 +26,9 @@ spec:
     - name: check
       knightRef:
         name: merlin
+      # The routine check (status, tend, queue) does not need the knight's
+      # default model. One-off tasks sent to merlin still use it.
+      model: sonnet
       timeoutSeconds: 1500
       task: |
         Run the orchestrator check now, following the project/orchestrator
