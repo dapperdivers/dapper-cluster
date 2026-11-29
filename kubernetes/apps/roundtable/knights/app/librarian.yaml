@@ -12,7 +12,7 @@ metadata:
     ai.roundtable.io/round-table: personal
     ai.roundtable.io/table: personal
 spec:
-  image: ghcr.io/roundtable-k8s/claude-knight:aa475f7e034078f1daa872a1d6688a5bf7e9f2c7
+  image: ghcr.io/roundtable-k8s/claude-knight:977d530d37317cd7e0187fe2ffd80c161878849a
   domain: librarian
   model: haiku
   skills:
