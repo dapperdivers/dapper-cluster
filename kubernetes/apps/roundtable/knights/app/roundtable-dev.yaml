@@ -73,7 +73,7 @@ spec:
     # safety comes from narrow credentials, review and merge-guard instead
     # (whiteboard decision 7, roundtable-k8s/roundtable#377). The needs-human
     # label still keeps an issue with a human.
-    # TRIAL until 2026-11-28 (owner decision 2026-11-25, see
+    # TRIAL until 2026-12-13 (owner decision 2026-11-25, extended 2026-11-29, see
     # infrastructure/app/github-token.yaml): the token may push workflow
     # files, so issues that mention them are picked up too. The list cannot be
     # left empty (the CRD default would come back, with its secret/auth
