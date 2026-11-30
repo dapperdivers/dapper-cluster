@@ -24,6 +24,7 @@ resources:
   - librarian.yaml
   - intel-triage.yaml
   - chain-intel-triage.yaml
+  - chain-librarian-jobs.yaml
   - chain-morning-briefing.yaml
   # Native nightwatch: a scheduled task for tristan (operator-owned CronJob)
   - trigger-nightwatch.yaml
