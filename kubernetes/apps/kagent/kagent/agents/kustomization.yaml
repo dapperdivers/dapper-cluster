@@ -7,8 +7,6 @@ resources:
   # tool servers (RemoteMCPServers), one file per concern.
   - ./platform
   # One file per agent (its AgentTemplate + Agent only). To add an agent, add a file here.
-  - ./blog-drafter.yaml
-  - ./blog-scout.yaml
   - ./claude.yaml
   - ./feeds-curator.yaml
   - ./feeds-digest.yaml
@@ -18,7 +16,4 @@ resources:
   - ./link-suggester.yaml
   - ./night-editor.yaml
   - ./nightwatch.yaml
-  - ./reading-processor.yaml
   - ./security-brief.yaml
-  - ./voice-librarian.yaml
-  - ./voice-processor.yaml
