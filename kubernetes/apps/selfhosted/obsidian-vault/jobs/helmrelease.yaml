@@ -193,50 +193,6 @@ spec:
           labels: *callsAgents
           automountServiceAccountToken: true
 
-      # Voice drop folder: audio saved anywhere under <vault>/Inbox/Voice/ is transcribed
-      # (Speaches), processed into a note, and moved to Attachments/Voice/.
-      voice-inbox:
-        type: cronjob
-        cronjob:
-          # Suspended 2026-11-30: patsy runs this job natively on Round Table
-          # (roundtable/knights/app/triggers-vault-jobs.yaml). Both would edit the
-          # same notes, so only one may run; to go back, remove this line and
-          # suspend the Trigger. Removed with the rest of the kagent jobs
-          # (roundtable-k8s/roundtable#214).
-          suspend: true
-          schedule: "*/15 * * * *"
-          timeZone: *timeZone
-          concurrencyPolicy: Forbid
-          activeDeadlineSeconds: 3000
-          successfulJobsHistory: 1
-          failedJobsHistory: 2
-        containers:
-          app:
-            image: *image
-            args: [voice-inbox]
-            env:
-              <<: *jobEnv
-              STT_URL: http://speaches.ai.svc.cluster.local:8000
-              STT_MODEL: deepdml/faster-whisper-large-v3-turbo-ct2
-              # kagent `voice-processor` agent (Claude subscription) that processes each memo in one call:
-              # summary, tasks with due dates, facts filed per folder, zettels. Unset to process
-              # with the local model and the librarian only; they stay as the fallback.
-              PROCESSOR_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/voice-processor
-              # Fallback: local kagent agent that suggests filing, related notes and zettels.
-              LIBRARIAN_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/voice-librarian
-              BACKFILL_PER_RUN: "2"
-              SYNCTHING_URL: *syncthingUrl
-              SYNCTHING_API_KEY: *syncthingKey
-            resources:
-              requests:
-                cpu: 10m
-                memory: 64Mi
-              limits:
-                memory: 512Mi # whole recording is read into memory for the upload
-            securityContext: *jobSecurityContext
-        pod:
-          labels: *callsAgents
-
       # Reading inbox: articles starred in Miniflux become notes under <vault>/Inbox/Reading/
       # (link, feed and article text). Reads Miniflux with GET requests only; a ledger beside
       # the notes stops a filed or deleted note being written again. Its own job, so a
@@ -304,45 +260,6 @@ spec:
                 memory: 512Mi # scoring the 30-day sample OOMs at the shared 256Mi
             securityContext: *jobSecurityContext
 
-      # Hourly: each new article note under Inbox/Reading gets a "Digest" section from the
-      # kagent `reading-processor` agent (Claude subscription): summary, why it matters,
-      # related notes, a filing folder and ideas worth keeping. The script validates the
-      # answer and never edits a note touched in the last few minutes. At most five
-      # articles a run; on a usage limit it stops and picks up next hour.
-      # READING_AUTOFILE: a note that has its digest is then moved, by the next run, out of
-      # the inbox into the folder the agent chose (Library/Reading when it chose none). Nobody
-      # reviews the move: a starred article counts as read. Remove the setting to go back to
-      # filing by hand; notes already moved stay where they are.
-      reading-process:
-        type: cronjob
-        cronjob:
-          # Suspended 2026-11-30: patsy runs this job natively on Round Table
-          # (roundtable/knights/app/triggers-vault-jobs.yaml). Both would edit the
-          # same notes, so only one may run; to go back, remove this line and
-          # suspend the Trigger. Removed with the rest of the kagent jobs
-          # (roundtable-k8s/roundtable#214).
-          suspend: true
-          schedule: "40 * * * *"
-          timeZone: *timeZone
-          concurrencyPolicy: Forbid
-          activeDeadlineSeconds: 3300
-          successfulJobsHistory: 1
-          failedJobsHistory: 2
-        containers:
-          app:
-            image: *image
-            args: [reading-process]
-            env:
-              <<: *jobEnv
-              READING_AGENT_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/reading-processor
-              READING_AUTOFILE: "true"
-              SYNCTHING_URL: *syncthingUrl
-              SYNCTHING_API_KEY: *syncthingKey
-            resources: *jobResources
-            securityContext: *jobSecurityContext
-        pod:
-          labels: *callsAgents
-
       # 00:20: a few notes that have no link to or from another note are sent, one per call,
       # to the kagent `link-suggester` agent (Claude subscription, Haiku), which names the
       # existing notes each relates to. The script checks every suggested path against the
@@ -366,81 +283,6 @@ spec:
               <<: *jobEnv
               LINK_AGENT_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/link-suggester
               LINK_SUGGEST_PER_RUN: "3"
-              SYNCTHING_URL: *syncthingUrl
-              SYNCTHING_API_KEY: *syncthingKey
-            resources: *jobResources
-            securityContext: *jobSecurityContext
-        pod:
-          labels: *callsAgents
-
-      # Sundays and Wednesdays 05:30: article notes filed in the last two weeks and not yet
-      # shown to it (digest and the owner's own notes only) go to the kagent `blog-scout`
-      # agent (Claude subscription, Sonnet) in one
-      # call, which proposes the few worth a blog post, grounded in the owner's notes. The
-      # script validates every idea (pillar folder exists, sources are the owner's curated
-      # notes, articles were sent, title is new) and writes each as a NEW note under
-      # Projects/Blog/Ideas/<pillar>/ with stage: suggested. It never edits or overwrites a
-      # note, and nothing here publishes: posts reach the site only through the separate push.
-      # Timed after the night jobs (to 04:30), before weekly-review (07:00), clear of
-      # reading-process (:40), which shares the usage limit.
-      blog-scout:
-        type: cronjob
-        cronjob:
-          # Suspended 2026-11-30: patsy runs this job natively on Round Table
-          # (roundtable/knights/app/triggers-vault-jobs.yaml). Both would edit the
-          # same notes, so only one may run; to go back, remove this line and
-          # suspend the Trigger. Removed with the rest of the kagent jobs
-          # (roundtable-k8s/roundtable#214).
-          suspend: true
-          schedule: "30 5 * * 0,3"
-          timeZone: *timeZone
-          concurrencyPolicy: Forbid
-          activeDeadlineSeconds: 1800
-          successfulJobsHistory: 1
-          failedJobsHistory: 2
-        containers:
-          app:
-            image: *image
-            args: [blog-scout]
-            env:
-              <<: *jobEnv
-              BLOG_AGENT_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/blog-scout
-              SYNCTHING_URL: *syncthingUrl
-              SYNCTHING_API_KEY: *syncthingKey
-            resources: *jobResources
-            securityContext: *jobSecurityContext
-        pod:
-          labels: *callsAgents
-
-      # Hourly at :25: drafts the blog notes the owner set to `stage: drafting` (one per run,
-      # oldest first, once the note has been left alone for 10 minutes) with the kagent
-      # `blog-drafter` agent (Claude subscription, Opus). The post goes under the note's
-      # `## Draft`, with a `## Draft check` list of claims above it, and the note moves to
-      # `stage: draft`. It never overwrites text under `## Draft`, and nothing here
-      # publishes. A run with nothing at `stage: drafting` makes no call. Clear of
-      # reading-process (:40), which shares the usage limit.
-      blog-drafter:
-        type: cronjob
-        cronjob:
-          # Suspended 2026-11-30: patsy runs this job natively on Round Table
-          # (roundtable/knights/app/triggers-vault-jobs.yaml). Both would edit the
-          # same notes, so only one may run; to go back, remove this line and
-          # suspend the Trigger. Removed with the rest of the kagent jobs
-          # (roundtable-k8s/roundtable#214).
-          suspend: true
-          schedule: "25 * * * *"
-          timeZone: *timeZone
-          concurrencyPolicy: Forbid
-          activeDeadlineSeconds: 1800
-          successfulJobsHistory: 1
-          failedJobsHistory: 2
-        containers:
-          app:
-            image: *image
-            args: [blog-drafter]
-            env:
-              <<: *jobEnv
-              BLOG_DRAFT_AGENT_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/blog-drafter
               SYNCTHING_URL: *syncthingUrl
               SYNCTHING_API_KEY: *syncthingKey
             resources: *jobResources

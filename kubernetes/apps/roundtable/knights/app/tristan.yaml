@@ -118,7 +118,7 @@ spec:
     - name: MAX_TRIAGE
       value: "5"
     - name: TZ
-      value: America/Chicago
+      value: America/New_York
     - name: CLAUDE_AUTH_MODE
       value: subscription
     # Stop taking tasks once any plan window is 80% used, so the personal

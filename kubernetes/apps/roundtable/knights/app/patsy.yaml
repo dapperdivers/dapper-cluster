@@ -101,7 +101,7 @@ spec:
       value: "/data/scratch/.cache"
     # Settings the vault-jobs scripts read (the values the old CronJobs used).
     - name: TZ
-      value: America/Chicago
+      value: America/New_York
     # reading-process: move a digested article out of the inbox on the next run.
     - name: READING_AUTOFILE
       value: "true"

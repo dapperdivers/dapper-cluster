@@ -7,7 +7,7 @@
 # runs (triggers-vault-jobs.yaml).
 #
 # Runs beside the kagent-based vault-jobs CronJob (selfhosted/vault-jobs-nightwatch,
-# same time) and writes to its own folder, Agents/NightWatch-rt/, with its own
+# 03:00 Central; this one runs at 03:00 Eastern, an hour earlier) and writes to its own folder, Agents/NightWatch-rt/, with its own
 # ledger, so the two can be compared night by night before the old one retires.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
 ---
@@ -22,7 +22,7 @@ spec:
   source:
     schedule:
       cron: "0 3 * * *"
-      timeZone: America/Chicago
+      timeZone: America/New_York
       # A run missed by more than two hours is skipped, not run late.
       startingDeadlineSeconds: 7200
   concurrency:

@@ -9,13 +9,14 @@
 # what each job wants is printed by the script itself, so it lives in one place.
 #
 # These replace the kagent-based CronJobs in selfhosted/obsidian-vault/jobs. Four of
-# them edit the same notes in place, so they cannot run beside the old job: that
-# CronJob is suspended there, and unsuspending it (and suspending the Trigger here)
-# is the way back. link-suggester only writes its own review note, so it still runs
-# beside the old job, into Agents/Generated-rt/, until the owner has compared them.
+# them edit the same notes in place, so they cannot run beside the old job: those
+# four CronJobs were removed when these arrived (git history has them).
+# link-suggester only writes its own review note, so it still runs beside the old
+# job, into Agents/Generated-rt/, until the owner has compared them.
 #
-# Schedules: as the old jobs, except voice-inbox (every 30 minutes, was 15) and
-# blog-drafter (every two hours, was hourly). A native run wakes patsy and takes a
+# Schedules: the old jobs' clock times, now in Eastern time (the owner's zone; the
+# old CronJobs ran on the cluster's TIME_ZONE), except voice-inbox (every 30
+# minutes, was 15) and blog-drafter (every two hours, was hourly). A native run wakes patsy and takes a
 # model turn even when there is nothing to do, where the old job only checked a
 # folder; change the cron lines to trade that against how soon a memo or a draft
 # is picked up.
@@ -32,7 +33,7 @@ spec:
   source:
     schedule:
       cron: "20 0 * * *"
-      timeZone: America/Chicago
+      timeZone: America/New_York
       # A run missed by more than two hours is skipped, not run late.
       startingDeadlineSeconds: 7200
   concurrency:
@@ -78,7 +79,7 @@ spec:
   source:
     schedule:
       cron: "40 * * * *"
-      timeZone: America/Chicago
+      timeZone: America/New_York
       # A run missed by more than two hours is skipped, not run late.
       startingDeadlineSeconds: 7200
   concurrency:
@@ -124,7 +125,7 @@ spec:
   source:
     schedule:
       cron: "30 5 * * 0,3"
-      timeZone: America/Chicago
+      timeZone: America/New_York
       # A run missed by more than two hours is skipped, not run late.
       startingDeadlineSeconds: 7200
   concurrency:
@@ -170,7 +171,7 @@ spec:
   source:
     schedule:
       cron: "25 */2 * * *"
-      timeZone: America/Chicago
+      timeZone: America/New_York
       # A run missed by more than two hours is skipped, not run late.
       startingDeadlineSeconds: 7200
   concurrency:
@@ -217,7 +218,7 @@ spec:
   source:
     schedule:
       cron: "5,35 * * * *"
-      timeZone: America/Chicago
+      timeZone: America/New_York
       # A run missed by more than two hours is skipped, not run late.
       startingDeadlineSeconds: 7200
   concurrency:
