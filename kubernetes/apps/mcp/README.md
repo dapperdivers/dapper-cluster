@@ -1,8 +1,7 @@
 # MCP tool servers
 
 In-cluster MCP servers that agents call for tools. They sit in their own namespace so they
-do not depend on any one agent platform: Round Table knights use them today, and kagent
-agents do while kagent is still installed.
+do not depend on any one agent platform. Round Table knights are the callers today.
 
 | Folder          | Service                     | Tools                                                                                    |
 | --------------- | --------------------------- | ---------------------------------------------------------------------------------------- |
@@ -18,17 +17,13 @@ data only, reach the public internet on 443 and nothing in the cluster or on the
 share one bearer token, `MCP_SERVERS_TOKEN` in Infisical. `miniflux-mcp` holds the owner's
 reader key, reaches Miniflux only, and has its own token, `MINIFLUX_MCP_TOKEN`.
 
-The vault tool server is not here: it lives beside the vault, in `selfhosted/vault-mcp/`.
-
 ## Who may call them
 
-Each server's `ciliumnetworkpolicy.yaml` admits Round Table knight pods, the kagent
-controller and Agent Substrate's egress gateway. The bearer token is checked on every
-`/mcp` request.
+Each server's `ciliumnetworkpolicy.yaml` admits Round Table knight pods and nothing else.
+The bearer token is checked on every `/mcp` request.
 
 A caller keeps its own copy of the `Authorization` header, read from the same Infisical
-key: `roundtable/knights/app/mcp-auth.yaml` for knights, and
-`kagent/kagent/agents/platform/mcp-auth.yaml` for kagent's `RemoteMCPServer` objects.
+key: `roundtable/knights/app/mcp-auth.yaml` for knights.
 
 To give a knight one of these servers, list it on the knight under `spec.mcpServers` and
 `spec.egress.allowedServices` (namespace `mcp`, the pod port from the table).

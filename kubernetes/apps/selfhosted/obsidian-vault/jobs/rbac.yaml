@@ -27,6 +27,3 @@ rules:
   - apiGroups: ["cert-manager.io"]
     resources: ["certificates"]
     verbs: ["get", "list"]
-  - apiGroups: ["api.kagent.dev"]
-    resources: ["agents"]
-    verbs: ["get", "list"]

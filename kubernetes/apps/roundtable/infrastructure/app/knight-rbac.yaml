@@ -46,7 +46,7 @@ subjects:
 ---
 # tristan runs nightwatch (nightwatch.py from the vault-jobs image): give it the
 # narrow read-only role that job needs (Flux objects, Jobs, VolSync sources,
-# Certificates, kagent Agents; no Secrets). The role is defined in
+# Certificates; no Secrets). The role is defined in
 # kubernetes/apps/selfhosted/obsidian-vault/jobs/rbac.yaml.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
