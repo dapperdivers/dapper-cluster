@@ -97,7 +97,7 @@ Notes on the table:
 
 - `night-shift` does much more than feeds (security section, topic sections, vault research).
   Only its Feeds and Pipeline health parts belong to this pipeline. The `feeds-digest` agent
-  reads Miniflux through the `miniflux` tool server (`kagent/miniflux-mcp`); the job itself never
+  reads Miniflux through the `miniflux` tool server (`mcp/miniflux-mcp`); the job itself never
   talks to Miniflux.
 - Kubernetes retries a failed run (`backoffLimit` is 6 on the live CronJobs) until the Job's
   deadline. A CronJob whose last run failed raises the

@@ -63,13 +63,13 @@ spec:
         ports: [8080]
       # MCP servers (see mcpServers below).
       - name: miniflux-mcp
-        namespace: kagent
+        namespace: mcp
         ports: [8080]
       - name: web-fetch
-        namespace: kagent
+        namespace: mcp
         ports: [8000]
       - name: deals-mcp
-        namespace: kagent
+        namespace: mcp
         ports: [8000]
   # Scales to zero when idle and back up when a task arrives (KEDA on the
   # knight's JetStream consumer); the pod stays 15 minutes after its last task.
@@ -81,7 +81,7 @@ spec:
   mcpServers:
     - name: miniflux
       transport: streamable-http
-      url: http://miniflux-mcp.kagent.svc.cluster.local:8080/mcp
+      url: http://miniflux-mcp.mcp.svc.cluster.local:8080/mcp
       headersFrom:
         - name: Authorization
           valueFrom:
@@ -90,7 +90,7 @@ spec:
               key: Authorization
     - name: web-fetch
       transport: streamable-http
-      url: http://web-fetch.kagent.svc.cluster.local:8000/mcp
+      url: http://web-fetch.mcp.svc.cluster.local:8000/mcp
       headersFrom:
         - name: Authorization
           valueFrom:
@@ -101,7 +101,7 @@ spec:
     # and GSA Auctions lots.
     - name: deals
       transport: streamable-http
-      url: http://deals-mcp.kagent.svc.cluster.local:8000/mcp
+      url: http://deals-mcp.mcp.svc.cluster.local:8000/mcp
       headersFrom:
         - name: Authorization
           valueFrom:

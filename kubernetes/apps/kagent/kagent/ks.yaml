@@ -71,7 +71,7 @@ spec:
     - name: vault-mcp
       namespace: selfhosted
     - name: web-fetch
-      namespace: kagent
+      namespace: mcp
     - name: external-secrets-stores
       namespace: external-secrets
   path: ./kubernetes/apps/kagent/kagent/agents

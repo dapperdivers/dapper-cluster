@@ -5,20 +5,15 @@ Agent Substrate, with the in-cluster Ollama instances as the model backend.
 UI: `https://kagent.${SECRET_DOMAIN}` (internal gateway, Authentik forward-auth).
 Tracking issue: #4777.
 
-**This is one stack spread over three namespaces** (plus the vault tool server in `selfhosted`). Upstream fixes the split: agents
+**This is one stack spread over three namespaces** (plus the vault tool server in `selfhosted` and the other tool servers in `mcp`, see `kubernetes/apps/mcp/README.md`). Upstream fixes the split: agents
 run in `kagent`, kept apart from the Substrate control plane and its signing keys.
 
-| Folder (= namespace)                | Flux Kustomizations                               | What it runs                                                                                                                                                                                                                |
-| ----------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `podcertificate-controller-system/` | `substrate-podcert`                               | Cluster-wide signer for Kubernetes PodCertificates. Issues the service TLS and pod identity certs every Substrate pod mounts.                                                                                               |
-| `ate-system/`                       | `substrate-crds`, `substrate-atelet`, `substrate` | Agent Substrate: API, identity server, router, egress gateway, RustFS snapshot store, and the `atelet` node agent.                                                                                                          |
-| `kagent/` (here)                    | `kagent-crds`, `kagent`, `kagent-agents`          | kagent controller and UI, the gVisor `WorkerPool` where agents actually run, the Ollama `ModelConfig`, and the agents.                                                                                                      |
-| `selfhosted/vault-mcp/`             | `vault-mcp`                                       | The Obsidian vault, mounted read-only, served to agents as an MCP tool server (`RemoteMCPServer` `vault`).                                                                                                                  |
-| `kagent/miniflux-mcp/`              | `miniflux-mcp`                                    | The Miniflux RSS reader served to agents as an MCP tool server (`RemoteMCPServer` `miniflux`); network policy lets it reach Miniflux only, and only kagent may call it.                                                     |
-| `kagent/web-fetch/`                 | `web-fetch`                                       | Reads public web pages as Markdown for agents (`RemoteMCPServer` `web-fetch`); image from `dapperdivers/mcp-servers`. Public internet only, never the cluster or LAN.                                                       |
-| `kagent/deals-mcp/`                 | `deals-mcp`                                       | Hardware price lookups from official APIs, eBay Browse and GSA Auctions (`RemoteMCPServer` `deals`, two read-only search tools). Code and image: `dapperdivers/mcp-servers`. Public internet only, callable by kagent only. |
-| `kagent/weather-mcp/`               | `weather-mcp`                                     | US forecast, weather alerts and tonight's sky for a point (`RemoteMCPServer` `weather`: `weather_outlook`, `night_sky`). Code and image: `dapperdivers/mcp-servers`. Public internet only, callable by kagent only.         |
-| `kagent/cve-mcp/`                   | `cve-mcp`                                         | CVE lookups: NVD severity, CISA known-exploited status, EPSS score, recent KEV additions (`RemoteMCPServer` `cve`). Code and image: `dapperdivers/mcp-servers`. Public internet only, callable by kagent only.              |
+| Folder (= namespace)                | Flux Kustomizations                               | What it runs                                                                                                                  |
+| ----------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `podcertificate-controller-system/` | `substrate-podcert`                               | Cluster-wide signer for Kubernetes PodCertificates. Issues the service TLS and pod identity certs every Substrate pod mounts. |
+| `ate-system/`                       | `substrate-crds`, `substrate-atelet`, `substrate` | Agent Substrate: API, identity server, router, egress gateway, RustFS snapshot store, and the `atelet` node agent.            |
+| `kagent/` (here)                    | `kagent-crds`, `kagent`, `kagent-agents`          | kagent controller and UI, the gVisor `WorkerPool` where agents actually run, the Ollama `ModelConfig`, and the agents.        |
+| `selfhosted/vault-mcp/`             | `vault-mcp`                                       | The Obsidian vault, mounted read-only, served to agents as an MCP tool server (`RemoteMCPServer` `vault`).                    |
 
 Install order (enforced with `dependsOn`):
 
