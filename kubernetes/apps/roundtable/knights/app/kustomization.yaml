@@ -27,8 +27,8 @@ resources:
   - chain-morning-briefing.yaml
   # Native nightwatch: a scheduled task for tristan (operator-owned CronJob)
   - trigger-nightwatch.yaml
-  # Native link-suggester: a scheduled task for patsy
-  - trigger-link-suggester.yaml
+  # The native vault jobs: scheduled tasks for patsy
+  - triggers-vault-jobs.yaml
   # The personal table's builder, working in the owner's own repositories
   - bors.yaml
   # Round Table dev team (roundtable-k8s/roundtable#187)

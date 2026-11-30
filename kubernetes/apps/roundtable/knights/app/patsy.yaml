@@ -46,6 +46,11 @@ spec:
   egress:
     allowedHosts:
       - api.github.com
+    allowedServices:
+      # voice-inbox sends each new recording here to be transcribed.
+      - name: speaches
+        namespace: ai
+        ports: [8000]
   # Scales to zero when idle and back up when a task arrives.
   lifecycle:
     suspendPolicy: auto
@@ -74,12 +79,12 @@ spec:
     # started by a Trigger (roundtable-k8s/roundtable#214).
     - name: vault-jobs
       oci:
-        reference: ghcr.io/dapperdivers/vault-jobs:2026.11.30.22@sha256:064a6c335edab6c2f483a10c56434543f9c31fa8e6479c29bb2f170432bda0eb
+        reference: ghcr.io/dapperdivers/vault-jobs:2026.11.30.24@sha256:6baccf590617b9a17f945da028d40d2b37765247b863d4435feb5ddd16371428
         pullPolicy: IfNotPresent
   workspace:
     size: "10Gi"
   concurrency: 2
-  taskTimeoutSeconds: 1800
+  taskTimeoutSeconds: 3000 # voice-inbox transcribes before it asks (its Trigger allows 3000s)
   envFrom:
     - secretRef:
         name: claude-setup-token # CLAUDE_CODE_OAUTH_TOKEN
@@ -94,6 +99,12 @@ spec:
       value: "/data/scratch"
     - name: XDG_CACHE_HOME
       value: "/data/scratch/.cache"
+    # Settings the vault-jobs scripts read (the values the old CronJobs used).
+    - name: TZ
+      value: America/Chicago
+    # reading-process: move a digested article out of the inbox on the next run.
+    - name: READING_AUTOFILE
+      value: "true"
   prompt:
     identity: |
       You are Patsy, the loyal coconut carrier of the Round Table.
