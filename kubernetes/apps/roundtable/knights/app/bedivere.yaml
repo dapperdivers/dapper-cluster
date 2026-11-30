@@ -52,7 +52,7 @@ spec:
         - name: Authorization
           valueFrom:
             secretKeyRef:
-              name: mcp-weather-auth
+              name: mcp-servers-auth
               key: Authorization
   nats:
     url: nats://nats.database.svc:4222
