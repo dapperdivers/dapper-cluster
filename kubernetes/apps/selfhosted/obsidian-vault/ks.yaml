@@ -85,10 +85,10 @@ spec:
       VOLSYNC_CACHE_CAPACITY: 1Gi
       VOLSYNC_PGID: "1000"
 ---
-# The scheduled vault jobs (HelmRelease `vault-jobs`): snapshot, nightly descriptions/health,
-# weekly review, voice inbox, night shift, night watch, and the reading pipeline: feed
-# sorter, reading inbox, reading process, Miniflux export; see README.md. To add a job, add
-# a controller to jobs/helmrelease.yaml.
+# The vault jobs that run as CronJobs (HelmRelease `vault-jobs`): snapshot, nightly
+# descriptions/health, weekly review, the suspended night shift, and the reading pipeline's
+# feed sorter, reading inbox and Miniflux export. The jobs that need Claude run on Round
+# Table; see README.md. To add a CronJob, add a controller to jobs/helmrelease.yaml.
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization

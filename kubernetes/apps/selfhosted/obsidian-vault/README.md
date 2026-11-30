@@ -1,36 +1,93 @@
-# obsidian-vault: the reading pipeline
+# obsidian-vault
 
-An operator's guide to the CronJobs that connect the feed reader (Miniflux, `selfhosted/miniflux`)
-to the Obsidian vault: a sorter that thins out one high-volume category, an inbox that turns
-starred articles into notes, an agent that writes a digest into each note, the Feeds and
-Pipeline health sections of the morning brief, and a nightly export of the reader's
-configuration.
+The Obsidian vault in the cluster: a Syncthing hub that keeps it in step with the owner's
+devices, and the scheduled jobs that read and write it. Most of this guide is about the
+reading pipeline, the jobs that connect the feed reader (Miniflux, `selfhosted/miniflux`) to
+the vault.
 
-The same HelmRelease (`vault-jobs`, in `jobs/`) also runs the other vault jobs (`snapshot`,
-`nightly`, `weekly-review`, `voice-inbox`, `nightwatch`); the Syncthing hub is the
-`obsidian-vault` HelmRelease in `app/`. They are not covered here.
+## What is here
 
-> **Where the model jobs run now (2026-11-30).** `reading-process`, `voice-inbox`, `blog-scout`
-> and `blog-drafter` are no longer CronJobs in this HelmRelease. Patsy, a Round Table knight,
-> runs the same scripts natively: one Trigger each in
-> `kubernetes/apps/roundtable/knights/app/triggers-vault-jobs.yaml`, on Eastern time, with no
-> kagent agent involved. Their settings, vault paths and what they write are as described
-> below. What differs is how to look at a run: `kubectl get triggers -n roundtable`, and the
-> knight's reply, which ends with the script's `<job>: filed N of M answer(s)` line. Where a
-> section below names the CronJob or the kagent agent for one of these four jobs, it describes
-> the old arrangement. `night-shift` is suspended; the morning brief is the Round Table
-> `morning-briefing` chain.
+| Folder                 | Flux Kustomization      | What it holds                                                                                                                      |
+| ---------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `vaults/second-brain/` | `obsidian-second-brain` | The vault's volume (`obsidian-second-brain`, CephFS, ReadWriteMany) and its hourly VolSync backup. One folder per vault.           |
+| `app/`                 | `obsidian-vault`        | The Syncthing hub (HelmRelease `obsidian-vault`), its config volume, and the secrets the jobs read.                                |
+| `jobs/`                | `vault-jobs`            | The jobs that run as Kubernetes CronJobs (HelmRelease `vault-jobs`), and the read-only ClusterRole Night Watch uses (`rbac.yaml`). |
 
-> **The scripts are moving.** The job scripts are being moved out of this repository into a
-> private one that builds an image (`dapperdivers/vault-jobs`). This guide therefore names jobs,
-> environment variables and vault paths, which stay the same, and keeps file paths to
-> [Where the code lives](#where-the-code-lives). If a path there is gone, the move has happened.
+Related, outside this folder:
 
-## How an article moves
+- **Job scripts**: the private `dapperdivers/vault-jobs` repository, which builds the public
+  image `ghcr.io/dapperdivers/vault-jobs`. One Python script per job; each script's docstring
+  is its reference. No script lives in this repository.
+- **Jobs that need a model**: Round Table Triggers in
+  `kubernetes/apps/roundtable/knights/app/` (`triggers-vault-jobs.yaml`,
+  `trigger-nightwatch.yaml`). A knight runs the same script from the same image.
+- **The vault as a tool server**: `selfhosted/vault-mcp` serves the vault read-only to agents.
+
+### The Syncthing hub
+
+Deployment `obsidian-vault-syncthing`. Its UI is `https://vault-sync.${SECRET_DOMAIN}` on the
+internal gateway; devices sync to port 22000 on its own load-balancer address
+(`OBSIDIAN_VAULT_VIP_GATEWAY`). The config volume (`obsidian-vault`) holds the hub's identity
+and is backed up, so the device ID survives a rebuild. The API key is pinned from the
+SOPS-encrypted Secret `obsidian-vault-secret`, so the jobs' copy of it cannot drift.
+
+Each vault is mounted at `/data/<vault>` in the hub and `/vaults/<vault>` in the CronJobs. A
+vault that has no `.stfolder` marker is not synced yet, and every job skips it.
+
+## Jobs
+
+There are two ways a job runs. Both run the same scripts.
+
+### CronJobs (`vault-jobs` HelmRelease, namespace `selfhosted`)
+
+Jobs that need no model, or only the local one. The CronJob is named `vault-jobs-<job>`.
+Schedules are in the cluster's `${TIME_ZONE}` (`America/Chicago`). Every job has
+`concurrencyPolicy: Forbid`, keeps one successful and two failed Jobs, and asks the Syncthing
+hub for a rescan after writing.
+
+| Job               | Schedule        | What it does                                                                                                                                      |
+| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `snapshot`        | `15 * * * *`    | Writes `Vault Snapshot.md` and `Vault Catalog.md` under `Agents/Generated/`: plain-Markdown views for agents that read raw files.                 |
+| `nightly`         | `0 2 * * *`     | Fills in missing `description:` frontmatter with the local model, then writes `Agents/Generated/Vault Health.md`.                                 |
+| `weekly-review`   | `0 7 * * 0`     | Writes the weekly review note under `Journal/<year>/Weekly/`.                                                                                     |
+| `feed-sorter`     | `10,40 * * * *` | Reading pipeline: scores new entries of one Miniflux category and marks the low-scoring part read.                                                |
+| `reading-inbox`   | `*/15 * * * *`  | Reading pipeline: one note under `Inbox/Reading/` per newly starred article.                                                                      |
+| `miniflux-export` | `30 1 * * *`    | Reading pipeline: copies the reader's configuration into `System/Miniflux/` and writes `Agents/Generated/Feed Health.md`.                         |
+| `night-shift`     | suspended       | The old morning brief, and the only job left that calls kagent agents. Replaced by the Round Table `morning-briefing-phase1` chain on 2026-11-26. |
+
+### Round Table Triggers (namespace `roundtable`)
+
+Jobs that need Claude. A Trigger hands a knight a task on a schedule; the knight runs the
+script's `--collect` half, answers the requests it prints, and runs its `--file` half, which
+checks the answers and does the writing. The knight never writes to the vault itself.
+Schedules are in `America/New_York`.
+
+| Job               | Schedule       | Knight (model)   | What it does                                                                                                                     |
+| ----------------- | -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `reading-process` | `40 * * * *`   | patsy (Haiku)    | Reading pipeline: adds a `## Digest` section to each new article note, and files the notes digested on an earlier run.           |
+| `voice-inbox`     | `5,35 * * * *` | patsy (Haiku)    | Turns recordings in `Inbox/Voice/` into transcribed, summarised notes.                                                           |
+| `link-suggester`  | `20 0 * * *`   | patsy (Sonnet)   | Asks which existing notes a few unlinked notes relate to and writes `Agents/Generated/Link Suggestions.md`. Never edits a note.  |
+| `blog-scout`      | `30 5 * * 0,3` | patsy (Sonnet)   | Suggests blog post ideas from recently filed articles.                                                                           |
+| `blog-drafter`    | `25 6 * * *`   | patsy (Opus)     | Writes the first draft of a blog note the owner set to `stage: drafting`.                                                        |
+| `nightwatch`      | `0 3 * * *`    | tristan (Sonnet) | Checks the cluster with read-only access, triages what is new, and writes `Agents/NightWatch/<date>.md` with a ledger beside it. |
+
+Things that differ from a CronJob:
+
+- A run wakes the knight and takes a model turn even when there is nothing to do. That is why
+  the two jobs that poll often run on Haiku. The cron line and the model in the Trigger are
+  the knobs.
+- Knights scale to zero when idle. `Suspended` in `kubectl get knights -n roundtable` is
+  normal; a task wakes the knight.
+- The knights run on the Claude subscription and stop taking tasks once a usage window is 80%
+  used (`CLAUDE_PLAN_RESERVE` on the Knight).
+- Settings are environment variables on the Knight (`patsy.yaml`, `tristan.yaml`), not in the
+  `vault-jobs` HelmRelease, because the script runs in the knight's pod.
+
+## The reading pipeline
 
 ```mermaid
 flowchart TD
-    web(["Feeds on the web"]) -->|"polled every 30 min"| mf[("Miniflux")]
+    web(["Feeds on the web"]) --> mf[("Miniflux")]
     profile["System/Feed Interests.md<br/>(owner edits)"] --> sorter
     mf -->|"new unread entries,<br/>one category"| sorter["feed-sorter"]
     sorter -->|"marks the low-scoring part read"| mf
@@ -39,76 +96,52 @@ flowchart TD
     mf -->|"starred entries"| inbox["reading-inbox"]
     inbox --> note["Inbox/Reading/ note"]
     note --> process["reading-process"]
-    process <-->|"one article per answer"| rp{{"patsy (Round Table knight)"}}
+    process <-->|"one answer per article"| patsy{{"patsy (Round Table knight)"}}
     process -->|"adds a Digest section"| note
     process -->|"next run: moves the note"| filed["the digest's folder<br/>(or Library/Reading/)"]
-    mf -->|"entries since the last brief"| fd{{"feeds-digest agent"}}
-    fd <--> shift["night-shift"]
-    profile -->|"Priority categories"| shift
-    shift --> brief["Agents/Briefings/Morning/ brief<br/>(Feeds + Pipeline health)"]
     mf -->|"configuration"| export["miniflux-export"]
     export --> copy["System/Miniflux/ export<br/>+ Feed Health note"]
-    sorter -.->|"state file"| shift
-    note -.->|"counts"| shift
-    copy -.->|"file ages"| shift
 ```
 
 1. **Sort.** Twice an hour `feed-sorter` scores the new unread entries of one Miniflux category
    (`SORT_CATEGORY`, "Security firehose") against the owner's profile note and marks the
    low-scoring part read. Other categories are never touched. Marking read is all it does:
    nothing is deleted, starred or unsubscribed, and a read entry stays in Miniflux's History.
-2. **Shortlist.** What is still unread in that category is the shortlist, for the owner and for
-   the morning brief.
+2. **Shortlist.** What is still unread in that category is the shortlist.
 3. **Star.** The owner stars an article in Miniflux, from any category. That is the "keep this"
    signal, and it also feeds the sorter's scoring.
 4. **Inbox note.** Within 15 minutes `reading-inbox` writes one note per newly starred entry
    under `Inbox/Reading/`, with the link, the feed and the article text.
-5. **Digest.** At the next hourly run `reading-process` has patsy (a Round Table knight) answer for each
-   unprocessed note and inserts a `## Digest` section above `## My notes`: summary, why
-   it matters, related notes, a suggested folder, ideas worth a note of their own. The hourly run
-   after that **files the note**: it moves it out of `Inbox/Reading/` into the folder the digest
-   names (`Library/Reading/` when it names none), sets `status: active`, adds `filed: <date>` and puts the folder's tag first in its tags when
-   the vault note `System/Folder Tags.md` lists one for that folder.
-   Nobody reviews the move: a starred article counts as read.
-6. **Morning brief.** At 04:30 `night-shift` asks the kagent `feeds-digest` agent for the
-   entries worth reading since the last successful brief and writes them under "Feeds". It also
-   writes "Pipeline health" from the files the jobs above leave in the vault.
+5. **Digest.** At the next hourly run `reading-process` has patsy answer for each unprocessed
+   note and inserts a `## Digest` section above `## My notes`: summary, why it matters, related
+   notes, a suggested folder, ideas worth a note of their own.
+6. **File.** The hourly run after that moves the note out of `Inbox/Reading/` into the folder
+   the digest names (`Library/Reading/` when it names none), sets `status: active`, adds
+   `filed: <date>` and puts the folder's tag first in its tags when the vault note
+   `System/Folder Tags.md` lists one for that folder. Nobody reviews the move: a starred
+   article counts as read.
 7. **Export.** At 01:30 `miniflux-export` copies the reader's configuration into the vault and
-   writes the Feed Health note. It is a side branch: nothing else depends on it, but it is the
-   only copy of the configuration outside the Miniflux database.
+   writes the Feed Health note. Nothing else depends on it, but it is the only copy of the
+   configuration outside the Miniflux database.
 
-## Jobs
+The morning brief is separate: the Round Table `morning-briefing-phase1` chain
+(`kubernetes/apps/roundtable/knights/app/chain-morning-briefing.yaml`) reads Miniflux through
+its own tool server and does not use these jobs' files.
 
-All are controllers of the `vault-jobs` HelmRelease in `selfhosted`; the CronJob is named
-`vault-jobs-<job>`. Schedules are in `${TIME_ZONE}` from the cluster settings
-(`America/Chicago`). Every job has `concurrencyPolicy: Forbid`, keeps one successful and two
-failed Jobs, skips a vault that has no `.stfolder` marker (not synced yet), and asks the
-Syncthing hub for a rescan after writing.
+### What each job reads and writes
 
-| Job               | Schedule                                      | Reads                                                                                                                | Writes                                                                                                                                                                                                 | Calls                                                                                                                          | If it fails                                                                                                                                                                                         |
-| ----------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `feed-sorter`     | `10,40 * * * *` (deadline 25 min)             | The profile note; unread entries of `SORT_CATEGORY` after its high-water mark; the 200 most recently starred entries | Entry status `read` in Miniflux; its state file, decisions file and the Feed Sorter Review note                                                                                                        | Miniflux API (GET, and PUT for the status); Ollama `/api/embed` with `EMBED_MODEL` (`embeddinggemma`)                          | Nothing is marked and the high-water mark does not move. Entries stay unread and the next good run works the backlog off, oldest first.                                                             |
-| `reading-inbox`   | `*/15 * * * *` (deadline 10 min)              | The 200 most recently starred entries; its ledger                                                                    | One note per new starred entry (at most 20 a run) and the ledger, under `Inbox/Reading/`                                                                                                               | Miniflux API, GET only                                                                                                         | Stars are untouched, so the next run picks the same entries up.                                                                                                                                     |
-| `reading-process` | `40 * * * *` (deadline 55 min)                | Notes in `Inbox/Reading/` with `type: article` and no `processed:` that have not been edited for 5 minutes           | A `## Digest` section, `processed: <date>` and extra tags in the note (at most 5 notes a run); its attempts ledger. With `READING_AUTOFILE`, digested notes moved to their folder and its filed ledger | kagent agent `reading-processor` (`READING_AGENT_URL`), which reads the vault through the read-only `vault` tool server        | A failed article is counted and retried on later runs; after three failures it is left alone. On a usage limit the run stops and succeeds; nothing is counted.                                      |
-| `night-shift`     | `30 4 * * *` (deadline 90 min, budget 75 min) | The profile note's "Priority categories"; the brief topics note; the files of the other jobs (for Pipeline health)   | `Agents/Briefings/Morning/<date>.md` and `ledger.json` beside it                                                                                                                                       | kagent agents `feeds-digest` (`FEEDS_AGENT_URL`), `security-brief` (`SECURITY_AGENT_URL`), `night-editor` (`CLAUDE_AGENT_URL`) | A failed section becomes a line under "Problems" and the brief is still written. The Feeds window only moves forward after a usable answer, so the next night covers the gap (up to 72 hours back). |
-| `miniflux-export` | `30 1 * * *` (deadline 15 min)                | Miniflux settings, categories, feeds, OPML export, entry counts                                                      | `System/Miniflux/feeds.opml`, `System/Miniflux/miniflux-config.json`, `Agents/Generated/Feed Health.md`, each only when it changed                                                                     | Miniflux API, GET only                                                                                                         | The previous export stays as it was. Fails on purpose when Miniflux has fewer than half the feeds of the last export (see the runbook).                                                             |
+| Job               | Reads                                                                                                                | Writes                                                                                                                                                                         | Calls                                                                           | If it fails                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `feed-sorter`     | The profile note; unread entries of `SORT_CATEGORY` after its high-water mark; the 200 most recently starred entries | Entry status `read` in Miniflux; its state file, decisions file and the Feed Sorter Review note                                                                                | Miniflux API (GET, and PUT for the status); Ollama `/api/embed` (`EMBED_MODEL`) | Nothing is marked and the high-water mark does not move. Entries stay unread and the next good run works the backlog off, oldest first. |
+| `reading-inbox`   | The 200 most recently starred entries; its ledger                                                                    | One note per new starred entry (at most 20 a run) and the ledger, under `Inbox/Reading/`                                                                                       | Miniflux API, GET only                                                          | Stars are untouched, so the next run picks the same entries up.                                                                         |
+| `reading-process` | Notes in `Inbox/Reading/` with `type: article` and no `processed:` that have not been edited for 5 minutes           | A `## Digest` section, `processed: <date>` and extra tags in the note (at most 5 notes a run); its attempts ledger; digested notes moved to their folder, and its filed ledger | Nothing: patsy supplies the answers                                             | A failed article is counted and retried on later runs; after three failures it is left alone.                                           |
+| `miniflux-export` | Miniflux settings, categories, feeds, OPML export, entry counts                                                      | `System/Miniflux/feeds.opml`, `System/Miniflux/miniflux-config.json`, `Agents/Generated/Feed Health.md`, each only when it changed                                             | Miniflux API, GET only                                                          | The previous export stays as it was. Fails on purpose when Miniflux has fewer than half the feeds of the last export (see the runbook). |
 
-Notes on the table:
+`feed-sorter`, `reading-inbox` and `miniflux-export` read the Miniflux API key from the Secret
+`obsidian-vault-miniflux-secret` (ExternalSecret `obsidian-vault-miniflux`, Infisical key
+`MINIFLUX_API_KEY`).
 
-- `night-shift` does much more than feeds (security section, topic sections, vault research).
-  Only its Feeds and Pipeline health parts belong to this pipeline. The `feeds-digest` agent
-  reads Miniflux through the `miniflux` tool server (`mcp/miniflux-mcp`); the job itself never
-  talks to Miniflux.
-- Kubernetes retries a failed run (`backoffLimit` is 6 on the live CronJobs) until the Job's
-  deadline. A CronJob whose last run failed raises the
-  `CronJobLastRunFailed` alert after 15 minutes; it clears on the next successful run.
-- `feed-sorter`, `reading-inbox` and `miniflux-export` read the Miniflux API key from the Secret
-  `obsidian-vault-miniflux-secret` (ExternalSecret `obsidian-vault-miniflux`, Infisical key
-  `MINIFLUX_API_KEY`).
-- The agents run on the Claude subscription and share its usage limits with every other Claude
-  agent in `kagent`. See `kubernetes/apps/kagent/README.md` for the agents themselves.
-
-## Files in the vault
+### Files in the vault
 
 Paths are relative to the vault root. "Generated" files are overwritten by their job: do not
 edit them.
@@ -116,35 +149,32 @@ edit them.
 | Path                                          | Owner                                                                                                                                                                 |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `System/Feed Interests.md`                    | **The owner edits it.** `feed-sorter` writes a starter once, when the note does not exist, and never touches it again.                                                |
-| `System/Morning Brief Topics.md`              | **The owner edits it.** One brief section per `## Heading`, with the instructions for that section as its body. `night-shift` only reads it.                          |
 | `Inbox/Reading/<date> <title>.md`             | Created by `reading-inbox`. `reading-process` adds the Digest, then moves the note to the digest's folder (`status: active`, `filed:`). `## My notes` is the owner's. |
 | `Inbox/Reading/ledger.json`                   | Generated by `reading-inbox`: Miniflux entry id to the note it wrote, so a filed or deleted note is not written again.                                                |
 | `Inbox/Reading/process-ledger.json`           | Generated by `reading-process`: failed attempts per note file name.                                                                                                   |
-| `Inbox/Reading/filed-ledger.json`             | Generated by `reading-process`: where each note was moved and when (30 days). The morning brief counts filed notes from it.                                           |
+| `Inbox/Reading/filed-ledger.json`             | Generated by `reading-process`: where each note was moved and when (30 days).                                                                                         |
 | `Agents/Generated/feed-sorter-state.json`     | Generated by `feed-sorter`: calibration, `last_id`, `last_run`, per-day counts for 14 days.                                                                           |
 | `Agents/Generated/feed-sorter-decisions.json` | Generated by `feed-sorter`: one row per entry handled in the last 14 days (at most 5000).                                                                             |
 | `Agents/Generated/Feed Sorter Review.md`      | Generated by `feed-sorter` on its first run of each day.                                                                                                              |
 | `System/Miniflux/feeds.opml`                  | Generated by `miniflux-export`: the subscriptions.                                                                                                                    |
 | `System/Miniflux/miniflux-config.json`        | Generated by `miniflux-export`: user settings, category flags, per-feed options. Never feed credentials.                                                              |
 | `Agents/Generated/Feed Health.md`             | Generated by `miniflux-export`.                                                                                                                                       |
-| `Agents/Briefings/Morning/<date>.md`          | Generated by `night-shift`.                                                                                                                                           |
-| `Agents/Briefings/Morning/ledger.json`        | Generated by `night-shift`; `feeds_since` is when the feeds were last read successfully.                                                                              |
 
 ### The profile note
 
 `System/Feed Interests.md` holds bullets under `##` headings. Only bullets count; other lines,
 and bullets still carrying the starter's `(replace me)` marker, are ignored.
 
-| Section                  | Read by       | Meaning                                                                                                                    |
-| ------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `## Interests`           | `feed-sorter` | One topic per bullet, in the words an article about it would use. An entry is scored by its nearest interest.              |
-| `## Noise`               | `feed-sorter` | Kinds of entry to push down, for example "webinar invitation, product launch".                                             |
-| `## Watchlist`           | `feed-sorter` | Names matched as whole words (three characters or more). An entry that mentions one is always kept, whatever its score.    |
-| `## Priority categories` | `night-shift` | Miniflux category names, at most 10. The digest reads these first and completely, and lists what it picks from them first. |
+| Section        | Meaning                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `## Interests` | One topic per bullet, in the words an article about it would use. An entry is scored by its nearest interest.           |
+| `## Noise`     | Kinds of entry to push down, for example "webinar invitation, product launch".                                          |
+| `## Watchlist` | Names matched as whole words (three characters or more). An entry that mentions one is always kept, whatever its score. |
 
-Until the note has at least one real interest the sorter does nothing.
+Until the note has at least one real interest the sorter does nothing. The note may also hold
+a `## Priority categories` section; only the suspended `night-shift` reads it.
 
-## Tuning
+## Tuning the sorter
 
 **How the sorter decides.** For each new entry it first checks, in this order: a watchlist hit
 (kept), a title already seen in the category this week (read, "duplicate"), non-English text
@@ -184,46 +214,45 @@ for that run, and again on the next scheduled run.
 Scores are standardised against the sample, so only their order and their distance from the
 cut-off mean anything. Watchlist, duplicate and non-English rows show `n/a`.
 
-**Other knobs** (environment variables with defaults in the code, none set in the HelmRelease
-today): `SORT_MAX_PER_RUN` (1500 entries a run), `SORT_WINDOW_HOURS` (3, first run only),
-`READING_PER_RUN` (20), `READING_MAX_CHARS` (40000), `READING_PROCESS_PER_RUN` (5),
-`READING_MIN_AGE_S` (300), `READING_AUTOFILE` (true here; unset means no filing), `READING_FILE_FALLBACK` (`Library/Reading`), `FEEDS_MAX_ITEMS` (12), `FEED_STALE_DAYS` (90).
+**Other knobs** (environment variables with defaults in the scripts): `SORT_MAX_PER_RUN` (1500
+entries a run), `SORT_WINDOW_HOURS` (3, first run only), `READING_PER_RUN` (20),
+`READING_MAX_CHARS` (40000), `READING_PROCESS_PER_RUN` (5), `READING_MIN_AGE_S` (300),
+`READING_AUTOFILE` (set to `true` on patsy; unset means no filing), `READING_FILE_FALLBACK`
+(`Library/Reading`), `FEED_STALE_DAYS` (90). A CronJob's go in its controller's `env` in
+`jobs/helmrelease.yaml`; `reading-process`'s go in `env` on the patsy Knight.
 
 ## Checking health
 
-**In the vault.** Three places, in the order to look:
+**In the vault.**
 
-1. **"Pipeline health" in the morning brief.** Built from vault files only, so it is there even
-   when every agent call failed. It says "All well", or carries a warning (repeated under
-   "Problems") when:
-   - the sorter's state file is missing or unreadable, or records no last run;
-   - the sorter has handled no new entry for more than 3 hours (a category that was simply
-     quiet for 3 hours looks the same);
-   - an article note has been waiting more than 3 hours for its digest;
-   - `reading-process` gave up on a note after three attempts;
-   - `System/Miniflux/miniflux-config.json` is missing, or none of the export's files changed
-     for 36 hours.
-2. **Feed Sorter Review** for the sorter's calls (above).
-3. **Feed Health** for the reader itself: totals, feeds with parsing errors, enabled feeds whose
-   newest entry is older than 90 days, enabled feeds with no entries, and the busiest feeds of
-   the last 7 days.
+- **Feed Sorter Review** for the sorter's calls (above).
+- **Feed Health** for the reader itself: totals, feeds with parsing errors, enabled feeds whose
+  newest entry is older than 90 days, enabled feeds with no entries, and the busiest feeds of
+  the last 7 days.
+- **Vault Health** for the vault: written nightly by `nightly`.
+- **`Agents/NightWatch/<date>.md`** for the cluster.
 
 **In the cluster.**
 
 ```sh
-# Last schedule and last success of every vault job
+# CronJobs: last schedule and last success of each
 kubectl get cronjob -n selfhosted -l app.kubernetes.io/name=vault-jobs
 
 # Runs still kept for one job (one successful, two failed), and their logs
 kubectl get jobs -n selfhosted -l app.kubernetes.io/controller=feed-sorter
 kubectl logs -n selfhosted -l app.kubernetes.io/controller=feed-sorter --tail=100 --prefix
 
-# reading-process runs on Round Table: its Trigger and recent firings
+# Round Table jobs: schedule, knight and when each last fired
+kubectl get triggers -n roundtable
+
+# The last few firings of one, each with its outcome
 kubectl get trigger -n roundtable reading-process -o jsonpath='{.status.recentFirings}'
 ```
 
-Each job ends with a one-line summary (`feed-sorter: 40 new; 12 left unread by score, ...`,
-`reading-process: 2 processed, 0 left for the next run`), which is usually all you need.
+A CronJob whose last run failed raises the `CronJobLastRunFailed` alert after 15 minutes; it
+clears on the next successful run. Each script ends with a one-line summary
+(`feed-sorter: 40 new; 12 left unread by score, ...`); a Round Table run ends with
+`<job>: filed N of M answer(s)`, which the knight quotes in its reply.
 
 ## Runbook
 
@@ -232,58 +261,47 @@ Each job ends with a one-line summary (`feed-sorter: 40 new; 12 left unread by s
 Each of these is a normal exit with a line in the log, not an error:
 
 - `has no .stfolder marker`: the vault volume is empty or not synced. Look at the Syncthing hub.
-- `MINIFLUX_URL / MINIFLUX_API_KEY not set` or `READING_AGENT_URL not set`.
+- `MINIFLUX_URL / MINIFLUX_API_KEY not set`.
 - `writing a starter System/Feed Interests.md` or `has no interests yet`: the profile note
   needs editing.
-- `no Miniflux category named ...`: the category was renamed in Miniflux. `SORT_CATEGORY` and
-  `SORTED_CATEGORY` (one YAML anchor in the HelmRelease) must match its title exactly.
+- `no Miniflux category named ...`: the category was renamed in Miniflux. `SORT_CATEGORY` (a
+  YAML anchor in the HelmRelease) must match its title exactly.
 - `too few to calibrate, nothing marked`: fewer than 50 entries in the category in 30 days.
 
-### A job fails at start (import error, or the HelmRelease will not upgrade)
+### The HelmRelease will not upgrade
 
-Two failures `kustomize build` cannot see: a script that dies on import in the pod
-(`ModuleNotFoundError`, because the jobs run `python3 -I`), and values the app-template schema
-rejects (the HelmRelease upgrade fails and rolls back, so the CronJobs keep their old spec).
-Both are now checked on every pull request that touches the app by the "Obsidian Vault"
-workflow, which runs unit tests, starts every script the way its CronJob does, and renders the
-chart. Run the same locally before pushing:
+Values the app-template schema rejects make the upgrade fail and roll back, so the CronJobs
+keep their old spec. `kustomize build` cannot see this. The "Obsidian Vault" workflow renders
+both HelmReleases with their chart on every pull request that touches them; run the same
+locally before pushing:
 
 ```sh
-scripts/check-obsidian-vault.sh   # or: task kubernetes:check-obsidian-vault
+scripts/helm-values-check.sh kubernetes/apps/selfhosted/obsidian-vault/*/helmrelease.yaml
 ```
 
-If it happens anyway: read the pod log for the traceback, check
-`flux get hr -n selfhosted obsidian-vault`, and revert the offending commit. The data jobs are
-safe to miss runs: each resumes from its own ledger or high-water mark.
+If it happens anyway, check `flux get hr -n selfhosted vault-jobs` and revert the offending
+commit. A script that fails on start is a `vault-jobs` problem: its CI starts every script the
+way a CronJob does before an image is published. The data jobs are safe to miss runs: each
+resumes from its own ledger or high-water mark.
 
-### An agent hits its usage limit
+### A Round Table run fails or never happens
 
-The Claude agents share one subscription. `reading-process` logs
-`usage limit, stopping`, exits successfully and counts no attempt; it tries again next hour.
-`night-shift` stops at the first refusal and writes the brief with a "Stopped early" warning
-at the top; every later section is missing that day, Pipeline health is still there. Nothing
-needs doing except waiting for the limit to reset. If it keeps happening, look at what else
-uses the subscription: `voice-inbox` and `night-shift` call Claude agents too, as does anyone
-using them interactively.
+1. `kubectl get triggers -n roundtable`: is the Trigger Ready, and when did it last fire?
+2. `recentFirings` on the Trigger (above): a firing with an `outcome` ran; one with a
+   `skipReason` did not.
+3. `kubectl get knights -n roundtable`: `Suspended` is idle and normal. A knight that stays
+   not Ready after a task arrives is the problem; look at its pod in `roundtable`.
+4. A reply that says the run FAILED quotes what the script printed. `--collect` exits 3 when
+   the vault is not synced.
 
-### An agent or the kagent controller is down
-
-`reading-process` treats any other failure (connection refused, timeout, bad JSON, agent error)
-as a failed attempt for that note. An outage that spans three runs therefore makes it give up
-on up to five notes; see "An article is stuck unprocessed" to release them. `night-shift`
-records each failed section under "Problems".
-
-Check `kubectl get agents -n kagent`. If the agents are Ready but calls time out, the caller
-may not be admitted: the `kagent-controller` CiliumNetworkPolicy lists the vault job
-pods allowed in: those in `selfhosted` labelled `kagent-client: "true"` (`night-shift`,
-`nightwatch`, `link-suggester`). This no longer applies to `reading-process`, which calls no agent.
+Nothing is lost by a missed run: `reading-process` and `voice-inbox` pick the same notes and
+recordings up next time.
 
 ### Ollama is unavailable
 
-Only `feed-sorter` needs it in this pipeline (embeddings from `OLLAMA_URL`). The run fails
-before anything is marked read, so nothing is lost: entries pile up unread. Until it is back,
-the unread shortlist and the Feeds section of the brief see that category unsorted. Check that
-the Ollama instance is up and still has the `EMBED_MODEL` model.
+`feed-sorter` needs it for embeddings (`OLLAMA_URL`). The run fails before anything is marked
+read, so nothing is lost: entries pile up unread. Check that the Ollama instance is up and
+still has the `EMBED_MODEL` model. `nightly` and `weekly-review` use the local model too.
 
 ### The sorter is catching up after an outage
 
@@ -295,23 +313,20 @@ Nothing is skipped and there is nothing to do. To go faster, run it by hand betw
 
 ### An article is stuck unprocessed
 
-Open the note and the log of `reading-process`, then check in this order:
+Open the note and check in this order:
 
-1. **Edited recently.** A note touched in the last 5 minutes is skipped, and a note that changed
-   during the agent call is retried next run (`changed while it was being processed`).
-2. **Backlog.** Five notes a run, in file-name order. The summary line says how many are left.
-3. **Given up.** Three failed attempts (`attempt 3 of 3` in an earlier log). Delete the note's
-   entry from `Inbox/Reading/process-ledger.json`, or delete the file to release every note.
+1. **Edited recently.** A note touched in the last 5 minutes is skipped.
+2. **Backlog.** Five notes a run, in file-name order.
+3. **Given up.** Three failed attempts. Delete the note's entry from
+   `Inbox/Reading/process-ledger.json`, or delete the file to release every note.
 4. **Not an inbox article any more.** The job only looks at notes directly in `Inbox/Reading/`
    with `type: article` in the frontmatter. A note that was moved or lost its frontmatter is
    out of scope.
 5. **Half-processed by hand.** To redo a digest, remove both the `processed:` line and the
-   whole `## Digest` section. With only the Digest removed the note is skipped; with only
-   `processed:` removed the agent is called every hour and nothing is written (the log says
-   `changed while it was being processed`).
-6. **The agent's answer is rejected every time.** The job drops related notes and folders that
-   do not exist and quotes that are not in the article, but an answer with no summary, or no
-   JSON at all, is a failure. Usually the article text is the problem (a page that would not
+   whole `## Digest` section. With only the Digest removed the note is skipped.
+6. **The answer is rejected every time.** The script drops related notes and folders that do
+   not exist and quotes that are not in the article, but an answer with no summary, or no JSON
+   at all, is a failure. Usually the article text is the problem (a page that would not
    scrape). The job stops by itself after the third attempt.
 
 A starred article with no note at all is a `reading-inbox` question: it considers only the 200
@@ -335,23 +350,24 @@ until the feeds are back.
 
 ### Run a job once by hand
 
+**A CronJob:**
+
 ```sh
-kubectl create job -n selfhosted --from=cronjob/vault-jobs-reading-process reading-process-manual
-kubectl logs -n selfhosted job/reading-process-manual -f
-kubectl delete job -n selfhosted reading-process-manual
+kubectl create job -n selfhosted --from=cronjob/vault-jobs-feed-sorter feed-sorter-manual
+kubectl logs -n selfhosted job/feed-sorter-manual -f
+kubectl delete job -n selfhosted feed-sorter-manual
 ```
 
-A Job made this way keeps the pod labels of the CronJob, so the network policies still admit
-it. `concurrencyPolicy: Forbid` does not apply to it: do not start one while the scheduled run
-is due or running.
+`concurrencyPolicy: Forbid` does not apply to a Job made this way: do not start one while the
+scheduled run is due or running.
 
 To override an environment variable for one run, edit the Job before creating it. This sets
-`READING_PROCESS_PER_RUN` whether or not the CronJob already has it:
+`SORT_MAX_PER_RUN` whether or not the CronJob already has it:
 
 ```sh
-kubectl create job -n selfhosted --from=cronjob/vault-jobs-reading-process reading-process-manual \
+kubectl create job -n selfhosted --from=cronjob/vault-jobs-feed-sorter feed-sorter-manual \
   --dry-run=client -o json \
-  | jq '.spec.template.spec.containers[0].env |= (map(select(.name != "READING_PROCESS_PER_RUN")) + [{"name": "READING_PROCESS_PER_RUN", "value": "20"}])' \
+  | jq '.spec.template.spec.containers[0].env |= (map(select(.name != "SORT_MAX_PER_RUN")) + [{"name": "SORT_MAX_PER_RUN", "value": "3000"}])' \
   | kubectl create -f -
 ```
 
@@ -366,12 +382,21 @@ kubectl create job -n selfhosted --from=cronjob/vault-jobs-miniflux-export minif
   | kubectl create -f -
 ```
 
+**A Round Table job:** annotate its Trigger with a new value.
+
+```sh
+kubectl annotate trigger -n roundtable reading-process ai.roundtable.io/run-now=$(date +%s) --overwrite
+kubectl get trigger -n roundtable reading-process -o jsonpath='{.status.recentFirings[0]}'
+```
+
+Do not create a Job from the operator's `trigger-<job>` CronJob: the operator skips it as a
+missed schedule.
+
 ## Restoring Miniflux from the export
 
 > **Warning: the restore mode has not been run against a real instance.** `--restore-plan` is
-> read-only and safe to try. `--restore` creates and updates through the Miniflux API, and this
-> repository has no tests for it beyond checking that the script starts. Read the plan before
-> applying it, and expect to finish some of it by hand.
+> read-only and safe to try. `--restore` creates and updates through the Miniflux API. Read the
+> plan before applying it, and expect to finish some of it by hand.
 
 Miniflux keeps all its state in Postgres. If the database or a backup of it survives, restore
 that: it brings back entries, read state and stars, which the export does not hold. The export
@@ -383,10 +408,11 @@ set.
 The procedure, as documented in the export script:
 
 1. Log in to the new instance and create an API key (Settings, API Keys).
-2. From any machine that has the vault and can reach Miniflux, for example through
-   `kubectl port-forward -n selfhosted svc/miniflux 8080:8080`:
+2. From a machine that has the vault, a checkout of `dapperdivers/vault-jobs` and a way to
+   reach Miniflux, for example `kubectl port-forward -n selfhosted svc/miniflux 8080:8080`:
 
    ```sh
+   cd vault-jobs/scripts
    export MINIFLUX_URL=http://127.0.0.1:8080 MINIFLUX_API_KEY=<the new key>
    python3 miniflux-export.py --restore-plan <vault>      # look at what it would do
    python3 miniflux-export.py --restore <vault> --yes
@@ -419,33 +445,26 @@ from the code and has not been tested either:
 
 ## Privacy
 
-This repository is public; the vault is not. The rule for anything added to this pipeline:
+This repository is public; the vault is not. The rule for anything added here:
 
-- **What the owner reads and cares about lives in the vault**: interests, noise, watchlist and
-  priority categories in the profile note, brief topics in the topics note, the feed list in
-  the export. None of it belongs in a manifest, a script, a test fixture, a commit message or a
-  pull request. Use made-up examples.
+- **What the owner reads and cares about lives in the vault**: interests, noise and watchlist
+  in the profile note, the feed list in the export. None of it belongs in a manifest, a
+  Trigger's task text, a commit message or a pull request. Use made-up examples.
 - **Keys live in secrets**: the Miniflux API key comes from Infisical through an ExternalSecret,
   the Syncthing API key from the SOPS-encrypted Secret.
 - **Job logs are not private.** They leave the pod and are kept with the rest of the cluster's
-  logs. The jobs are written accordingly: the sorter logs titles and feed names but never
-  watchlist names, the export and the brief log counts only. Keep new log lines to that
-  standard.
-- The one name in Git is the sorted category's title, because the sorter and the brief both
-  need it as configuration.
+  logs. The scripts are written accordingly: the sorter logs titles and feed names but never
+  watchlist names, the export logs counts only.
+- The one name in Git is the sorted category's title, because the sorter needs it as
+  configuration.
 
-## Where the code lives
+## Changing things
 
-Today, in this repository:
-
-- CronJobs, schedules and environment: `jobs/helmrelease.yaml`.
-- Scripts: `app/resources/`, one per job with the job's name (`night-shift.py` for the brief),
-  plus the shared helper `vaultlib.py`. They are mounted from the `vault-scripts` ConfigMap,
-  which `app/kustomization.yaml` generates. Each script's docstring is its reference.
-- Tests: `app/tests/`, run by `scripts/check-obsidian-vault.sh` and
-  `.github/workflows/obsidian-vault.yaml`.
-- Agents: `kubernetes/apps/kagent/kagent/agents/feeds-digest.yaml`. The `reading-process` Trigger:
-  `kubernetes/apps/roundtable/knights/app/triggers-vault-jobs.yaml`.
-
-After the move to `dapperdivers/vault-jobs`, expect the scripts and tests there and only the
-HelmRelease here. Update this section, and the one-off `--force` example above, when that lands.
+| To                                   | Do                                                                                                                                                                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Change a script                      | Pull request in `dapperdivers/vault-jobs`. Its CI publishes a new image; Renovate proposes the new tag here.                                                                  |
+| Roll a new image out to the CronJobs | The `&image` anchor in `jobs/helmrelease.yaml`, tag and digest together.                                                                                                      |
+| Roll a new image out to the knights  | The `vault-jobs` arsenal's `oci.reference` in `patsy.yaml` and `tristan.yaml` (`kubernetes/apps/roundtable/knights/app/`).                                                    |
+| Add a job that needs no model        | Copy a controller in `jobs/helmrelease.yaml` and change its name, schedule, deadline, `args` and `env`.                                                                       |
+| Add a job that needs Claude          | Copy a Trigger in `triggers-vault-jobs.yaml` and change the job name, script and schedule. The script needs the `--collect` and `--file` modes (see the `vault-jobs` README). |
+| Add a vault                          | A folder under `vaults/`, a Flux Kustomization for it in `ks.yaml`, and a `persistence` entry in both HelmReleases.                                                           |
