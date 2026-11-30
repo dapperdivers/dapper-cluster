@@ -1,8 +1,19 @@
 ---
 # Files articles from Miniflux in OpenCTI as reports (config/feed-sync.py).
 # What counts as relevant is not in this repository: the profile comes from
-# Infisical, the watchlist and theme labels from OpenCTI, and the kagent
-# intel-triage agent judges each candidate against them.
+# Infisical, the watchlist and theme labels from OpenCTI, and the intel-triage
+# job judges each candidate against them. That job is a Round Table chain
+# (roundtable/intel-triage, run by the tool-less intel-triage knight), started
+# through the Round Table gateway with this job's own ServiceAccount token.
+# It replaced the kagent agent of the same name (roundtable-k8s/roundtable#357);
+# to go back, swap TRIAGE_GATEWAY_URL for the old TRIAGE_AGENT_URL.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: opencti-feed-sync
+# No RBAC: the token only proves to the gateway who is calling.
+automountServiceAccountToken: false
+---
 # Daily, stateless and idempotent: each run re-reads the last few days, and a
 # report's identity comes from its title and date, so a missed or repeated run
 # does no harm.
@@ -23,10 +34,13 @@ spec:
       template:
         metadata:
           labels:
-            # Selected by the kagent-controller network policy.
+            # Selected by the Round Table gateway's network policy.
             app.kubernetes.io/name: opencti-feed-sync
         spec:
           restartPolicy: OnFailure
+          serviceAccountName: opencti-feed-sync
+          # Only the projected gateway token below is mounted, not the default one.
+          automountServiceAccountToken: false
           securityContext:
             runAsNonRoot: true
             runAsUser: 65534
@@ -51,8 +65,10 @@ spec:
                     secretKeyRef:
                       name: opencti-miniflux-secret
                       key: MINIFLUX_API_KEY
-                - name: TRIAGE_AGENT_URL
-                  value: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/intel-triage
+                - name: TRIAGE_GATEWAY_URL
+                  value: http://roundtable-operator-gateway.roundtable.svc.cluster.local
+                - name: TRIAGE_CHAIN
+                  value: intel-triage
                 - name: FEED_PROFILE
                   valueFrom:
                     secretKeyRef:
@@ -77,7 +93,18 @@ spec:
                 - name: scripts
                   mountPath: /scripts
                   readOnly: true
+                - name: gateway-token
+                  mountPath: /var/run/secrets/roundtable-gateway
+                  readOnly: true
           volumes:
             - name: scripts
               configMap:
                 name: opencti-feed-sync
+            - name: gateway-token
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      # Must equal the gateway's serviceAccountAuth audience.
+                      audience: roundtable-gateway
+                      expirationSeconds: 3600
+                      path: token
