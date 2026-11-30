@@ -191,63 +191,6 @@ url_api = "https://api.github.com/repos/fluxcd/flux2/releases/assets/771871019"
 [tools."aqua:fluxcd/flux2"."platforms.windows-x64".provenance.slsa]
 url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/provenance.intoto.jsonl"
 
-[[tools."aqua:fluxcd/flux2"]]
-version = "2.10.1"
-backend = "aqua:fluxcd/flux2"
-
-[tools."aqua:fluxcd/flux2".options]
-"vars.slsa_signer_identity" = "https://github.com/slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@refs/tags/v2.1.0"
-"vars.slsa_signer_issuer" = "https://token.actions.githubusercontent.com"
-
-[tools."aqua:fluxcd/flux2"."platforms.linux-arm64"]
-checksum = "sha256:da18ddb25c9614405d9e2f13ad014fd660bfcbe7218674cabf9325db73f811e2"
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_linux_arm64.tar.gz"
-
-[tools."aqua:fluxcd/flux2"."platforms.linux-arm64".provenance.slsa]
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/provenance.intoto.jsonl"
-
-[tools."aqua:fluxcd/flux2"."platforms.linux-arm64-musl"]
-checksum = "sha256:da18ddb25c9614405d9e2f13ad014fd660bfcbe7218674cabf9325db73f811e2"
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_linux_arm64.tar.gz"
-
-[tools."aqua:fluxcd/flux2"."platforms.linux-arm64-musl".provenance.slsa]
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/provenance.intoto.jsonl"
-
-[tools."aqua:fluxcd/flux2"."platforms.linux-x64"]
-checksum = "sha256:967365ff84aabc97871827ff33713ef0c09f62dd83c18759e3a5e39adcea9285"
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_linux_amd64.tar.gz"
-
-[tools."aqua:fluxcd/flux2"."platforms.linux-x64".provenance.slsa]
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/provenance.intoto.jsonl"
-
-[tools."aqua:fluxcd/flux2"."platforms.linux-x64-musl"]
-checksum = "sha256:967365ff84aabc97871827ff33713ef0c09f62dd83c18759e3a5e39adcea9285"
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_linux_amd64.tar.gz"
-
-[tools."aqua:fluxcd/flux2"."platforms.linux-x64-musl".provenance.slsa]
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/provenance.intoto.jsonl"
-
-[tools."aqua:fluxcd/flux2"."platforms.macos-arm64"]
-checksum = "sha256:c0a8dc285c568905ae38e25074985f3181c82a3c8d66316959561f27a626909d"
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_darwin_arm64.tar.gz"
-
-[tools."aqua:fluxcd/flux2"."platforms.macos-arm64".provenance.slsa]
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/provenance.intoto.jsonl"
-
-[tools."aqua:fluxcd/flux2"."platforms.macos-x64"]
-checksum = "sha256:0e083b1a53887ffee1624c67de74eea3ed9d7fd0215efb4b4090c8cc97abb824"
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_darwin_amd64.tar.gz"
-
-[tools."aqua:fluxcd/flux2"."platforms.macos-x64".provenance.slsa]
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/provenance.intoto.jsonl"
-
-[tools."aqua:fluxcd/flux2"."platforms.windows-x64"]
-checksum = "sha256:acb91b95222166bf0f2f62f81ea0bbbe7f271732700f5db164de306dd4efbdf3"
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/flux_2.10.1_windows_amd64.zip"
-
-[tools."aqua:fluxcd/flux2"."platforms.windows-x64".provenance.slsa]
-url = "https://github.com/fluxcd/flux2/releases/download/v2.10.1/provenance.intoto.jsonl"
-
 [[tools."aqua:getsops/sops"]]
 version = "3.13.3"
 backend = "aqua:getsops/sops"
@@ -377,25 +320,39 @@ version = "5.6.0"
 backend = "aqua:kubernetes-sigs/kustomize"
 
 [tools."aqua:kubernetes-sigs/kustomize"."platforms.linux-arm64"]
+checksum = "sha256:ad8ab62d4f6d59a8afda0eec4ba2e5cd2f86bf1afeea4b78d06daac945eb0660"
 url = "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.6.0/kustomize_v5.6.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/kubernetes-sigs/kustomize/releases/assets/220363321"
 
 [tools."aqua:kubernetes-sigs/kustomize"."platforms.linux-arm64-musl"]
+checksum = "sha256:ad8ab62d4f6d59a8afda0eec4ba2e5cd2f86bf1afeea4b78d06daac945eb0660"
 url = "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.6.0/kustomize_v5.6.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/kubernetes-sigs/kustomize/releases/assets/220363321"
 
 [tools."aqua:kubernetes-sigs/kustomize"."platforms.linux-x64"]
+checksum = "sha256:54e4031ddc4e7fc59e408da29e7c646e8e57b8088c51b84b3df0864f47b5148f"
 url = "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.6.0/kustomize_v5.6.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/kubernetes-sigs/kustomize/releases/assets/220363320"
 
 [tools."aqua:kubernetes-sigs/kustomize"."platforms.linux-x64-musl"]
+checksum = "sha256:54e4031ddc4e7fc59e408da29e7c646e8e57b8088c51b84b3df0864f47b5148f"
 url = "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.6.0/kustomize_v5.6.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/kubernetes-sigs/kustomize/releases/assets/220363320"
 
 [tools."aqua:kubernetes-sigs/kustomize"."platforms.macos-arm64"]
+checksum = "sha256:791d9497d2973d4af17c9c0c2b3991ce82e61d1a2bf79f4ef78dd9dce25a6d3d"
 url = "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.6.0/kustomize_v5.6.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/kubernetes-sigs/kustomize/releases/assets/220363317"
 
 [tools."aqua:kubernetes-sigs/kustomize"."platforms.macos-x64"]
+checksum = "sha256:3432be97f9fb4899148bf2485ccf9080e5e7702758eb16c92cd2f2f335e12a03"
 url = "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.6.0/kustomize_v5.6.0_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/kubernetes-sigs/kustomize/releases/assets/220363319"
 
 [tools."aqua:kubernetes-sigs/kustomize"."platforms.windows-x64"]
+checksum = "sha256:f21d94e9660b4f11a47c4fdc26b936d513f8aada879e5c53553abd27369ef3a1"
 url = "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize/v5.6.0/kustomize_v5.6.0_windows_amd64.zip"
+url_api = "https://api.github.com/repos/kubernetes-sigs/kustomize/releases/assets/220363325"
 
 [[tools."aqua:kyverno/kyverno"]]
 version = "1.20.0"
@@ -547,50 +504,50 @@ checksum = "sha256:e3f56102bcf4f50b034a567e2482a1c5330799983ddd655952310211aef73
 url = "https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-windows-amd64.zip"
 
 [[tools."github:home-operations/flate"]]
-version = "0.8.0"
+version = "0.8.1"
 backend = "github:home-operations/flate"
 
 [tools."github:home-operations/flate"."platforms.linux-arm64"]
-checksum = "sha256:4ae502e56054ee9c5019995554856c1f6f8f44b3f6fef087704b2d31c27ab9c6"
-checksum_source = "mise-versions"
-url = "https://github.com/home-operations/flate/releases/download/v0.8.0/flate_0.8.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/768879872"
+checksum = "sha256:5c8603a54412bfccc48717b95327eca47c503302838ba38812f374b1d499706d"
+url = "https://github.com/home-operations/flate/releases/download/v0.8.1/flate_0.8.1_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/808918420"
+provenance = "github-attestations"
 
 [tools."github:home-operations/flate"."platforms.linux-arm64-musl"]
-checksum = "sha256:4ae502e56054ee9c5019995554856c1f6f8f44b3f6fef087704b2d31c27ab9c6"
-checksum_source = "mise-versions"
-url = "https://github.com/home-operations/flate/releases/download/v0.8.0/flate_0.8.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/768879872"
+checksum = "sha256:5c8603a54412bfccc48717b95327eca47c503302838ba38812f374b1d499706d"
+url = "https://github.com/home-operations/flate/releases/download/v0.8.1/flate_0.8.1_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/808918420"
+provenance = "github-attestations"
 
 [tools."github:home-operations/flate"."platforms.linux-x64"]
-checksum = "sha256:76940fb6ff060e09a40e1a835fc9c5cd24e18fdd29e4e79382852821e0ac01c2"
-checksum_source = "mise-versions"
-url = "https://github.com/home-operations/flate/releases/download/v0.8.0/flate_0.8.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/768879874"
+checksum = "sha256:734e330e3c6c3ac3ac787b621047fc48897e90a1d6f8a0a14d7cb2941988b49e"
+url = "https://github.com/home-operations/flate/releases/download/v0.8.1/flate_0.8.1_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/808918416"
+provenance = "github-attestations"
 
 [tools."github:home-operations/flate"."platforms.linux-x64-musl"]
-checksum = "sha256:76940fb6ff060e09a40e1a835fc9c5cd24e18fdd29e4e79382852821e0ac01c2"
-checksum_source = "mise-versions"
-url = "https://github.com/home-operations/flate/releases/download/v0.8.0/flate_0.8.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/768879874"
+checksum = "sha256:734e330e3c6c3ac3ac787b621047fc48897e90a1d6f8a0a14d7cb2941988b49e"
+url = "https://github.com/home-operations/flate/releases/download/v0.8.1/flate_0.8.1_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/808918416"
+provenance = "github-attestations"
 
 [tools."github:home-operations/flate"."platforms.macos-arm64"]
-checksum = "sha256:b881cfbef651084d0c9b97c6c2d60103022b43a2caeddc1d06febf93c065dd7d"
-checksum_source = "mise-versions"
-url = "https://github.com/home-operations/flate/releases/download/v0.8.0/flate_0.8.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/768879873"
+checksum = "sha256:f8c5be5ea461f219beb31502b8e7d3b99728125f02fe454c6f8ab9ee484d8867"
+url = "https://github.com/home-operations/flate/releases/download/v0.8.1/flate_0.8.1_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/808918412"
+provenance = "github-attestations"
 
 [tools."github:home-operations/flate"."platforms.macos-x64"]
-checksum = "sha256:cf78f16c81df6d399558a4e9db8cfc30d16bdf8f18647abd6e04e0e329982cc1"
-checksum_source = "mise-versions"
-url = "https://github.com/home-operations/flate/releases/download/v0.8.0/flate_0.8.0_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/768879875"
+checksum = "sha256:e7e2923a9b037aca2ff6a7dd2d547316956fc3ac9c9ac29de32bb8d0f8172d4b"
+url = "https://github.com/home-operations/flate/releases/download/v0.8.1/flate_0.8.1_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/808918417"
+provenance = "github-attestations"
 
 [tools."github:home-operations/flate"."platforms.windows-x64"]
-checksum = "sha256:521ce2cd7f550cdb60acd6113305f85eba7c5f39261c0ba749af9a99ddf9e8d9"
-checksum_source = "mise-versions"
-url = "https://github.com/home-operations/flate/releases/download/v0.8.0/flate_0.8.0_windows_amd64.zip"
-url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/768880022"
+checksum = "sha256:505e0d0edb7ec856a6dea6bba43fd54721fe5c4f3db16e2eff8b5bb5a51f0e64"
+url = "https://github.com/home-operations/flate/releases/download/v0.8.1/flate_0.8.1_windows_amd64.zip"
+url_api = "https://api.github.com/repos/home-operations/flate/releases/assets/808918527"
+provenance = "github-attestations"
 
 [[tools.gitleaks]]
 version = "8.30.1"
@@ -783,10 +740,6 @@ url_api = "https://api.github.com/repos/go-task/task/releases/assets/604090006"
 checksum = "sha256:837f42f71899ea41d07a47acc81d4d6ea80cb41c68292345f915c656473efcb7"
 url = "https://github.com/go-task/task/releases/download/v3.54.0/task_windows_amd64.zip"
 url_api = "https://api.github.com/repos/go-task/task/releases/assets/604090005"
-
-[[tools."ubi:BeryJu/korb"]]
-version = "2.3.4"
-backend = "ubi:BeryJu/korb"
 
 [[tools.uv]]
 version = "0.13.10"
