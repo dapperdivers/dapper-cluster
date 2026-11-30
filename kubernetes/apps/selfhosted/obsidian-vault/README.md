@@ -39,7 +39,7 @@ flowchart TD
     mf -->|"starred entries"| inbox["reading-inbox"]
     inbox --> note["Inbox/Reading/ note"]
     note --> process["reading-process"]
-    process <-->|"one article per call"| rp{{"reading-processor agent"}}
+    process <-->|"one article per answer"| rp{{"patsy (Round Table knight)"}}
     process -->|"adds a Digest section"| note
     process -->|"next run: moves the note"| filed["the digest's folder<br/>(or Library/Reading/)"]
     mf -->|"entries since the last brief"| fd{{"feeds-digest agent"}}
@@ -63,8 +63,8 @@ flowchart TD
    signal, and it also feeds the sorter's scoring.
 4. **Inbox note.** Within 15 minutes `reading-inbox` writes one note per newly starred entry
    under `Inbox/Reading/`, with the link, the feed and the article text.
-5. **Digest.** At the next hourly run `reading-process` sends each unprocessed note to the kagent
-   `reading-processor` agent and inserts a `## Digest` section above `## My notes`: summary, why
+5. **Digest.** At the next hourly run `reading-process` has patsy (a Round Table knight) answer for each
+   unprocessed note and inserts a `## Digest` section above `## My notes`: summary, why
    it matters, related notes, a suggested folder, ideas worth a note of their own. The hourly run
    after that **files the note**: it moves it out of `Inbox/Reading/` into the folder the digest
    names (`Library/Reading/` when it names none), sets `status: active`, adds `filed: <date>` and puts the folder's tag first in its tags when
@@ -218,8 +218,8 @@ kubectl get cronjob -n selfhosted -l app.kubernetes.io/name=vault-jobs
 kubectl get jobs -n selfhosted -l app.kubernetes.io/controller=feed-sorter
 kubectl logs -n selfhosted -l app.kubernetes.io/controller=feed-sorter --tail=100 --prefix
 
-# The agents the pipeline calls
-kubectl get agents -n kagent reading-processor feeds-digest
+# reading-process runs on Round Table: its Trigger and recent firings
+kubectl get trigger -n roundtable reading-process -o jsonpath='{.status.recentFirings}'
 ```
 
 Each job ends with a one-line summary (`feed-sorter: 40 new; 12 left unread by score, ...`,
@@ -275,8 +275,8 @@ records each failed section under "Problems".
 
 Check `kubectl get agents -n kagent`. If the agents are Ready but calls time out, the caller
 may not be admitted: the `kagent-controller` CiliumNetworkPolicy lists the vault job
-controllers allowed in (`voice-inbox`, `night-shift`, `nightwatch`, `reading-process`). A new
-job that calls an agent must be added there.
+pods allowed in: those in `selfhosted` labelled `kagent-client: "true"` (`night-shift`,
+`nightwatch`, `link-suggester`). This no longer applies to `reading-process`, which calls no agent.
 
 ### Ollama is unavailable
 
@@ -444,8 +444,8 @@ Today, in this repository:
   which `app/kustomization.yaml` generates. Each script's docstring is its reference.
 - Tests: `app/tests/`, run by `scripts/check-obsidian-vault.sh` and
   `.github/workflows/obsidian-vault.yaml`.
-- Agents: `kubernetes/apps/kagent/kagent/agents/` (`reading-processor.yaml`,
-  `feeds-digest.yaml`).
+- Agents: `kubernetes/apps/kagent/kagent/agents/feeds-digest.yaml`. The `reading-process` Trigger:
+  `kubernetes/apps/roundtable/knights/app/triggers-vault-jobs.yaml`.
 
 After the move to `dapperdivers/vault-jobs`, expect the scripts and tests there and only the
 HelmRelease here. Update this section, and the one-off `--force` example above, when that lands.

@@ -26,8 +26,8 @@ spec:
             app: atenet-egress
         # Scheduled jobs that call agents. A job opts in with the pod label
         # `kagent-client: "true"`, so a new one needs no change here. Today these are
-        # the vault jobs (selfhosted/obsidian-vault/jobs): voice-inbox, night-shift,
-        # nightwatch and reading-process. Only the selfhosted namespace is admitted;
+        # the vault jobs (selfhosted/obsidian-vault/jobs): night-shift, nightwatch
+        # and link-suggester. Only the selfhosted namespace is admitted;
         # for jobs in another namespace, add a block like this one for it.
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: selfhosted
