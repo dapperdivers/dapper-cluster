@@ -16,10 +16,14 @@
 #
 # Schedules: the old jobs' clock times, now in Eastern time (the owner's zone; the
 # old CronJobs ran on the cluster's TIME_ZONE), except voice-inbox (every 30
-# minutes, was 15) and blog-drafter (every two hours, was hourly). A native run wakes patsy and takes a
-# model turn even when there is nothing to do, where the old job only checked a
-# folder; change the cron lines to trade that against how soon a memo or a draft
-# is picked up.
+# minutes, was 15) and blog-drafter (once a day at 06:25, was hourly).
+#
+# A native run wakes patsy and takes a model turn even when there is nothing to
+# do, where the old job only checked a folder: about 90,000 cached tokens a run,
+# measured 2026-11-30. So the two jobs that poll often, reading-process and
+# voice-inbox, run on Haiku (target.knight.model), and blog-drafter, which needs
+# Opus to write, runs once a day. The cron lines and the model are the knobs for
+# trading that against how soon a memo, an article or a draft is picked up.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
 ---
 apiVersion: ai.roundtable.io/v1alpha1
@@ -87,6 +91,7 @@ spec:
   target:
     knight:
       name: patsy
+      model: haiku
       timeoutSeconds: 1800
       task: |
         Run the vault job "reading-process": digest the articles newly saved to the reading inbox, and file the ones digested earlier.
@@ -170,7 +175,7 @@ spec:
     name: personal
   source:
     schedule:
-      cron: "25 */2 * * *"
+      cron: "25 6 * * *"
       timeZone: America/New_York
       # A run missed by more than two hours is skipped, not run late.
       startingDeadlineSeconds: 7200
@@ -226,6 +231,7 @@ spec:
   target:
     knight:
       name: patsy
+      model: haiku
       timeoutSeconds: 3000
       task: |
         Run the vault job "voice-inbox": turn new voice recordings into notes. The collect step transcribes them, which can take minutes.
