@@ -51,3 +51,27 @@ spec:
     - find:
         name:
           regexp: ^WEB_FETCH_MCP_TOKEN$
+---
+# The weather server's token is generated in the cluster (kagent/weather-mcp) and
+# copied to Infisical by the PushSecret next to it.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mcp-weather-auth
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: infisical
+  target:
+    name: mcp-weather-auth
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        Authorization: "Bearer {{ .WEATHER_MCP_TOKEN }}"
+  dataFrom:
+    - find:
+        name:
+          regexp: ^WEATHER_MCP_TOKEN$
