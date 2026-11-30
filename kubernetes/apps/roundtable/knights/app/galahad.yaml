@@ -36,10 +36,17 @@ spec:
       - thehackernews.com
       - krebsonsecurity.com
       - www.securityweek.com
+      # Exposure counts for the threat brief (SHODAN_API_KEY).
+      - api.shodan.io
     allowedServices:
       - name: searxng
         namespace: selfhosted
         ports: [8080]
+      # OpenCTI GraphQL API (OPENCTI_URL, OPENCTI_TOKEN); 4000 is the pod port
+      # behind the service's port 80.
+      - name: opencti-server
+        namespace: security
+        ports: [4000]
   # Claude Code alias; claude-knight passes it to `claude -p --model`.
   model: sonnet
   skills:
@@ -98,7 +105,11 @@ spec:
   envFrom:
     - secretRef:
         name: claude-setup-token # CLAUDE_CODE_OAUTH_TOKEN
+    - secretRef:
+        name: galahad-secret # OPENCTI_TOKEN, SHODAN_API_KEY
   env:
+    - name: OPENCTI_URL
+      value: "http://opencti-server.security.svc:80"
     - name: CLAUDE_AUTH_MODE
       value: subscription
     # Stop taking tasks once any plan window is 80% used.
