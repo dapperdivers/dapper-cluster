@@ -47,6 +47,10 @@ spec:
       - name: opencti-server
         namespace: security
         ports: [4000]
+      # The owner's feed reader, read by the feed-sync job (MINIFLUX_URL).
+      - name: miniflux
+        namespace: selfhosted
+        ports: [8080]
   # Claude Code alias; claude-knight passes it to `claude -p --model`.
   model: sonnet
   skills:
@@ -64,6 +68,7 @@ spec:
       - nmap
       - testssl
       - whois
+      - python3 # runs the feed-sync script (standard library only)
   # Scales to zero when idle and back up when a task arrives (KEDA on the
   # knight's JetStream consumer); the pod stays 15 minutes after its last task.
   lifecycle:
@@ -93,6 +98,13 @@ spec:
       repo: https://github.com/dapperdivers/roundtable-arsenal
       ref: main
       periodSeconds: 300
+    # The owner's job scripts, straight from the public vault-jobs image (the
+    # repo stays private): mounted read-only at /arsenal-oci/vault-jobs/scripts.
+    # Galahad runs feed-sync from it, started by a Trigger.
+    - name: vault-jobs
+      oci:
+        reference: ghcr.io/dapperdivers/vault-jobs:2026.11.30.26@sha256:85f2cc629384dfe0e260629a78358eed9294a127874150a653f0864464c1fab4
+        pullPolicy: IfNotPresent
   workspace:
     size: 5Gi
   # dunce-bot token as a refreshing file (GITHUB_TOKEN_FILE), roundtable-k8s/roundtable#194.
@@ -106,10 +118,12 @@ spec:
     - secretRef:
         name: claude-setup-token # CLAUDE_CODE_OAUTH_TOKEN
     - secretRef:
-        name: galahad-secret # OPENCTI_TOKEN, SHODAN_API_KEY
+        name: galahad-secret # OPENCTI_TOKEN, SHODAN_API_KEY, MINIFLUX_API_KEY, FEED_PROFILE
   env:
     - name: OPENCTI_URL
       value: "http://opencti-server.security.svc:80"
+    - name: MINIFLUX_URL
+      value: "http://miniflux.selfhosted.svc:8080"
     - name: CLAUDE_AUTH_MODE
       value: subscription
     # Stop taking tasks once any plan window is 80% used.

@@ -79,7 +79,7 @@ spec:
     # started by a Trigger (roundtable-k8s/roundtable#214).
     - name: vault-jobs
       oci:
-        reference: ghcr.io/dapperdivers/vault-jobs:2026.11.30.24@sha256:6baccf590617b9a17f945da028d40d2b37765247b863d4435feb5ddd16371428
+        reference: ghcr.io/dapperdivers/vault-jobs:2026.11.30.26@sha256:85f2cc629384dfe0e260629a78358eed9294a127874150a653f0864464c1fab4
         pullPolicy: IfNotPresent
   workspace:
     size: "10Gi"

@@ -144,17 +144,11 @@ spec:
         enabled: false
       # Who may reach the gateway. An accepted ServiceAccount token opens the
       # whole gateway API, so this list is the real gate: pods in this
-      # namespace (the chart default) plus the named callers elsewhere.
+      # namespace only (the chart default). Jobs are started by Triggers, not by
+      # outside callers.
       networkPolicy:
         from:
           - podSelector: {}
-          # security/opencti-feed-sync runs the intel-triage chain.
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: security
-            podSelector:
-              matchLabels:
-                app.kubernetes.io/name: opencti-feed-sync
       # 512Mi since 2026-11-27: at the chart's 128Mi the gateway was OOM-killed
       # a few seconds after start, on its first GET /v1/schedules, once this
       # namespace held about 800 Chain runs. Every gateway-backed dashboard
