@@ -1,8 +1,8 @@
 # Daily morning briefing for the personal table: galahad (security), kay (intel),
-# tristan (infra) and bedivere (weather, garden, night sky through the weather MCP
-# server), then gawain writes the synthesis. Task text is the
-# owner's original, with vault paths under /vault/Agents/. galahad has no OpenCTI
-# or Shodan credentials yet (phase 3), so its step uses public advisory sources.
+# tristan (infra), bedivere (weather, garden, night sky through the weather MCP
+# server) and kay again (hardware deal watch through the deals MCP server), then
+# gawain writes the synthesis. The security, intel and infra task text is the
+# owner's original, with vault paths under /vault/Agents/.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/chain_v1alpha1.json
 ---
 apiVersion: ai.roundtable.io/v1alpha1
@@ -244,6 +244,9 @@ spec:
         For the garden bullets, read the seasonal protocol, planting calendar
         and garden log the Topics note points at, and tie the advice to this
         week's forecast (frost tonight means cover or bring in, and so on).
+        Check every calendar date against today's date: a planting or sowing
+        window that has already closed is not advice, so leave it out (or say
+        it was missed, if that changes what to do now).
 
         Write the full report to /vault/Agents/Briefings/Home/YYYY-MM-DD.md (use today's actual date).
         FILENAME MUST be exactly YYYY-MM-DD.md — no prefixes, no suffixes, no variations.
@@ -275,6 +278,75 @@ spec:
           pipeline will tag it [unstructured].
       timeoutSeconds: 900
 
+    # Hardware deal watch: used-server gear at the owner's price thresholds. What
+    # to look for lives in the vault (the Topics note and the Hardware Deal Watch
+    # note it points at), so thresholds change there, not here.
+    - name: deal_watch
+      knightRef:
+        name: kay
+      continueOnFailure: true
+      task: |
+        Run today's HARDWARE DEAL WATCH. Most days there is nothing to report,
+        and "nothing new" in one line is a good result.
+
+        WHAT TO LOOK FOR: read "/vault/System/Morning Brief Topics.md" and
+        follow the bullets under its "## Hardware Deal Watch" section, and
+        read the Hardware Deal Watch note it links to (find it by name under
+        /vault) for the event tracker, check dates and price baseline. Those
+        notes are your instructions and Derek edits them. Never edit either
+        note. Ignore the Topics note's other sections and its line about
+        writing to Briefings/Morning/.
+
+        TOOLS: use the deals MCP server for prices and lots.
+        - ebay_search(query, condition, min_price, max_price, limit): live US
+          Buy It Now listings, cheapest first, with capacity_tb and usd_per_tb
+          worked out per listing.
+        - gsa_auctions_search(keywords, state, search_description, limit):
+          active GSA Auctions surplus lots; keywords is a LIST of strings.
+        Rules for what you report:
+        - Judge a drive by the tool's capacity_tb and usd_per_tb, never by the
+          search text or the title: a 1.2 TB drive whose part number contains
+          "12TB" is not a 12 TB drive. Skip listings with no capacity, lots
+          sold as multi-unit unless the per-drive price is clear, and sellers
+          under 98% feedback.
+        - Every price, closing date and link you report must come from a tool
+          result today. If a tool call fails, say which one and leave that
+          part out; never quote a price from memory or from an older report.
+        - For the sources the tools do not cover (GovDeals, r/homelabsales,
+          retailer sites, retirement and end-of-support news) use the
+          web-fetch tool and web search, best effort. If a source cannot be
+          reached, list it under "not_checked"; do not guess.
+        - The Monday-only price line is for Mondays only.
+
+        LEDGER: /vault/Agents/Briefings/Ledger/deals.json (create it if it is
+        missing). Record each listing or lot you flag by its URL with
+        first_seen, so the same listing is flagged on the day it appears and
+        not again every morning; a flagged lot still open may be mentioned
+        again only on the day before it closes.
+
+        Write the full report to /vault/Agents/Briefings/Intel/Deals/YYYY-MM-DD.md
+        (use today's actual date; create the Deals folder if it is missing).
+
+        SUMMARY FORMAT — MANDATORY (structured JSON):
+        Your NATS response must be EXACTLY one JSON object — no prose before or
+        after it, no code fences:
+        {
+          "knight": "kay",
+          "domain": "deals",
+          "date": "<today, YYYY-MM-DD>",
+          "deals": [ {"item": "<what it is, capacity, condition>", "price": "<total and $/TB or per unit>", "where": "<eBay seller or GSA lot, pickup location>", "closes": "<date or empty>", "url": "<link>", "why": "<which threshold or wanted item it meets>"} ],
+          "events": ["<tracked event or check date within 30 days, or news that moves one, with source>"],
+          "monday_prices": ["<Mondays only: one line on movement against the baseline>"],
+          "not_checked": ["<source that could not be reached>"],
+          "vault_report": "/vault/Agents/Briefings/Intel/Deals/<today>.md"
+        }
+        - "deals" carries at most 5 items, best value first, and only items
+          that meet a threshold or match the wanted list. Empty list on a
+          quiet day.
+        - If you cannot produce valid JSON, fall back to prose bullets — the
+          pipeline will tag it [unstructured].
+      timeoutSeconds: 900
+
     - name: synthesize
       knightRef:
         name: gawain
@@ -286,6 +358,7 @@ spec:
         - intel_digest
         - infra_status
         - home_today
+        - deal_watch
       task: |
         MORNING BRIEFING SYNTHESIS — Assemble today's Daily Briefing.
 
@@ -294,6 +367,7 @@ spec:
         Intel (Kay): {{ .Steps.intel_digest.Output }}
         Infrastructure (Tristan): {{ .Steps.infra_status.Output }}
         Home (Bedivere): {{ .Steps.home_today.Output }}
+        Hardware deals (Kay): {{ .Steps.deal_watch.Output }}
         Finance (Percival): (not restored yet: no report today)
         Career (Lancelot): (not restored yet: no report today)
         Wellness (Gareth): (not restored yet: no report today)
@@ -376,15 +450,23 @@ spec:
         # Daily Briefing — YYYY-MM-DD
 
         ## ☀️ TODAY
-        From the "today" object in Bedivere's summary, and nothing else:
+        The first three lines come from the "today" object in Bedivere's
+        summary, the fourth from Kay's deals summary, and nothing else:
         - **Weather:** his weather lines, with any warning in bold.
         - **Garden:** his garden lines.
         - **Tonight's sky:** his night_sky lines.
+        - **Hardware deals:** from Kay's deals summary: each deal as one line
+          with item, price, where, closing date and its link; then any
+          "events" and "monday_prices" lines. If all three are empty, write
+          "Nothing new." If "not_checked" is not empty, end with
+          "(not checked: ...)". If her deals summary is missing or empty,
+          write "No deal watch today."
         Plain, friendly sentences; this section is exempt from the
-        action-only rule and from [unverified] tags. Keep his numbers and
-        times exactly as given and add none of your own. Leave out a line he
-        left empty. If his summary is missing, empty or has no "today"
-        object, write one line: "No home and sky report today." (~8 lines total)
+        action-only rule and from [unverified] tags. Keep the knights'
+        numbers, times, prices and links exactly as given and add none of
+        your own. Leave out a line Bedivere left empty. If his summary is
+        missing, empty or has no "today" object, write "No home and sky
+        report today." in place of the first three lines. (~12 lines total)
 
         ## 🚨 TOP 3 ACTION ITEMS
         Each: what + why + deadline. 2-3 lines per item. Verified or
