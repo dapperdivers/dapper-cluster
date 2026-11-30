@@ -125,17 +125,11 @@ The live agents are the files listed in `kagent/agents/kustomization.yaml`:
 | `k8s-reader`     | `default-model-config` (local) | `kagent-default`    | `kagent-tool-server` (4 read tools)             | Nobody on a schedule; a test agent for questions about the cluster.                              |
 | `flux-ops`       | `default-model-config` (local) | `kagent-default`    | `kagent-tool-server` (4 read tools)             | The owner or a working session, by hand (below).                                                 |
 
-Every Claude agent also lists the `claude-subscription` EgressPolicy. The vault jobs are the
-CronJobs of the `vault-jobs` HelmRelease (`selfhosted/obsidian-vault/jobs`); one that uses an
-agent calls it over A2A at
-`http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/<agent>`. The
-`kagent-controller` network policy (`kagent/app/ciliumnetworkpolicy.yaml`) admits pods in
-`selfhosted` that carry the label `kagent-client: "true"`; today only `night-shift` sets it,
-and it is suspended. The other vault jobs that used a model now run on Round Table
+Every Claude agent also lists the `claude-subscription` EgressPolicy. No scheduled job calls
+an agent any more: the vault jobs that used a model run on Round Table
 (`triggers-vault-jobs.yaml` and `trigger-nightwatch.yaml` in
-`kubernetes/apps/roundtable/knights/app/`). A new job that calls an agent sets the same label
-(`pod.labels: *callsAgents`); the policy needs no change. The vault jobs' side of this is in
-`kubernetes/apps/selfhosted/obsidian-vault/README.md`.
+`kubernetes/apps/roundtable/knights/app/`), `night-shift` is removed, and the
+`kagent-controller` network policy no longer admits pods from `selfhosted`.
 
 ### `flux-ops` (read-only Flux sweep)
 

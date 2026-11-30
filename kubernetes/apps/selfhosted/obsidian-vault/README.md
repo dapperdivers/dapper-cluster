@@ -45,15 +45,14 @@ Schedules are in the cluster's `${TIME_ZONE}` (`America/Chicago`). Every job has
 `concurrencyPolicy: Forbid`, keeps one successful and two failed Jobs, and asks the Syncthing
 hub for a rescan after writing.
 
-| Job               | Schedule        | What it does                                                                                                                                      |
-| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `snapshot`        | `15 * * * *`    | Writes `Vault Snapshot.md` and `Vault Catalog.md` under `Agents/Generated/`: plain-Markdown views for agents that read raw files.                 |
-| `nightly`         | `0 2 * * *`     | Fills in missing `description:` frontmatter with the local model, then writes `Agents/Generated/Vault Health.md`.                                 |
-| `weekly-review`   | `0 7 * * 0`     | Writes the weekly review note under `Journal/<year>/Weekly/`.                                                                                     |
-| `feed-sorter`     | `10,40 * * * *` | Reading pipeline: scores new entries of one Miniflux category and marks the low-scoring part read.                                                |
-| `reading-inbox`   | `*/15 * * * *`  | Reading pipeline: one note under `Inbox/Reading/` per newly starred article.                                                                      |
-| `miniflux-export` | `30 1 * * *`    | Reading pipeline: copies the reader's configuration into `System/Miniflux/` and writes `Agents/Generated/Feed Health.md`.                         |
-| `night-shift`     | suspended       | The old morning brief, and the only job left that calls kagent agents. Replaced by the Round Table `morning-briefing-phase1` chain on 2026-11-26. |
+| Job               | Schedule        | What it does                                                                                                                      |
+| ----------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `snapshot`        | `15 * * * *`    | Writes `Vault Snapshot.md` and `Vault Catalog.md` under `Agents/Generated/`: plain-Markdown views for agents that read raw files. |
+| `nightly`         | `0 2 * * *`     | Fills in missing `description:` frontmatter with the local model, then writes `Agents/Generated/Vault Health.md`.                 |
+| `weekly-review`   | `0 7 * * 0`     | Writes the weekly review note under `Journal/<year>/Weekly/`.                                                                     |
+| `feed-sorter`     | `10,40 * * * *` | Reading pipeline: scores new entries of one Miniflux category and marks the low-scoring part read.                                |
+| `reading-inbox`   | `*/15 * * * *`  | Reading pipeline: one note under `Inbox/Reading/` per newly starred article.                                                      |
+| `miniflux-export` | `30 1 * * *`    | Reading pipeline: copies the reader's configuration into `System/Miniflux/` and writes `Agents/Generated/Feed Health.md`.         |
 
 ### Round Table Triggers (namespace `roundtable`)
 
@@ -172,7 +171,7 @@ and bullets still carrying the starter's `(replace me)` marker, are ignored.
 | `## Watchlist` | Names matched as whole words (three characters or more). An entry that mentions one is always kept, whatever its score. |
 
 Until the note has at least one real interest the sorter does nothing. The note may also hold
-a `## Priority categories` section; only the suspended `night-shift` reads it.
+a `## Priority categories` section; no job reads it now that `night-shift` is gone.
 
 ## Tuning the sorter
 
