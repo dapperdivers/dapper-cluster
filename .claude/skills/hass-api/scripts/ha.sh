@@ -12,7 +12,8 @@
 #   ha.sh call <domain> <service> '<json-payload>'   fire a service (MUTATES!)
 set -euo pipefail
 export KUBECONFIG="${KUBECONFIG:-$HOME/projects/dapper-cluster/kubeconfig}"
-HASS_URL="${HASS_URL:-https://hass.chelonianlabs.com}"
+# The host comes from the HTTPRoute, so the domain is not written in this public repo.
+HASS_URL="${HASS_URL:-https://$(kubectl get httproute -n home-automation home-assistant-app -o jsonpath='{.spec.hostnames[0]}')}"
 
 get_token() {
   if [ -n "${HASS_TOKEN:-}" ]; then echo "$HASS_TOKEN"; return; fi

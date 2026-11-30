@@ -9,10 +9,10 @@ allowed-tools: Bash, Read
 Two Zigbee2MQTT instances (`home-automation` namespace) publish to the EMQX broker
 (`emqx-listeners.database.svc.cluster.local:1883`, `database` namespace):
 
-| Instance             | Base topic            | Frontend                                  | Covers                             |
-| -------------------- | --------------------- | ----------------------------------------- | ---------------------------------- |
-| `zigbee2mqtt`        | `zigbee2mqtt/`        | <https://zigbee.chelonianlabs.com>        | house (Inovelli switches, sensors) |
-| `zigbee2mqtt-garage` | `zigbee2mqtt-garage/` | <https://zigbee-garage.chelonianlabs.com> | garage/workshop                    |
+| Instance             | Base topic            | Frontend                         | Covers                             |
+| -------------------- | --------------------- | -------------------------------- | ---------------------------------- |
+| `zigbee2mqtt`        | `zigbee2mqtt/`        | `zigbee.<cluster domain>`        | house (Inovelli switches, sensors) |
+| `zigbee2mqtt-garage` | `zigbee2mqtt-garage/` | `zigbee-garage.<cluster domain>` | garage/workshop                    |
 
 There is **no mosquitto client anywhere** — `scripts/mqtt.sh` runs mqtt.js inside
 the node-red pod instead (zero install, creds never leave the cluster).

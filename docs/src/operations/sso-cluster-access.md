@@ -22,7 +22,7 @@ unreachable Authentik degrades only OIDC token validation, never apiserver start
 
 - **Providers**: Authentik `Kubernetes OIDC` (public/PKCE, `client_id: kubectl`) and
   `Headlamp OIDC` (confidential, `client_id: headlamp`).
-- **Issuers**: `https://sso.chelonianlabs.com/application/o/kubectl/` and
+- **Issuers**: `https://sso.${SECRET_DOMAIN}/application/o/kubectl/` and
   `…/o/headlamp/` (trailing slash required).
 - **apiserver config**: `kubernetes/bootstrap/talos/patches/controller/30-apiserver-oidc.yaml`
   — a Talos `KubeAuthenticationConfig` document. Talos renders it into the apiserver's
@@ -32,7 +32,7 @@ unreachable Authentik degrades only OIDC token validation, never apiserver start
 - **RBAC**: `kubernetes/apps/kube-system/oidc-rbac/` binds
   `oidc:kubernetes-admins` → `cluster-admin` and `oidc:kubernetes-viewers` → `view`;
   both issuers map claims with the same `oidc:` prefix, so bindings apply to both.
-- **Headlamp**: `https://headlamp.chelonianlabs.com` — same login, per-user RBAC via
+- **Headlamp**: `https://headlamp.${SECRET_DOMAIN}` — same login, per-user RBAC via
   token pass-through.
 
 ## Access tiers
@@ -65,7 +65,7 @@ users:
         args:
           - oidc-login
           - get-token
-          - --oidc-issuer-url=https://sso.chelonianlabs.com/application/o/kubectl/
+          - --oidc-issuer-url=https://sso.${SECRET_DOMAIN}/application/o/kubectl/
           - --oidc-client-id=kubectl
           - --oidc-pkce-method=S256
           - --oidc-extra-scope=profile

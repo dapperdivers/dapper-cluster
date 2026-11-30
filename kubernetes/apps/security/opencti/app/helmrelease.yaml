@@ -26,7 +26,7 @@ spec:
     # OpenSearch memory limit well above its heap so the index stays cached.
 
     opencti:
-      adminEmail: admin@chelonianlabs.com
+      adminEmail: admin@${SECRET_DOMAIN}
       adminPasswordExistingSecret:
         name: &secret opencti-secret
         key: OPENCTI_ADMIN_PASSWORD

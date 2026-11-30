@@ -47,13 +47,13 @@ kubectl exec -n home-automation deploy/node-red -- \
 kubectl logs -n home-automation deploy/node-red --since=2h   # HA/MQTT connects, call-service errors
 ```
 
-A healthy log shows `Connected to https://hass.chelonianlabs.com` and
+A healthy log shows `Connected to https://hass.<cluster domain>` and
 `Connected to broker: mqtt://emqx-listeners.database.svc.cluster.local`.
 To verify the Home Assistant entities a flow reads/writes, use the `hass-api` skill.
 
 ## Editing and deploying
 
-Preferred for anything non-trivial: the editor at <https://node-red.chelonianlabs.com>
+Preferred for anything non-trivial: the editor at `https://node-red.<cluster domain>` (host on the `node-red` HTTPRoute)
 (user does it interactively). For programmatic changes, the admin API has **no auth
 in-cluster** (adminAuth commented out in settings.js):
 
