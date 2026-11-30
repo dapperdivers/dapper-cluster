@@ -1,26 +1,19 @@
 ---
 # web-fetch reads arbitrary public pages for agents, so it must never reach the
 # cluster or the LAN: egress is DNS plus public addresses on 80/443 only, and only
-# kagent (the controller and Substrate's egress gateway) may call it (#4777).
+# Round Table knights may call it.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: web-fetch
 spec:
-  description: Web fetch MCP server, public internet only; callable by kagent and Round Table knights.
+  description: Web fetch MCP server, public internet only; callable by Round Table knights.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: web-fetch
   ingress:
     - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kagent
-            app.kubernetes.io/name: kagent
-            app.kubernetes.io/component: controller
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: ate-system
-            app: atenet-egress
         # Round Table knights (any knight pod; the bearer token is the gate).
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: roundtable

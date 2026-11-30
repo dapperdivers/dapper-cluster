@@ -21,7 +21,6 @@ Related, outside this folder:
 - **Jobs that need a model**: Round Table Triggers in
   `kubernetes/apps/roundtable/knights/app/` (`triggers-vault-jobs.yaml`,
   `trigger-nightwatch.yaml`). A knight runs the same script from the same image.
-- **The vault as a tool server**: `selfhosted/vault-mcp` serves the vault read-only to agents.
 
 ### The Syncthing hub
 

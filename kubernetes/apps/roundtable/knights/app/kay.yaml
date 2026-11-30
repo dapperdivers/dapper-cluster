@@ -76,7 +76,7 @@ spec:
   lifecycle:
     suspendPolicy: auto
     idleTimeoutSeconds: 900
-  # The owner's MCP servers, as kagent used them: the feed reader, and web-fetch
+  # The owner's MCP servers (kubernetes/apps/mcp): the feed reader, and web-fetch
   # as the one way to read arbitrary pages (roundtable-k8s/roundtable#382).
   mcpServers:
     - name: miniflux

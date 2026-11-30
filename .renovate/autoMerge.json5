@@ -203,12 +203,12 @@
     },
     {
       description: "Auto-merge our own tool-server images",
-      // Built by dapperdivers/mcp-servers and dapperdivers/containers, whose CI tests
+      // Built by dapperdivers/mcp-servers, whose CI tests
       // each image before publishing it. Tags are build dates (2026.11.24.1), so every
       // update type is allowed: a new month reads as a "minor", a new year as a "major".
-      // The dapperdivers deny rule below carves these two names out to match.
+      // The dapperdivers deny rule below carves this name out to match.
       matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/dapperdivers/mcp-servers", "ghcr.io/dapperdivers/vault-mcp"],
+      matchPackageNames: ["ghcr.io/dapperdivers/mcp-servers"],
       automerge: true,
       automergeType: "pr",
       ignoreTests: false,
@@ -253,11 +253,7 @@
     {
       description: "Disable automerge for dapperdivers images",
       // Except the tool-server images allowed above ("Auto-merge our own tool-server images").
-      matchPackageNames: [
-        "/dapperdivers/",
-        "!ghcr.io/dapperdivers/mcp-servers",
-        "!ghcr.io/dapperdivers/vault-mcp",
-      ],
+      matchPackageNames: ["/dapperdivers/", "!ghcr.io/dapperdivers/mcp-servers"],
       automerge: false,
     },
     {

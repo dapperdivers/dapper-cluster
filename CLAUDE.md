@@ -32,7 +32,7 @@ Multiple Claude Code sessions often run against this repo at once. To avoid bran
 - **`external-secrets/`** - External secrets management
 - **`flux-system/`** - Flux CD GitOps operator
 - **`home-automation/`** - Home automation stack (ESPHome, Home Assistant, Node-RED, Zigbee2MQTT)
-- **`kagent/`** - kagent AI agents and their MCP tool servers; `ate-system/` and `podcertificate-controller-system/` are its Agent Substrate namespaces (see `kagent/README.md`)
+- **`mcp/`** - MCP tool servers that agents call (weather, deals, CVE, web fetch, Miniflux; see `mcp/README.md`)
 - **`kube-system/`** - Core Kubernetes system components
 - **`kyverno/`** - Policy engine for Kubernetes
 - **`media/`** - Media server stack (Plex, \*arr apps, Overseerr, etc.)
