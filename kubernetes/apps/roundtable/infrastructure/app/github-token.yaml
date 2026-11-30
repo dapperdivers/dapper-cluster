@@ -87,19 +87,20 @@ spec:
 # (roundtable-k8s/roundtable#288, owner decision 2026-11-26). Same app, but the
 # installation on the dapperdivers account, narrowed to this one repository and
 # to contents and pull requests: no `workflows`, no `issues`.
-# Knights share dunce-bot's identity with Renovate and autodeploy, so the path
-# limit in .github/workflows/ci.yaml ("Round Table - Knight PR Paths") rests on
-# knights using `knight/` branches: the owner accepted that on trust.
+# This token comes from the roundtable-knights app (roundtable-k8s/roundtable#711),
+# not dunce-bot, so a knight pull request has its own author. The path limit in
+# .github/workflows/ci.yaml ("Round Table - Knight PR Paths") keys on that author,
+# and the app has no `workflows` permission, so a knight cannot change the check.
 # Nothing mounts this yet: the knights need a second token file for another
 # owner first (roundtable-k8s/roundtable, tracked from #288).
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: GithubAccessToken
 metadata:
-  name: dunce-bot-dapper-cluster
+  name: roundtable-knights-dapper-cluster
   namespace: roundtable
 spec:
-  appID: "1040936"
-  installID: "56558271"
+  appID: "5999826"
+  installID: "187653045"
   repositories:
     - dapper-cluster
   permissions:
@@ -109,7 +110,7 @@ spec:
   auth:
     privateKey:
       secretRef:
-        name: dunce-bot-key
+        name: roundtable-knights-key
         key: privateKey
 ---
 apiVersion: external-secrets.io/v1
@@ -126,7 +127,7 @@ spec:
         generatorRef:
           apiVersion: generators.external-secrets.io/v1alpha1
           kind: GithubAccessToken
-          name: dunce-bot-dapper-cluster
+          name: roundtable-knights-dapper-cluster
 ---
 # Token for bors, the personal table's own builder (owner decision 2026-11-26:
 # "create a knight that we're allowing dapperdivers work in"). Same app and
@@ -171,3 +172,24 @@ spec:
           apiVersion: generators.external-secrets.io/v1alpha1
           kind: GithubAccessToken
           name: dunce-bot-dapperdivers
+---
+# Private key of the roundtable-knights GitHub App (installed on dapper-cluster only).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: roundtable-knights-key
+  namespace: roundtable
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: infisical
+  target:
+    name: roundtable-knights-key
+    template:
+      engineVersion: v2
+      data:
+        privateKey: "{{ .ROUNDTABLE_KNIGHTS_APP_PRIVATE_KEY }}"
+  dataFrom:
+    - find:
+        name:
+          regexp: ^ROUNDTABLE_KNIGHTS_APP_PRIVATE_KEY$
