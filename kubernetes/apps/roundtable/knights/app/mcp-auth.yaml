@@ -1,8 +1,11 @@
-# Bearer tokens knights present to the in-cluster MCP servers. One ExternalSecret
-# per server, holding ONLY the Authorization header for that server's MCP
-# endpoint (not the upstream service's own API key, which stays with the server).
-# The values come from the same Infisical entries the servers themselves read.
-# To give knights another MCP server: add an ExternalSecret here, allow knights
+# Bearer tokens knights present to the in-cluster MCP servers, holding ONLY the
+# Authorization header for the MCP endpoint (not the upstream service's own API
+# key, which stays with the server). The values come from the same Infisical
+# entries the servers themselves read. The four public-data servers from the
+# mcp-servers image share mcp-servers-auth; miniflux guards private data and
+# keeps its own.
+# To give knights another MCP server: use mcp-servers-auth (or add an
+# ExternalSecret here for a server with its own token), allow knights
 # in that server's network policy, and list the server on each knight that uses
 # it (spec.mcpServers + spec.egress.allowedServices). A table-level catalogue
 # that does the last two automatically is roundtable-k8s/roundtable (see the
@@ -30,48 +33,26 @@ spec:
         name:
           regexp: ^MINIFLUX_MCP_TOKEN$
 ---
+# One token for the four servers built from the mcp-servers image (cve, deals,
+# weather, web-fetch); see kagent/cve-mcp/app/externalsecret.yaml.
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: mcp-web-fetch-auth
+  name: mcp-servers-auth
 spec:
   refreshInterval: 5m
   secretStoreRef:
     kind: ClusterSecretStore
     name: infisical
   target:
-    name: mcp-web-fetch-auth
+    name: mcp-servers-auth
     creationPolicy: Owner
     template:
       engineVersion: v2
       data:
-        Authorization: "Bearer {{ .WEB_FETCH_MCP_TOKEN }}"
+        Authorization: "Bearer {{ .MCP_SERVERS_TOKEN }}"
   dataFrom:
     - find:
         name:
-          regexp: ^WEB_FETCH_MCP_TOKEN$
----
-# The weather server's token is generated in the cluster (kagent/weather-mcp) and
-# copied to Infisical by the PushSecret next to it.
-# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: mcp-weather-auth
-spec:
-  refreshInterval: 5m
-  secretStoreRef:
-    kind: ClusterSecretStore
-    name: infisical
-  target:
-    name: mcp-weather-auth
-    creationPolicy: Owner
-    template:
-      engineVersion: v2
-      data:
-        Authorization: "Bearer {{ .WEATHER_MCP_TOKEN }}"
-  dataFrom:
-    - find:
-        name:
-          regexp: ^WEATHER_MCP_TOKEN$
+          regexp: ^MCP_SERVERS_TOKEN$
