@@ -12,7 +12,5 @@ resources:
   - ./feeds-digest.yaml
   - ./flux-ops.yaml
   - ./k8s-reader.yaml
-  - ./link-suggester.yaml
   - ./night-editor.yaml
-  - ./nightwatch.yaml
   - ./security-brief.yaml

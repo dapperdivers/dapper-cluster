@@ -1,13 +1,9 @@
 ---
-# Night Watch reads cluster state for its nightly checks (nightwatch.py in the vault-jobs image).
-# Read-only and cluster-wide; no Secrets. Declared here rather than in the
-# HelmRelease so app-template keeps assigning its one service account to the
-# other job controllers.
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: obsidian-vault-nightwatch
----
+# What Night Watch may read for its nightly checks (nightwatch.py in the vault-jobs image):
+# read-only and cluster-wide; no Secrets. Night Watch runs on Round Table now, and tristan is
+# bound to this role in kubernetes/apps/roundtable/infrastructure/app/knight-rbac.yaml
+# (knight-tristan-nightwatch). The role keeps its old name and place because a binding's
+# roleRef cannot be changed in place.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -34,16 +30,3 @@ rules:
   - apiGroups: ["api.kagent.dev"]
     resources: ["agents"]
     verbs: ["get", "list"]
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
-metadata:
-  name: obsidian-vault-nightwatch
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: ClusterRole
-  name: obsidian-vault-nightwatch
-subjects:
-  - kind: ServiceAccount
-    name: obsidian-vault-nightwatch
-    namespace: selfhosted

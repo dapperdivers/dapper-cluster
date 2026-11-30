@@ -194,7 +194,7 @@ spec:
         most 4 lines for the summary's "overnight" list, each from a command
         you ran today:
         - Night Watch: read the newest YYYY-MM-DD.md in
-          /vault/Agents/NightWatch-rt/. One line on what it found and
+          /vault/Agents/NightWatch/. One line on what it found and
           triaged, or "Night Watch: clean." If the newest file is not from
           today, say which day it is from.
         - Changes: commits merged to the cluster repository in the last 24

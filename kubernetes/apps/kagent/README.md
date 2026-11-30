@@ -115,27 +115,26 @@ recipe, templates and a test script.
 
 The live agents are the files listed in `kagent/agents/kustomization.yaml`:
 
-| Agent            | Model                          | Harness             | Tool servers                                     | Called by                                                                                        |
-| ---------------- | ------------------------------ | ------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `claude`         | `claude-opus`                  | `claude-code`       | `vault`, `web-fetch`, `miniflux`                 | The owner, interactively (UI, or OpenClaw through `invoke_agent`).                               |
-| `night-editor`   | `claude-opus`                  | `claude-code`       | `vault`, `web-fetch`, `deals`, `weather`, `cve`  | The `night-shift` vault job: brief topic sections, vault gap research, the curated-note pass.    |
-| `security-brief` | `claude-sonnet`                | `claude-code-tools` | `web-fetch`, `miniflux`, `cve`                   | The `night-shift` vault job, for the brief's Security section. Also has `security-feeds` egress. |
-| `feeds-digest`   | `claude-sonnet`                | `claude-code-tools` | `miniflux`                                       | The `night-shift` vault job, for the brief's Feeds section. Reads only.                          |
-| `feeds-curator`  | `claude-sonnet`                | `claude-code-tools` | `miniflux`                                       | The owner (UI or OpenClaw). Changes feeds only on an explicit instruction; cannot delete.        |
-| `link-suggester` | `claude-haiku`                 | `claude-code`       | `vault`                                          | The `link-suggester` vault job, nightly, one unlinked note per call.                             |
-| `nightwatch`     | `default-model-config` (local) | `kagent-default`    | `kagent-tool-server` (4 read tools), `web-fetch` | The `nightwatch` vault job, once per new finding.                                                |
-| `k8s-reader`     | `default-model-config` (local) | `kagent-default`    | `kagent-tool-server` (4 read tools)              | Nobody on a schedule; a test agent for questions about the cluster.                              |
-| `flux-ops`       | `default-model-config` (local) | `kagent-default`    | `kagent-tool-server` (4 read tools)              | The owner or a working session, by hand (below).                                                 |
+| Agent            | Model                          | Harness             | Tool servers                                    | Called by                                                                                        |
+| ---------------- | ------------------------------ | ------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `claude`         | `claude-opus`                  | `claude-code`       | `vault`, `web-fetch`, `miniflux`                | The owner, interactively (UI, or OpenClaw through `invoke_agent`).                               |
+| `night-editor`   | `claude-opus`                  | `claude-code`       | `vault`, `web-fetch`, `deals`, `weather`, `cve` | The `night-shift` vault job: brief topic sections, vault gap research, the curated-note pass.    |
+| `security-brief` | `claude-sonnet`                | `claude-code-tools` | `web-fetch`, `miniflux`, `cve`                  | The `night-shift` vault job, for the brief's Security section. Also has `security-feeds` egress. |
+| `feeds-digest`   | `claude-sonnet`                | `claude-code-tools` | `miniflux`                                      | The `night-shift` vault job, for the brief's Feeds section. Reads only.                          |
+| `feeds-curator`  | `claude-sonnet`                | `claude-code-tools` | `miniflux`                                      | The owner (UI or OpenClaw). Changes feeds only on an explicit instruction; cannot delete.        |
+| `k8s-reader`     | `default-model-config` (local) | `kagent-default`    | `kagent-tool-server` (4 read tools)             | Nobody on a schedule; a test agent for questions about the cluster.                              |
+| `flux-ops`       | `default-model-config` (local) | `kagent-default`    | `kagent-tool-server` (4 read tools)             | The owner or a working session, by hand (below).                                                 |
 
 Every Claude agent also lists the `claude-subscription` EgressPolicy. The vault jobs are the
-CronJobs of the `vault-jobs` HelmRelease (`selfhosted/obsidian-vault/jobs`); each calls its
-agent over A2A at
+CronJobs of the `vault-jobs` HelmRelease (`selfhosted/obsidian-vault/jobs`); one that uses an
+agent calls it over A2A at
 `http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/<agent>`. The
 `kagent-controller` network policy (`kagent/app/ciliumnetworkpolicy.yaml`) admits pods in
-`selfhosted` that carry the label `kagent-client: "true"`; today three job controllers set it:
-`night-shift` (suspended), `nightwatch` and `link-suggester`. The other vault jobs that used a model now run on
-Round Table (`kubernetes/apps/roundtable/knights/app/triggers-vault-jobs.yaml`). A new job that calls an
-agent sets the same label (`pod.labels: *callsAgents`); the policy needs no change. The reading pipeline's side of this is in
+`selfhosted` that carry the label `kagent-client: "true"`; today only `night-shift` sets it,
+and it is suspended. The other vault jobs that used a model now run on Round Table
+(`triggers-vault-jobs.yaml` and `trigger-nightwatch.yaml` in
+`kubernetes/apps/roundtable/knights/app/`). A new job that calls an agent sets the same label
+(`pod.labels: *callsAgents`); the policy needs no change. The vault jobs' side of this is in
 `kubernetes/apps/selfhosted/obsidian-vault/README.md`.
 
 ### `flux-ops` (read-only Flux sweep)
@@ -161,7 +160,7 @@ toolset: to give agents different tooling, add a Harness, do not change a shared
 
 | Harness             | Runtime                                                                                                    | Use it for                                                                                 |
 | ------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `kagent-default`    | kagent's own runtime (from the chart)                                                                      | Agents on the local Ollama model (`k8s-reader`, `flux-ops`, `nightwatch`).                 |
+| `kagent-default`    | kagent's own runtime (from the chart)                                                                      | Agents on the local Ollama model (`k8s-reader`, `flux-ops`).                               |
 | `claude-code`       | Claude Code, kagent's stock image                                                                          | Claude agents that only need MCP tool servers.                                             |
 | `claude-code-tools` | Claude Code on `ghcr.io/dapperdivers/claude-harness-tools` (adds curl, jq, python3, pip, requests, pyyaml) | Claude agents that need a shell with HTTP and JSON tooling, together with egress policies. |
 

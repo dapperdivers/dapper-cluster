@@ -8,11 +8,8 @@
 # The task text is the same for every job but for the script and its settings;
 # what each job wants is printed by the script itself, so it lives in one place.
 #
-# These replace the kagent-based CronJobs in selfhosted/obsidian-vault/jobs. Four of
-# them edit the same notes in place, so they cannot run beside the old job: those
-# four CronJobs were removed when these arrived (git history has them).
-# link-suggester only writes its own review note, so it still runs beside the old
-# job, into Agents/Generated-rt/, until the owner has compared them.
+# These replaced the kagent-based CronJobs in selfhosted/obsidian-vault/jobs, which
+# are gone (git history has them). Each writes where its old job did.
 #
 # Schedules: the old jobs' clock times, now in Eastern time (the owner's zone; the
 # old CronJobs ran on the cluster's TIME_ZONE), except voice-inbox (every 30
@@ -52,7 +49,7 @@ spec:
         you do the model's part in between. Do not write to the vault yourself.
 
         1. Collect:
-           OUTPUT_DIR=Agents/Generated-rt python3 /arsenal-oci/vault-jobs/scripts/link-suggester.py /vault --collect
+           python3 /arsenal-oci/vault-jobs/scripts/link-suggester.py /vault --collect
            It prints one JSON object: "instructions", "items" (each with an
            "id" and a "request") and "next". If it prints no JSON, whatever
            the exit code, nothing was collected: reply that the run FAILED,
@@ -63,7 +60,7 @@ spec:
         3. Write one JSON object {id: answer} covering every item to
            $TMPDIR/link-suggester-answers.json. With no items, write {}.
         4. File (also when there were no items: the script has housekeeping):
-           OUTPUT_DIR=Agents/Generated-rt python3 /arsenal-oci/vault-jobs/scripts/link-suggester.py /vault --file $TMPDIR/link-suggester-answers.json
+           python3 /arsenal-oci/vault-jobs/scripts/link-suggester.py /vault --file $TMPDIR/link-suggester-answers.json
            Its last line must be "link-suggester: filed N of M answer(s)". If that
            line is missing, reply that the run FAILED and quote its output.
            If it warns that an answer was rejected, read why, correct that

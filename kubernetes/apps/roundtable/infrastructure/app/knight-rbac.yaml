@@ -44,9 +44,10 @@ subjects:
     name: galahad
     namespace: roundtable
 ---
-# tristan runs the native nightwatch (vault-jobs nightwatch.py as a skill): give
-# it the same narrow read-only role the vault-jobs CronJob's ServiceAccount has
-# (Flux objects, Jobs, VolSync sources, Certificates, kagent Agents; no Secrets).
+# tristan runs nightwatch (nightwatch.py from the vault-jobs image): give it the
+# narrow read-only role that job needs (Flux objects, Jobs, VolSync sources,
+# Certificates, kagent Agents; no Secrets). The role is defined in
+# kubernetes/apps/selfhosted/obsidian-vault/jobs/rbac.yaml.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
