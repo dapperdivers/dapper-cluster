@@ -40,10 +40,20 @@ link_creds() {
 }
 
 install_tools() {
-  local mise out
+  local mise out lock_was_clean=0
   mise="$(command -v mise || true)"
   [ -n "$mise" ] || mise="$HOME/.local/bin/mise"
   [ -x "$mise" ] || return 0
+
+  # mise.lock is written by Renovate and by the mise version CI pins
+  # (.github/workflows/ci.yaml), nobody else. `mise install` re-resolves the lock
+  # in the running version's own format, so a local mise that differs from CI's
+  # rewrites it: 2026.6 drops every per-platform flux2 entry (checksums and SLSA
+  # provenance). Every session then starts with mise.lock modified, the change
+  # can ride along into a commit, and once main moves the file it blocks
+  # `git switch`. So remember whether the lock was untouched, and put it back if
+  # the install changed it. A lock someone was already editing is left alone.
+  git diff --quiet -- mise.lock 2>/dev/null && lock_was_clean=1
 
   # Buffer all output: a no-op run still emits `sync hooks:` on stderr from the
   # [hooks].postinstall lefthook call, and SessionStart chatter lands in the
@@ -52,6 +62,13 @@ install_tools() {
   if ! out="$("$mise" install --quiet 2>&1)"; then
     printf 'session-bootstrap: mise install failed; pinned tools may be missing\n%s\n' \
       "$out" >&2
+  fi
+
+  if [ "$lock_was_clean" = 1 ] && ! git diff --quiet -- mise.lock 2>/dev/null; then
+    if git restore --worktree -- mise.lock 2>/dev/null; then
+      printf 'session-bootstrap: %s rewrote mise.lock; restored it. This mise differs from the version CI pins: run `mise self-update`.\n' \
+        "$("$mise" --version 2>/dev/null | head -n1 | cut -d' ' -f1 | sed 's/^/mise /')" >&2
+    fi
   fi
 }
 
