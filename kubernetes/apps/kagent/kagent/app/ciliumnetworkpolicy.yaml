@@ -24,14 +24,6 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ate-system
             app: atenet-egress
-        # Scheduled jobs that call agents. A job opts in with the pod label
-        # `kagent-client: "true"`, so a new one needs no change here. Today that is
-        # one vault job (selfhosted/obsidian-vault/jobs): night-shift, which is
-        # suspended. Only the selfhosted namespace is admitted;
-        # for jobs in another namespace, add a block like this one for it.
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: selfhosted
-            kagent-client: "true"
         # OpenClaw (Tim) delegates tasks to agents through the controller's MCP
         # endpoint. The controller label keeps the molt-syncthing pod out.
         - matchLabels:

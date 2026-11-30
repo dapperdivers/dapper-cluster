@@ -7,10 +7,8 @@
 # them once for every vault under /vaults. Everything else comes from this file's shared
 # parts: the pod security context (defaultPodOptions), the vault and /tmp mounts
 # (persistence, globalMounts) and the anchors on the first controller.
-# A job that calls a kagent agent also sets `pod.labels: *callsAgents`: the kagent-controller
-# network policy admits pods in this namespace that carry that label. Only the suspended
-# night-shift does today; the other jobs that need a model run on Round Table
-# (kubernetes/apps/roundtable/knights/app/triggers-vault-jobs.yaml and trigger-nightwatch.yaml).
+# The jobs that ask a model are not here: Round Table knights run those scripts, each from a
+# Trigger (kubernetes/apps/roundtable/knights/app/triggers-vault-jobs.yaml, trigger-nightwatch.yaml).
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -125,45 +123,6 @@ spec:
             resources: *jobResources
             securityContext: *jobSecurityContext
 
-      # 04:30: Night Shift morning brief on the Claude subscription -> Agents/Briefings/Morning/<date>.md
-      # (Security and Feeds sections from the security-brief and feeds-digest agents, sections
-      # from System/Morning Brief Topics.md, plus vault gap suggestions).
-      night-shift:
-        type: cronjob
-        cronjob:
-          # Suspended 2026-11-26: the owner picked the Round Table morning-briefing
-          # chain as the one morning brief (roundtable-k8s/roundtable#382). Removed
-          # with the rest of the kagent jobs (roundtable-k8s/roundtable#214).
-          suspend: true
-          schedule: "30 4 * * *"
-          timeZone: *timeZone
-          concurrencyPolicy: Forbid
-          activeDeadlineSeconds: 5400
-          successfulJobsHistory: 1
-          failedJobsHistory: 2
-        containers:
-          app:
-            image: *image
-            args: [night-shift]
-            env:
-              <<: *jobEnv
-              CLAUDE_AGENT_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/night-editor
-              # Optional sections: without its URL a section is skipped.
-              SECURITY_AGENT_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/security-brief
-              FEEDS_AGENT_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/feeds-digest
-              # The category the feed-sorter job pre-filters: the digest reads only what it left unread there.
-              SORTED_CATEGORY: &sortedCategory Security firehose
-              GAPS_PER_NIGHT: "3"
-              CURATED_PER_NIGHT: "2" # raise once the zettel quality has been reviewed
-              BUDGET_MINUTES: "75"
-              SYNCTHING_URL: *syncthingUrl
-              SYNCTHING_API_KEY: *syncthingKey
-            resources: *jobResources
-            securityContext: *jobSecurityContext
-        pod:
-          labels: &callsAgents
-            kagent-client: "true"
-
       # Reading inbox: articles starred in Miniflux become notes under <vault>/Inbox/Reading/
       # (link, feed and article text). Reads Miniflux with GET requests only; a ledger beside
       # the notes stops a filed or deleted note being written again. Its own job, so a
@@ -216,7 +175,7 @@ spec:
             env:
               <<: *jobEnv
               EMBED_MODEL: embeddinggemma
-              SORT_CATEGORY: *sortedCategory
+              SORT_CATEGORY: Security firehose
               # Entries scoring below this percentile of a 30-day sample are marked read.
               READ_BELOW_PCT: "50"
               MINIFLUX_URL: *minifluxUrl
