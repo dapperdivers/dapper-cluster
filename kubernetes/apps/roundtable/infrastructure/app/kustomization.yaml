@@ -5,7 +5,6 @@ kind: Kustomization
 resources:
   - rbac.yaml
   - knight-rbac.yaml
-  - watchman-rbac.yaml
   - patsy-rbac.yaml
   - merlin-rbac.yaml
   - bors-rbac.yaml
