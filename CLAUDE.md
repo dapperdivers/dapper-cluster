@@ -19,13 +19,12 @@ Multiple Claude Code sessions often run against this repo at once. To avoid bran
 
 - **`kubernetes/`** - Main Kubernetes manifests and configurations
 - **`docs/`** - Documentation built with mdBook
-- **`memory-bank/`** - Claude Code memory files for context persistence
 - **`scripts/`** - Utility scripts for cluster operations
-- **`resource-recommendations/`** - VPA and resource optimization data
 
 ### Kubernetes Applications Structure (`kubernetes/apps/`)
 
 - **`actions-runner-system/`** - GitHub Actions self-hosted runners
+- **`agent-sandbox-system/`** - agent-sandbox controller (sandboxed agent pods)
 - **`ai/`** - AI/ML workloads (Ollama, OpenClaw, Speaches, voice ingest)
 - **`cert-manager/`** - TLS certificate management
 - **`database/`** - Database services (CloudNative-PG, Dragonfly Redis, EMQX, NATS)
@@ -33,12 +32,14 @@ Multiple Claude Code sessions often run against this repo at once. To avoid bran
 - **`external-secrets/`** - External secrets management
 - **`flux-system/`** - Flux CD GitOps operator
 - **`home-automation/`** - Home automation stack (ESPHome, Home Assistant, Node-RED, Zigbee2MQTT)
+- **`kagent/`** - kagent AI agents and their MCP tool servers; `ate-system/` and `podcertificate-controller-system/` are its Agent Substrate namespaces (see `kagent/README.md`)
 - **`kube-system/`** - Core Kubernetes system components
 - **`kyverno/`** - Policy engine for Kubernetes
 - **`media/`** - Media server stack (Plex, \*arr apps, Overseerr, etc.)
 - **`network/`** - Networking components (Envoy Gateway, DNS, SMTP relay)
 - **`observability/`** - Monitoring stack (Prometheus, Grafana, VictoriaLogs, vmalert, Gatus)
 - **`rook-ceph/`** - Rook-Ceph storage cluster (ceph-rbd RWO, cephfs RWX)
+- **`roundtable/`** - Round Table operator, knights, chains and triggers
 - **`security/`** - Security applications (Authentik, Vaultwarden)
 - **`selfhosted/`** - Self-hosted applications (Actual, Atuin, Paperless-NGX, etc.)
 - **`storage/`** - Storage support services (VolSync, snapshot-controller, Minio)

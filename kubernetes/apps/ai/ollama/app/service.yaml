@@ -1,8 +1,7 @@
 ---
 # Single endpoint for the roundtable knights' local inference. Selects every
-# ollama pod labeled as a pool member (all three: ollama/GPU 0, ollama-1/GPU 1,
-# ollama-2/GPU 2) and round-robins connections across them — "clustering" at
-# the request level, since Pascal cards can't pool VRAM for a single larger
+# ollama pod labeled as a pool member (ollama and ollama-2, one P100 each) and
+# round-robins connections across them — "clustering" at the request level, since Pascal cards can't pool VRAM for a single larger
 # model. Members must stay homogeneous: same model pulled, same
 # OLLAMA_CONTEXT_LENGTH — the Service is model-blind.
 apiVersion: v1
