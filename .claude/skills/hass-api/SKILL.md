@@ -6,7 +6,7 @@ allowed-tools: Bash, Read
 
 # Home Assistant API
 
-HA runs at <https://hass.chelonianlabs.com> (`home-automation` namespace). Its config
+HA runs at `https://hass.<cluster domain>` (the `home-assistant-app` HTTPRoute has the full host) (`home-automation` namespace). Its config
 lives on the PVC (VolSync-backed), **not in this repo** — the repo only has the
 HelmRelease (`kubernetes/apps/home-automation/home-assistant/`).
 
@@ -82,7 +82,7 @@ Conventions learned the hard way (2026-07 voice-naming pass):
 ## Raw API (when the scripts don't cover it)
 
 ```bash
-curl -s -H "Authorization: Bearer $HASS_TOKEN" https://hass.chelonianlabs.com/api/states | jq length
+curl -s -H "Authorization: Bearer $HASS_TOKEN" "https://$(kubectl get httproute -n home-automation home-assistant-app -o jsonpath='{.spec.hostnames[0]}')/api/states" | jq length
 # Docs: https://developers.home-assistant.io/docs/api/rest/
 #       https://developers.home-assistant.io/docs/api/websocket/
 ```

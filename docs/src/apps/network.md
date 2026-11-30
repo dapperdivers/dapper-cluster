@@ -36,7 +36,7 @@ graph LR
     APPS[Application HTTPRoutes]
 
     WAN -->|public hostname| CF -->|Tunnel| CFD --> GEXT --> APPS
-    WAN -->|media hostname, DDNS| GMED --> APPS
+    WAN -->|media hostname| GMED --> APPS
     LANC -->|private hostname| OPN --> KGW
     LANC --> GINT --> APPS
     GINT --> APPS
@@ -55,7 +55,7 @@ graph LR
 - `gateway/gatewayclass.yaml` — the `envoy` GatewayClass, parameterized by a class-wide `EnvoyProxy`.
 - `gateway/gateway-internal.yaml` — `internal` Gateway (VIP `10.100.0.20`). Per-domain HTTPS listeners; `:80` restricted to `from: Same` so only the redirect route attaches.
 - `gateway/gateway-external.yaml` — `external` Gateway (VIP `10.100.0.22`), labelled `external-dns: "true"`. external-dns derives the public record target from the Gateway and points it at the Cloudflare Tunnel CNAME. Carries both wildcard and apex listeners.
-- `gateway/gateway-media.yaml` — `media` Gateway (VIP `10.100.0.31`). Uses a dedicated `EnvoyProxy` running Envoy as a **DaemonSet** with `externalTrafficPolicy: Local` (plus a control-plane toleration) so the real client IP survives to Plex. Reached WAN-direct via an unproxied DDNS record, not the tunnel.
+- `gateway/gateway-media.yaml` — `media` Gateway (VIP `10.100.0.31`). Uses a dedicated `EnvoyProxy` running Envoy as a **DaemonSet** with `externalTrafficPolicy: Local` (plus a control-plane toleration) so the real client IP survives to Plex. Not reached through the tunnel.
 - `gateway/httproutes-redirect.yaml` — global HTTP→HTTPS 301 redirect routes on each Gateway's `:80` listener.
 
 ```bash
@@ -91,7 +91,7 @@ kubectl -n network logs -l app.kubernetes.io/name=cloudflared -f
 
 **Configuration**: `kubernetes/apps/network/external/external-dns/`
 
-A single external-dns instance watches Gateways labelled `external-dns: "true"` (the `external` and `media` Gateways) and their attached HTTPRoutes, publishing the corresponding records to Cloudflare. The record target is taken from the Gateway annotation — the Cloudflare Tunnel CNAME for `external`, and an unproxied DDNS record for `media`.
+A single external-dns instance watches Gateways labelled `external-dns: "true"` (the `external` and `media` Gateways) and their attached HTTPRoutes, publishing the corresponding records to Cloudflare. The record target is taken from the Gateway annotation — the Cloudflare Tunnel CNAME for `external`, and a separate record for `media`.
 
 ### k8s-gateway
 

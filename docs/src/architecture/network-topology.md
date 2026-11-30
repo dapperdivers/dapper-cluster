@@ -134,8 +134,7 @@ Name resolution is layered, with a garage-local failover so the cluster keeps re
   **Failover resolver**, garage-local. Mirrors the house: forwards the same internal domains to
   k8s-gateway, and forwards everything else **upstream to OPNsense** (`10.100.0.1`) so external DNS
   still passes the firewall's DNSBL/logging.
-- **k8s-gateway** — LB VIP `10.100.0.21`. Authoritative for the internal split-horizon domains
-  (`chelonianlabs.com`, `turtleassmedia.com`, `derekmackley.com`, `dapperdivers.com`), returning
+- **k8s-gateway** — LB VIP `10.100.0.21`. Authoritative for the internal split-horizon domains, returning
   in-cluster gateway VIPs. Both resolvers above delegate these domains to it.
 
 Talos node resolvers (`machine.network.nameservers`, all 11 nodes): **`10.100.0.1` primary,
