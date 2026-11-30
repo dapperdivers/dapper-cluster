@@ -14,8 +14,9 @@ gets filed, and all three are read at run time:
 
 Each run reads the entries published in the last LOOKBACK_DAYS and the most
 recently starred ones, keeps the candidates the pre-filter lets through, and
-asks a kagent agent (TRIAGE_AGENT_URL) which of them fit the profile and how to
-file them. Every answer is checked against the lists the request gave: an
+asks the intel-triage job which of them fit the profile and how to file them
+(a Round Table chain run through the gateway, or the kagent agent it replaces
+while TRIAGE_AGENT_URL is still set and TRIAGE_GATEWAY_URL is not). Every answer is checked against the lists the request gave: an
 unknown label, organisation or sector is dropped, and so is an article the
 agent did not mark relevant.
 
@@ -28,7 +29,10 @@ Environment:
   OPENCTI_URL, OPENCTI_TOKEN      platform base URL and API token
   MINIFLUX_URL, MINIFLUX_API_KEY  reader base URL and API key
   FEED_PROFILE                    the JSON described above
-  TRIAGE_AGENT_URL                A2A URL of the triage agent
+  TRIAGE_GATEWAY_URL              Round Table gateway base URL; when set, triage runs
+                                  the chain TRIAGE_CHAIN (default intel-triage) there
+  TRIAGE_GATEWAY_TOKEN_FILE       projected ServiceAccount token for the gateway
+  TRIAGE_AGENT_URL                A2A URL of the kagent triage agent (the old path)
   LOOKBACK_DAYS                   how far back to read (default 3)
   BATCH_SIZE, MAX_BATCHES         articles per agent call, calls per run
   DRY_RUN                         "true" prints decisions and files nothing
@@ -41,6 +45,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -50,6 +55,9 @@ OPENCTI_TOKEN = os.environ["OPENCTI_TOKEN"]
 MINIFLUX_URL = os.environ["MINIFLUX_URL"].rstrip("/")
 MINIFLUX_API_KEY = os.environ["MINIFLUX_API_KEY"]
 AGENT_URL = os.environ.get("TRIAGE_AGENT_URL", "")
+GATEWAY_URL = os.environ.get("TRIAGE_GATEWAY_URL", "").rstrip("/")
+GATEWAY_TOKEN_FILE = os.environ.get("TRIAGE_GATEWAY_TOKEN_FILE", "/var/run/secrets/roundtable-gateway/token")
+TRIAGE_CHAIN = os.environ.get("TRIAGE_CHAIN", "intel-triage")
 LOOKBACK_DAYS = int(os.environ.get("LOOKBACK_DAYS", "3"))
 BATCH_SIZE = int(os.environ.get("BATCH_SIZE", "10"))
 MAX_BATCHES = int(os.environ.get("MAX_BATCHES", "12"))
@@ -135,7 +143,59 @@ def opencti(query, variables=None):
     return body["data"]
 
 
+def gateway_call(method, path, body=None, timeout=60):
+    """One gateway request. The token file is re-read each time: the kubelet rotates it."""
+    with open(GATEWAY_TOKEN_FILE, encoding="utf-8") as handle:
+        token = handle.read().strip()
+    request = urllib.request.Request(
+        GATEWAY_URL + path,
+        method=method,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.load(response)  # 200 and 202 both carry the run record
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f"gateway {error.code}: {error.read().decode(errors='replace')[:300]}") from error
+
+
+def chain_reply(text, timeout=900):
+    """Run the triage chain on the Round Table gateway with this request; returns the final output."""
+    deadline = time.monotonic() + timeout
+    record = gateway_call(
+        "POST", f"/v1/chains/{TRIAGE_CHAIN}/runs", {"input": text, "waitSeconds": timeout}, timeout + 30
+    )
+    while True:
+        for step in record.get("steps") or []:
+            # A step refused for plan quota is deferred, not failed: stop and let the next run retry.
+            if step.get("phase") == "Deferred":
+                raise AgentLimitError((step.get("error") or "usage limit")[:300])
+        if record.get("done"):
+            break
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise RuntimeError(f"run {record.get('run')} not finished after {timeout}s")
+        wait = int(min(left, 300)) or 1
+        record = gateway_call(
+            "GET", f"/v1/runs/{record['namespace']}/{record['run']}?waitSeconds={wait}", timeout=wait + 30
+        )
+    if record.get("phase") != "Succeeded":
+        errors = "; ".join(f"{s.get('name')}: {s.get('error')}" for s in record.get("steps") or [] if s.get("error"))
+        if re.search(r"rate.?limit|usage limit|\b429\b|overloaded|limit reached", errors, re.I):
+            raise AgentLimitError(errors[:300])
+        raise RuntimeError(f"run {record.get('run')} {record.get('phase')}: {errors[:300]}")
+    return record.get("output") or ""
+
+
 def agent_reply(text, timeout=900):
+    """The triage job's answer to one request, as text."""
+    if GATEWAY_URL:
+        return chain_reply(text, timeout)
+    return a2a_reply(text, timeout)
+
+
+def a2a_reply(text, timeout=900):
     """One blocking A2A message to the kagent agent; returns its final answer as text."""
     body = {
         "jsonrpc": "2.0",
@@ -348,8 +408,9 @@ def file_report(item, decision, labels, sectors, watched, author):
 
 
 def main():
-    if not AGENT_URL:
-        raise SystemExit("TRIAGE_AGENT_URL is not set")
+    if not (GATEWAY_URL or AGENT_URL):
+        raise SystemExit("neither TRIAGE_GATEWAY_URL nor TRIAGE_AGENT_URL is set")
+    print("triage through " + (f"the Round Table chain {TRIAGE_CHAIN}" if GATEWAY_URL else "the kagent agent"))
     profile = load_profile()
     labels, sectors, watched, author = lookup()
     theme_labels = sorted(v for v in labels if v.startswith(THEME_PREFIX))
