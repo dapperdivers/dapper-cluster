@@ -3,7 +3,7 @@
 # tokens (1h). The app itself has no `workflows`, `pages` or `administration`
 # permission, so a prompt-injected knight cannot push workflow changes that
 # would run with repo secrets. Only the roundtable-k8s repos listed below.
-# dunce-bot stays the identity of autodeploy, Renovate and bors.
+# dunce-bot stays the identity of autodeploy and Renovate.
 #
 # The token lands in its own Secret, refreshed every 30m. Knights must read it
 # as a mounted FILE (which updates in place), not as env (env is frozen at pod
@@ -127,18 +127,18 @@ spec:
 ---
 # Token for bors, the personal table's own builder (owner decision 2026-11-26:
 # "create a knight that we're allowing dapperdivers work in"). Same app and
-# installation as dunce-bot-dapper-cluster, for the three repositories the
+# installation as roundtable-knights-dapper-cluster, for the three repositories the
 # owner named: the cluster repo, the personal arsenal and the vault jobs.
 # Contents and pull requests only: no `workflows`, no `issues`.
 # Only the Knight bors mounts it (spec.github.tokenSecretRef on the knight).
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: GithubAccessToken
 metadata:
-  name: dunce-bot-dapperdivers
+  name: roundtable-knights-dapperdivers
   namespace: roundtable
 spec:
-  appID: "1040936"
-  installID: "56558271"
+  appID: "5999826"
+  installID: "187653045"
   repositories:
     - dapper-cluster
     - roundtable-arsenal
@@ -150,7 +150,7 @@ spec:
   auth:
     privateKey:
       secretRef:
-        name: dunce-bot-key
+        name: roundtable-knights-key
         key: privateKey
 ---
 apiVersion: external-secrets.io/v1
@@ -167,7 +167,7 @@ spec:
         generatorRef:
           apiVersion: generators.external-secrets.io/v1alpha1
           kind: GithubAccessToken
-          name: dunce-bot-dapperdivers
+          name: roundtable-knights-dapperdivers
 ---
 # Private key of the roundtable-knights GitHub App (installed on dapperdivers and roundtable-k8s).
 apiVersion: external-secrets.io/v1
