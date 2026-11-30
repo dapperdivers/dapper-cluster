@@ -8,7 +8,9 @@
 # parts: the pod security context (defaultPodOptions), the vault and /tmp mounts
 # (persistence, globalMounts) and the anchors on the first controller.
 # A job that calls a kagent agent also sets `pod.labels: *callsAgents`: the kagent-controller
-# network policy admits pods in this namespace that carry that label.
+# network policy admits pods in this namespace that carry that label. Only the suspended
+# night-shift does today; the other jobs that need a model run on Round Table
+# (kubernetes/apps/roundtable/knights/app/triggers-vault-jobs.yaml and trigger-nightwatch.yaml).
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -162,37 +164,6 @@ spec:
           labels: &callsAgents
             kagent-client: "true"
 
-      # 03:00: Night Watch cluster triage -> Agents/NightWatch/<date>.md (read-only cluster access;
-      # new findings triaged by the kagent nightwatch agent on local Ollama). Runs before
-      # night-shift (04:30), which links this report; activeDeadlineSeconds keeps it done by 04:00.
-      nightwatch:
-        type: cronjob
-        serviceAccount:
-          name: obsidian-vault-nightwatch # rbac.yaml: read-only, cluster-wide, no Secrets
-        cronjob:
-          schedule: "0 3 * * *"
-          timeZone: *timeZone
-          concurrencyPolicy: Forbid
-          activeDeadlineSeconds: 3600
-          successfulJobsHistory: 1
-          failedJobsHistory: 2
-        containers:
-          app:
-            image: *image
-            args: [nightwatch]
-            env:
-              <<: *jobEnv
-              NIGHTWATCH_AGENT_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/nightwatch
-              ALERTMANAGER_URL: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093
-              MAX_TRIAGE: "5"
-              SYNCTHING_URL: *syncthingUrl
-              SYNCTHING_API_KEY: *syncthingKey
-            resources: *jobResources
-            securityContext: *jobSecurityContext
-        pod:
-          labels: *callsAgents
-          automountServiceAccountToken: true
-
       # Reading inbox: articles starred in Miniflux become notes under <vault>/Inbox/Reading/
       # (link, feed and article text). Reads Miniflux with GET requests only; a ledger beside
       # the notes stops a filed or deleted note being written again. Its own job, so a
@@ -259,36 +230,6 @@ spec:
               limits:
                 memory: 512Mi # scoring the 30-day sample OOMs at the shared 256Mi
             securityContext: *jobSecurityContext
-
-      # 00:20: a few notes that have no link to or from another note are sent, one per call,
-      # to the kagent `link-suggester` agent (Claude subscription, Haiku), which names the
-      # existing notes each relates to. The script checks every suggested path against the
-      # vault and writes Agents/Generated/Link Suggestions.md; it never edits a note. A note
-      # is not asked about again for 90 days. Timed clear of the other nightly jobs (01:30
-      # to 04:30) and of the hourly reading-process (:40), which shares the usage limit.
-      link-suggester:
-        type: cronjob
-        cronjob:
-          schedule: "20 0 * * *"
-          timeZone: *timeZone
-          concurrencyPolicy: Forbid
-          activeDeadlineSeconds: 2400
-          successfulJobsHistory: 1
-          failedJobsHistory: 2
-        containers:
-          app:
-            image: *image
-            args: [link-suggester]
-            env:
-              <<: *jobEnv
-              LINK_AGENT_URL: http://kagent-controller.kagent.svc.cluster.local:8083/agents/kagent/link-suggester
-              LINK_SUGGEST_PER_RUN: "3"
-              SYNCTHING_URL: *syncthingUrl
-              SYNCTHING_API_KEY: *syncthingKey
-            resources: *jobResources
-            securityContext: *jobSecurityContext
-        pod:
-          labels: *callsAgents
 
       # 01:30: copy of the Miniflux configuration into <vault>/System/Miniflux/ (feeds.opml plus
       # miniflux-config.json: settings, category flags, per-feed options; never feed credentials)

@@ -6,9 +6,10 @@
 # the middle. Same two halves and the same task text as the vault jobs patsy
 # runs (triggers-vault-jobs.yaml).
 #
-# Runs beside the kagent-based vault-jobs CronJob (selfhosted/vault-jobs-nightwatch,
-# 03:00 Central; this one runs at 03:00 Eastern, an hour earlier) and writes to its own folder, Agents/NightWatch-rt/, with its own
-# ledger, so the two can be compared night by night before the old one retires.
+# This replaced the kagent-based vault-jobs CronJob (selfhosted/vault-jobs-nightwatch)
+# on 2026-11-30 after five nights side by side. It writes where that job did,
+# Agents/NightWatch/, and carries on from its ledger. Reports from the side-by-side
+# nights are in Agents/NightWatch-rt/ in the vault.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
 ---
 apiVersion: ai.roundtable.io/v1alpha1

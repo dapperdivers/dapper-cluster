@@ -85,9 +85,8 @@ spec:
     # vault-jobs night-shift brief and is read-only to every knight.
     writablePaths:
       - "Agents/Briefings/HomeLab/"
-      # Native nightwatch writes here while it runs beside the vault-jobs CronJob
-      # (which keeps Agents/NightWatch/ and its ledger).
-      - "Agents/NightWatch-rt/"
+      # nightwatch.py's reports and its ledger.
+      - "Agents/NightWatch/"
       - "Agents/Briefings/Ledger/"
       - "Agents/Roundtable/"
   arsenals:
@@ -97,7 +96,7 @@ spec:
       periodSeconds: 300
     # The owner's job scripts, straight from the public vault-jobs image (the
     # repo stays private): mounted read-only at /arsenal-oci/vault-jobs/scripts.
-    # Used by the native nightwatch (roundtable-k8s/roundtable#570).
+    # Used by nightwatch (roundtable-k8s/roundtable#570).
     - name: vault-jobs
       oci:
         reference: ghcr.io/dapperdivers/vault-jobs:2026.11.30.26@sha256:85f2cc629384dfe0e260629a78358eed9294a127874150a653f0864464c1fab4
@@ -110,11 +109,9 @@ spec:
     - secretRef:
         name: claude-setup-token # CLAUDE_CODE_OAUTH_TOKEN
   env:
-    # Settings nightwatch.py reads (same values the vault-jobs CronJob uses).
+    # Settings nightwatch.py reads. It writes to its default folder, Agents/NightWatch.
     - name: ALERTMANAGER_URL
       value: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093
-    - name: NIGHTWATCH_OUT_DIR
-      value: Agents/NightWatch-rt
     - name: MAX_TRIAGE
       value: "5"
     - name: TZ
