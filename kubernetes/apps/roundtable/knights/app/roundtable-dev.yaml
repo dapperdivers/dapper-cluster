@@ -73,14 +73,11 @@ spec:
     # safety comes from narrow credentials, review and merge-guard instead
     # (whiteboard decision 7, roundtable-k8s/roundtable#377). The needs-human
     # label still keeps an issue with a human.
-    # TRIAL until 2026-12-13 (owner decision 2026-11-25, extended 2026-11-29, see
-    # infrastructure/app/github-token.yaml): the token may push workflow
-    # files, so issues that mention them are picked up too. The list cannot be
-    # left empty (the CRD default would come back, with its secret/auth
-    # words), so it holds one pattern that can never match. To end the trial
-    # put back: - '\.github/workflows'
+    # The workflows trial ended on 2026-11-30 (owner decision): the knights'
+    # app cannot push workflow files, so issues that mention them stay with
+    # the owner.
     humanPatterns:
-      - "a^b"
+      - '\.github/workflows'
     # 18 total / 9 per repo. Coders have 28 slots (rt-operator 6x2, rt-ui 6x2,
     # rt-coder 4). It ran at 24 / 12 for the last hours before the plan reset
     # on 2026-11-27; at that level the three gVisor nodes were full and eight
@@ -101,6 +98,11 @@ spec:
   # exhausted retries get needs-human. PRs no chain opened go to rt-operator.
   prFeedback:
     enabled: true
+    # Knight pull requests come from the roundtable-knights app since
+    # 2026-11-30; dunce-bot stays listed for the ones opened before that.
+    authors:
+      - "roundtable-knights[bot]"
+      - "dunce-bot[bot]"
     repos:
       - roundtable-k8s/roundtable
       - roundtable-k8s/roundtable-ui

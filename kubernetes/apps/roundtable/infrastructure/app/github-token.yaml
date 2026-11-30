@@ -1,8 +1,9 @@
-# GitHub access for Round Table knights via the dunce-bot GitHub App
-# (roundtable-k8s/roundtable#187). ESO mints short-lived installation tokens
-# (1h) with permissions narrowed below the app's own: no `workflows` or
-# `pages`, so a prompt-injected knight cannot push workflow changes that would
-# run with repo secrets. Only the roundtable-k8s repos listed below.
+# GitHub access for Round Table knights via the roundtable-knights GitHub App
+# (roundtable-k8s/roundtable#187, #711). ESO mints short-lived installation
+# tokens (1h). The app itself has no `workflows`, `pages` or `administration`
+# permission, so a prompt-injected knight cannot push workflow changes that
+# would run with repo secrets. Only the roundtable-k8s repos listed below.
+# dunce-bot stays the identity of autodeploy, Renovate and bors.
 #
 # The token lands in its own Secret, refreshed every 30m. Knights must read it
 # as a mounted FILE (which updates in place), not as env (env is frozen at pod
@@ -33,12 +34,12 @@ spec:
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: GithubAccessToken
 metadata:
-  name: dunce-bot-roundtable
+  name: roundtable-knights-roundtable
   namespace: roundtable
 spec:
-  # dunce-bot app and its installation on the roundtable-k8s org (not secret).
-  appID: "1040936"
-  installID: "184814865"
+  # roundtable-knights app and its installation on the roundtable-k8s org (not secret).
+  appID: "5999826"
+  installID: "187653351"
   repositories:
     - roundtable
     # Knight runtimes monorepo (pi-knight, claude-knight, core). The two old
@@ -51,19 +52,14 @@ spec:
     pull_requests: write
     issues: write
     metadata: read
-    # TRIAL, owner decision 2026-11-25: "Let the knights tinker with the
-    # workflows for a limited time so we can iron things out." The knights
-    # could not add or fix CI checks (a kind-based test, the real-NATS job),
-    # so every such issue escalated to the owner. EXTENDED by the owner on
-    # 2026-11-29 ("extend the workflows trial"); he named no end date, so the
-    # orchestrator set the next review for 2026-12-13. REMOVE this line then
-    # unless he extends it again; the risk it reopens is the one in the
-    # header: a workflow pushed to a branch runs with repo secrets.
-    workflows: write
+    # No `workflows`: the owner ended the workflows trial on 2026-11-30 when
+    # the knights moved to their own app, which does not hold that permission.
+    # Issues that touch CI files go to the owner again (humanPatterns in
+    # knights/app/roundtable-dev.yaml).
   auth:
     privateKey:
       secretRef:
-        name: dunce-bot-key
+        name: roundtable-knights-key
         key: privateKey
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1beta1.json
@@ -81,7 +77,7 @@ spec:
         generatorRef:
           apiVersion: generators.external-secrets.io/v1alpha1
           kind: GithubAccessToken
-          name: dunce-bot-roundtable
+          name: roundtable-knights-roundtable
 ---
 # Token for knight pull requests in dapperdivers/dapper-cluster
 # (roundtable-k8s/roundtable#288, owner decision 2026-11-26). Same app, but the
@@ -173,7 +169,7 @@ spec:
           kind: GithubAccessToken
           name: dunce-bot-dapperdivers
 ---
-# Private key of the roundtable-knights GitHub App (installed on dapper-cluster only).
+# Private key of the roundtable-knights GitHub App (installed on dapperdivers and roundtable-k8s).
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
