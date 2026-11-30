@@ -10,6 +10,17 @@ The same HelmRelease (`vault-jobs`, in `jobs/`) also runs the other vault jobs (
 `nightly`, `weekly-review`, `voice-inbox`, `nightwatch`); the Syncthing hub is the
 `obsidian-vault` HelmRelease in `app/`. They are not covered here.
 
+> **Where the model jobs run now (2026-11-30).** `reading-process`, `voice-inbox`, `blog-scout`
+> and `blog-drafter` are no longer CronJobs in this HelmRelease. Patsy, a Round Table knight,
+> runs the same scripts natively: one Trigger each in
+> `kubernetes/apps/roundtable/knights/app/triggers-vault-jobs.yaml`, on Eastern time, with no
+> kagent agent involved. Their settings, vault paths and what they write are as described
+> below. What differs is how to look at a run: `kubectl get triggers -n roundtable`, and the
+> knight's reply, which ends with the script's `<job>: filed N of M answer(s)` line. Where a
+> section below names the CronJob or the kagent agent for one of these four jobs, it describes
+> the old arrangement. `night-shift` is suspended; the morning brief is the Round Table
+> `morning-briefing` chain.
+
 > **The scripts are moving.** The job scripts are being moved out of this repository into a
 > private one that builds an image (`dapperdivers/vault-jobs`). This guide therefore names jobs,
 > environment variables and vault paths, which stay the same, and keeps file paths to
