@@ -8,27 +8,6 @@
 # The token lands in its own Secret, refreshed every 30m. Knights must read it
 # as a mounted FILE (which updates in place), not as env (env is frozen at pod
 # start and the token expires after an hour); see roundtable-k8s/roundtable#194.
-# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1beta1.json
----
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  name: dunce-bot-key
-  namespace: roundtable
-spec:
-  secretStoreRef:
-    kind: ClusterSecretStore
-    name: infisical
-  target:
-    name: dunce-bot-key
-    template:
-      engineVersion: v2
-      data:
-        privateKey: "{{ .DUNCE_BOT_APP_PRIVATE_KEY }}"
-  dataFrom:
-    - find:
-        name:
-          regexp: ^DUNCE_BOT_APP_PRIVATE_KEY$
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/generators.external-secrets.io/githubaccesstoken_v1alpha1.json
 apiVersion: generators.external-secrets.io/v1alpha1
