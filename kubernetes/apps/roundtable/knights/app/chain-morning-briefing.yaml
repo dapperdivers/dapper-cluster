@@ -59,6 +59,12 @@ spec:
         software running in OUR cluster? (kubectl get deploy,sts -A to check
         if unsure.) Cluster relevance is a FLAG for routing, NOT a filter —
         a major world threat belongs in this brief either way.
+        Also set work_relevant true/false. What matters to Derek's job is
+        described in the "## Security" section of
+        "/vault/System/Morning Brief Topics.md" (and its "## Work" section,
+        if there is one): read it. work_relevant is true when an item
+        matches that, or is big enough that colleagues and leadership will
+        be talking about it today. Most items are false; that is expected.
 
         LEDGER — MANDATORY (protocol: shared/open-items-ledger skill):
         Your ledger is /vault/Agents/Briefings/Ledger/security.json. Track threats
@@ -79,7 +85,7 @@ spec:
           "domain": "security",
           "date": "<today, YYYY-MM-DD>",
           "status": "green|yellow|red",
-          "new": [ {"claim": "<one line>", "evidence": "<OpenCTI/Shodan query or advisory URL + 1-line result>", "severity": "low|medium|high", "cluster_relevant": false} ],
+          "new": [ {"claim": "<one line>", "evidence": "<OpenCTI/Shodan query or advisory URL + 1-line result>", "severity": "low|medium|high", "cluster_relevant": false, "work_relevant": false} ],
           "open": [ {"id": "<ledger item id>", "reconfirmed": true} ],
           "resolved": [ {"id": "<ledger item id>", "evidence": "<what closed it — patch shipped, campaign concluded>"} ],
           "vault_report": "/vault/Agents/Briefings/Security/<today>.md"
@@ -114,6 +120,16 @@ spec:
         - Security/threat stories: Galahad's threat-intel brief owns that beat.
           Give at most a one-line pointer, and only when a story has a
           non-security angle (business, AI, homelab, career) Derek needs.
+        - Share prices and market moves are not news here. Leave them out
+          unless one changes something Derek would do.
+
+        WORTH READING — from Derek's own feeds, not the open web:
+        Use the miniflux MCP tools to list entries published in the last 24
+        hours and pick 1 to 3 that are worth his time, judged against
+        "/vault/System/Feed Interests.md". Prefer a deeper write-up, a
+        post-mortem or a research piece over a news rewrite. Read only: never
+        mark entries read, star them or change feeds. If the miniflux tools
+        fail, leave the list empty; do not substitute web search results.
 
         LEDGER — MANDATORY (protocol: shared/open-items-ledger skill):
         Your ledger is /vault/Agents/Briefings/Ledger/intel.json. Track only stories
@@ -132,6 +148,7 @@ spec:
           "date": "<today, YYYY-MM-DD>",
           "status": "green|yellow|red",
           "new": [ {"claim": "<one-line story + why it matters>", "evidence": "<source>", "severity": "low|medium|high"} ],
+          "worth_reading": [ {"title": "<entry title>", "source": "<feed name>", "url": "<entry link>", "why": "<one line>"} ],
           "open": [ {"id": "<ledger item id>", "reconfirmed": true} ],
           "resolved": [ {"id": "<ledger item id>", "evidence": "<how it concluded>"} ],
           "vault_report": "/vault/Agents/Briefings/Intel/<today>.md"
@@ -173,6 +190,25 @@ spec:
         Fold posture findings into the same report, ledger, and summary as
         your infra findings — they are infra items now.
 
+        OVERNIGHT — what happened in the cluster since yesterday morning. At
+        most 4 lines for the summary's "overnight" list, each from a command
+        you ran today:
+        - Night Watch: read the newest YYYY-MM-DD.md in
+          /vault/Agents/NightWatch-rt/. One line on what it found and
+          triaged, or "Night Watch: clean." If the newest file is not from
+          today, say which day it is from.
+        - Changes: commits merged to the cluster repository in the last 24
+          hours (curl -s "https://api.github.com/repos/dapperdivers/dapper-cluster/commits?since=<ISO time 24 hours ago>&per_page=100").
+          Give the count, name only the ones that are not routine image or
+          chart bumps, and say whether Flux applied them
+          (flux get kustomizations -A; name anything not Ready).
+        - Alerts: firing, unsilenced alerts at warning or above from
+          $ALERTMANAGER_URL/api/v2/alerts?active=true&silenced=false&inhibited=false,
+          storage (Ceph) first. "No alerts firing." if none.
+        - Backups: VolSync sources whose last sync is older than 48 hours
+          (kubectl get replicationsource -A). Leave the line out if all are
+          current.
+
         LEDGER — MANDATORY (protocol: shared/open-items-ledger skill):
         Your ledger is /vault/Agents/Briefings/Ledger/infra.json. Re-verify every open
         item TODAY (run its verification.command); compute any Day-N from
@@ -191,6 +227,7 @@ spec:
           "domain": "infra",
           "date": "<today, YYYY-MM-DD>",
           "status": "green|yellow|red",
+          "overnight": ["<at most 4 lines: Night Watch, changes, alerts, backups>"],
           "new": [ {"claim": "<one line>", "evidence": "<command you ran + 1-line result>", "severity": "low|medium|high"} ],
           "open": [ {"id": "<ledger item id>", "reconfirmed": true} ],
           "resolved": [ {"id": "<ledger item id>", "evidence": "<what proved it fixed>"} ],
@@ -402,10 +439,10 @@ spec:
              garbled prose/code-fence responses).
           2) If found and valid JSON: use its liveness map, verified claims,
              anomalies, Day-N counts, and resolved_confirmed entries. Tag
-             the source "[vault-fallback]" in MISSING REPORTS.
+             the source "[vault-fallback]" in the footer.
           3) If not found (verifier never ran or disk write also failed):
-             proceed, tag every claim [unverified], and say "Verifier down
-             — no verification data, no disk fallback."
+             proceed, and say it ONCE, in the footer: "Verifier down:
+             claims are unverified today." Do not tag each claim.
 
         DATA PRECEDENCE — THE MOST IMPORTANT RULE:
         Today's knight summaries + the verification report are FRESH DATA and
@@ -435,15 +472,27 @@ spec:
         3) Only ACTION items. Zero informational filler. The one exception is
            the ☀️ TODAY section, which is there to be enjoyed: see its rules.
         4) If a domain has no changes, give it ONE line: "🟢 No change."
-        5) Stale items (⏳ Day 5+, confirmed today) with NO status change: collapse into a single "Stale Items" line at the bottom of domain snapshots.
+        5) Open items with no change today are NOT listed by name: one line
+           per domain, "⏳ N open, no change." On Sundays only, list them by
+           name (with Day N when the verification report has it).
         6) Galahad's domain is WORK threat intelligence — world threats belong
-           in the briefing even when they don't touch our cluster; never drop
-           them for cluster-irrelevance. Items he flags cluster_relevant: true
-           are prime cross-domain material with Tristan's infra snapshot.
-        7) CROSS-DOMAIN CONNECTIONS must describe real cause→effect between domains Derek manages, not invented business opportunities or revenue projections. If no real connections exist, write: "No actionable cross-domain connections today."
+           in his snapshot even when they don't touch our cluster; never drop
+           them for cluster-irrelevance. But a world threat may be a TOP 3
+           item only if he flagged it cluster_relevant: true or
+           work_relevant: true. Items flagged cluster_relevant: true are
+           prime cross-domain material with Tristan's infra snapshot.
+        7) CROSS-DOMAIN CONNECTIONS must describe real cause→effect between
+           domains Derek manages, not a shared theme, an invented business
+           opportunity or a revenue projection. If there is no real
+           connection today, leave the whole section out, heading included.
         8) Do NOT editorially amplify: report findings at the severity the knight
            gave them. Never upgrade "reconciliation not ready" into "degraded" or
            "failing" on your own.
+        9) ONE MENTION PER ITEM. An item in TOP 3 or OVERNIGHT appears in its
+           domain snapshot as a pointer only ("see Top 3"), never restated.
+        10) A domain whose summary above is the placeholder "(not restored
+            yet: no report today)" gets no snapshot line; it is named once,
+            in the footer.
 
         STRUCTURE (exactly this, no additions):
 
@@ -451,45 +500,57 @@ spec:
 
         ## ☀️ TODAY
         The first three lines come from the "today" object in Bedivere's
-        summary, the fourth from Kay's deals summary, and nothing else:
+        summary, the fourth from Kay's deals summary, the fifth from the
+        "worth_reading" list in Kay's intel summary, and nothing else:
         - **Weather:** his weather lines, with any warning in bold.
         - **Garden:** his garden lines.
         - **Tonight's sky:** his night_sky lines.
-        - **Hardware deals:** from Kay's deals summary: each deal as one line
-          with item, price, where, closing date and its link; then any
-          "events" and "monday_prices" lines. If all three are empty, write
-          "Nothing new." If "not_checked" is not empty, end with
-          "(not checked: ...)". If her deals summary is missing or empty,
-          write "No deal watch today."
+        - **Hardware deals:** from Kay's deals summary. Each deal as one line
+          with item, price, where, closing date and its link. With no deals,
+          keep it to two sentences at most: "No deals today." plus the one
+          event or price move most worth knowing, if there is one (the rest
+          is in her report). If "deals", "events" and "monday_prices" are
+          all empty, write "Nothing new." Do not list "not_checked" sources
+          here. If her deals summary is missing or empty, write "No deal
+          watch today."
+        - **Worth reading:** each pick as title, source and link, with her
+          one-line reason. Leave the line out if the list is empty.
         Plain, friendly sentences; this section is exempt from the
         action-only rule and from [unverified] tags. Keep the knights'
         numbers, times, prices and links exactly as given and add none of
         your own. Leave out a line Bedivere left empty. If his summary is
         missing, empty or has no "today" object, write "No home and sky
-        report today." in place of the first three lines. (~12 lines total)
+        report today." in place of the first three lines. (~14 lines total)
 
         ## 🚨 TOP 3 ACTION ITEMS
-        Each: what + why + deadline. 2-3 lines per item. Verified or
-        [unverified]-personal items only — never failed-verification claims. (~12 lines total)
+        Up to three things that need Derek, most urgent first. Each: what +
+        why + deadline, 2-3 lines. Never failed-verification claims. These
+        are things HE should do about HIS cluster, home or work: fewer than
+        three is fine, and on a day with none write "Nothing needs you
+        today." (~12 lines total)
+
+        ## 🌙 OVERNIGHT IN THE CLUSTER
+        Tristan's "overnight" lines, as short bullets, in his order. Leave
+        the section out if his summary has no "overnight" list. (~5 lines)
 
         ## 🔗 CROSS-DOMAIN CONNECTIONS
-        2-4 connections where domains intersect. Show cause → effect. (~10 lines total)
+        Only when rule 7 is met: 1-3 connections, cause → effect. (~6 lines)
 
         ## 📊 DOMAIN SNAPSHOTS
-        EVERY domain gets a status line (🔴/🟡/🟢) + bullets only if action needed.
+        Every domain that reported gets a status line (🔴/🟡/🟢) + bullets
+        only for what is new or needs action.
         Include "✅ RESOLVED:" lines for today's resolutions.
         Domains with changes: expand with specific bullets and next steps.
         Static domains: one line is fine.
 
-        ## ❌ MISSING REPORTS
-        From the verification report's liveness map ONLY — today's
-        missing/reported per domain, plus any domain whose last report is
-        2+ days old (trailing week), e.g. "infra: last reported 3 days ago".
-        "None — all knights reported." if clean. If the verifier itself was
-        down, state that here.
-
         ---
-        **Read time: [estimate]**
+        One footer paragraph, plain text, no heading:
+        "Reported: <domains>." then "No report: <domains>." if any (from the
+        verification report's liveness map when there is one, otherwise from
+        which summaries above are missing, empty or placeholders), then any
+        domain whose last report is 2+ days old, then the verifier state if
+        it was down or served from [vault-fallback], then
+        "Read time: [estimate]."
 
         LENGTH: There is NO minimum length. A quiet day should produce a SHORT
         briefing — that is a feature. Never pad, never expand a snapshot to hit
