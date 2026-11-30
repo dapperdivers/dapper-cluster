@@ -25,12 +25,7 @@
   prCreation: "immediate",
   dependencyDashboardApproval: false,
   suppressNotifications: ["prEditedNotification", "prIgnoreNotification"],
-  ignorePaths: [
-    "**/*.sops.*",
-    "**/resources/**",
-    // The preset's flux/kubernetes managers scan every *.yaml, not just kubernetes/.
-    ".archive/**",
-  ],
+  ignorePaths: ["**/*.sops.*", "**/resources/**"],
   flux: {
     managerFilePatterns: ["/(^|/)kubernetes/.+\\.ya?ml$/"],
   },

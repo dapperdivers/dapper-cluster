@@ -38,7 +38,7 @@ spec:
               # ollama-pool members (see service.yaml) serving the roundtable knights.
               # 2026-06-25: the original card (GPU-093a9684…) was physically pulled from
               # talos-node-gpu-1, leaving two P100s. This instance was re-pinned to the
-              # freed card that ollama-1 (disabled in kustomization.yaml) was reserved
+              # freed card that the removed ollama-1 release was reserved
               # for, so the populated ollama-models PVC and the ollama.* route stay put.
               NVIDIA_VISIBLE_DEVICES: GPU-79e61e98-91b9-7c6c-261a-ba1b8bafe6a6
               NVIDIA_DRIVER_CAPABILITIES: compute,utility
