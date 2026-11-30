@@ -35,10 +35,25 @@ spec:
       - name: home-assistant
         namespace: home-automation
         ports: [8123]
+      # MCP server (see mcpServers below).
+      - name: weather-mcp
+        namespace: kagent
+        ports: [8000]
   # Scales to zero when idle and back up when a task arrives.
   lifecycle:
     suspendPolicy: auto
     idleTimeoutSeconds: 900
+  # Forecast, alerts and tonight's sky for the morning briefing's Today section.
+  mcpServers:
+    - name: weather
+      transport: streamable-http
+      url: http://weather-mcp.kagent.svc.cluster.local:8000/mcp
+      headersFrom:
+        - name: Authorization
+          valueFrom:
+            secretKeyRef:
+              name: mcp-weather-auth
+              key: Authorization
   nats:
     url: nats://nats.database.svc:4222
     subjects:
