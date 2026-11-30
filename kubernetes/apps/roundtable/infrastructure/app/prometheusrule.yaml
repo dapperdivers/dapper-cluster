@@ -3,8 +3,8 @@
 # Metric names follow the roundtable_knight_* scheme (roundtable-k8s/knights#33):
 # every series carries table, knight and runtime. Subscription-billed (Claude
 # plan) cost is notional, so the spend alert counts API-billed models only.
-# Night Watch alert surface: these rules double as the watchman knight's
-# query menu — it reads ALERTS{namespace="roundtable"} during the nightly sweep.
+# Night Watch alert surface: these rules double as a query menu for a nightly
+# sweep, which can read ALERTS{namespace="roundtable"}.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
