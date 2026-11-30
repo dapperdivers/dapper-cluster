@@ -38,6 +38,7 @@ spec:
       - yq-go # YAML processing (Added 2026-03-23)
       - kubectl # verify_claims: read-only re-verification (2026-07-05)
       - jq # verify_claims: ledger JSON updates (2026-07-05)
+      - python3 # runs the vault-jobs scripts (standard library only)
   # Isolated by default (whiteboard decision 8): gVisor plus default-deny egress.
   # The operator adds NATS, DNS, the Kubernetes API, the model provider and the
   # arsenal git host.
@@ -67,6 +68,14 @@ spec:
       repo: https://github.com/dapperdivers/roundtable-arsenal
       ref: main
       periodSeconds: 300
+    # The owner's vault job scripts, straight from the public vault-jobs image
+    # (the repo stays private): mounted read-only at
+    # /arsenal-oci/vault-jobs/scripts. Patsy runs the vault jobs natively, each
+    # started by a Trigger (roundtable-k8s/roundtable#214).
+    - name: vault-jobs
+      oci:
+        reference: ghcr.io/dapperdivers/vault-jobs:2026.11.30.22@sha256:064a6c335edab6c2f483a10c56434543f9c31fa8e6479c29bb2f170432bda0eb
+        pullPolicy: IfNotPresent
   workspace:
     size: "10Gi"
   concurrency: 2
