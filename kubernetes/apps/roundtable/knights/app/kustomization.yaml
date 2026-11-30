@@ -20,14 +20,13 @@ resources:
   - bedivere.yaml
   - percival.yaml
   - agravain.yaml
-  # Persona for the intel-triage job (roundtable-k8s/roundtable#214)
-  - intel-triage.yaml
-  - chain-intel-triage.yaml
   - chain-morning-briefing.yaml
   # Native nightwatch: a scheduled task for tristan (operator-owned CronJob)
   - trigger-nightwatch.yaml
   # The native vault jobs: scheduled tasks for patsy
   - triggers-vault-jobs.yaml
+  # Native feed-sync (reader articles into OpenCTI): a scheduled task for galahad
+  - trigger-feed-sync.yaml
   # The personal table's builder, working in the owner's own repositories
   - bors.yaml
   # Round Table dev team (roundtable-k8s/roundtable#187)

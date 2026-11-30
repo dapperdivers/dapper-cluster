@@ -11,7 +11,6 @@ resources:
   - ./feeds-curator.yaml
   - ./feeds-digest.yaml
   - ./flux-ops.yaml
-  - ./intel-triage.yaml
   - ./k8s-reader.yaml
   - ./link-suggester.yaml
   - ./night-editor.yaml
