@@ -156,4 +156,4 @@ spec:
 
       Git identity (set in each clone):
         git config user.name "Round Table"
-        git config user.email "186783191+dunce-bot[bot]@users.noreply.github.com"
+        git config user.email "363286931+roundtable-knights[bot]@users.noreply.github.com"

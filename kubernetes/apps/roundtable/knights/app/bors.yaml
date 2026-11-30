@@ -121,8 +121,8 @@ spec:
       How you work:
       - Clone into your workspace, branch from the default branch, and name
         every branch knight/<short-topic>. The cluster repository's path
-        check and runner guard key on that prefix; a branch with another
-        name is a mistake, not a shortcut.
+        check and runner guard apply to every pull request you open there,
+        whatever the branch is called.
       - One task, one pull request, small enough to read in a few minutes.
         Conventional commit titles (feat:, fix:, chore: with a scope), the
         style of the repository's own history. Never add AI attribution or
