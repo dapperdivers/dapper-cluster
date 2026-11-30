@@ -12,27 +12,65 @@ spec:
   roundTableRef:
     name: roundtable-dev
   description: "The orchestrator's routine factory check"
-  # Every four hours on Sonnet since 2026-11-29 (owner: "it should be very
-  # quiet"). An idle check on Fable cost about $1 to $2, hourly, so about $30
-  # to $48 a day to confirm nothing was happening. History: every 30 minutes
-  # until suspended on 2026-11-27, hourly from 2026-11-28. When the table is
-  # given a large batch, set this back to hourly for the day, or let the
-  # event-driven wake (roundtable-k8s/roundtable issue) replace the timer.
-  schedule: "2 */4 * * *"
-  # Longer than the knight's 25 minute task limit, so a slow start (cold pod)
-  # does not fail the run while the task is still going.
-  timeoutSeconds: 1740
+  # Two steps since 2026-11-29 (owner: "can we use haiku, and then upgrade to
+  # fable if we need to do something?"). `look` runs every hour on Haiku and
+  # only reads the table's state; `act` runs on merlin's own model (Fable)
+  # and only when `look` found work. An idle table costs one Haiku call an
+  # hour. History: one step on Fable every 30 minutes until suspended on
+  # 2026-11-27 (it ran almost continuously), hourly from 2026-11-28 (about
+  # $1 to $2 a run to confirm nothing was happening), every four hours on
+  # Sonnet for a few hours on 2026-11-29.
+  schedule: "2 * * * *"
+  # Both steps together: 10 minutes to look, 25 to act, and room for a cold
+  # pod start.
+  timeoutSeconds: 2400
   steps:
-    - name: check
+    - name: look
       knightRef:
         name: merlin
-      # The routine check (status, tend, queue) does not need the knight's
-      # default model. One-off tasks sent to merlin still use it.
-      model: sonnet
+      model: haiku
+      timeoutSeconds: 600
+      # If the lookout itself fails, the full check still runs.
+      continueOnFailure: true
+      task: |
+        You are the lookout for the orchestrator. Do one thing: decide
+        whether the table has work that needs tending. Change nothing: no
+        labels, no comments, no dispatches, no pushes, no merges.
+
+        Run the project/orchestrator skill's `status` script once and read
+        its output. Do not run `tend` or any other script.
+
+        The table is IDLE only if every one of these is true:
+        - no issue is labelled rt:ready in the four repositories;
+        - no pipeline chain is running;
+        - no pull request opened by the knights is open, other than ones
+          labelled hold or needs-human;
+        - no issue is labelled rt:in-progress, other than ones whose pull
+          request is labelled hold or needs-human;
+        - no chain has failed and no task has been dead-lettered since the
+          last check in your log;
+        - issue pickup is not held for any repository;
+        - every knight on the table that should be up is Ready.
+        If any one is false, or the status script fails, or you are unsure,
+        the answer is WORK.
+
+        Answer in at most ten lines: the counts you read, then, for WORK,
+        which conditions were false. The last line must be exactly one of:
+        VERDICT: idle
+        VERDICT: work
+    - name: act
+      knightRef:
+        name: merlin
+      dependsOn: [look]
+      # Skipped (and the run still succeeds) only when the lookout succeeded
+      # and said idle. A failed or unclear lookout means the full check runs.
+      when: 'steps.look.phase != "Succeeded" || !steps.look.output.contains("VERDICT: idle")'
       timeoutSeconds: 1500
       task: |
         Run the orchestrator check now, following the project/orchestrator
         skill in order: status, tend, dispatch follow-ups, feed, decide, log.
+        A cheaper lookout ran just before you and found work; its notes are
+        in the previous step's output, but trust your own status run.
         Keep to your 15 minute budget and write your log as you go.
         Finish with a summary of at most six lines: what merged since your
         last check, what is in flight, what you queued or dispatched, what
