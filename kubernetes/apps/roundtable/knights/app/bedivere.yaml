@@ -37,7 +37,7 @@ spec:
         ports: [8123]
       # MCP server (see mcpServers below).
       - name: weather-mcp
-        namespace: kagent
+        namespace: mcp
         ports: [8000]
   # Scales to zero when idle and back up when a task arrives.
   lifecycle:
@@ -47,7 +47,7 @@ spec:
   mcpServers:
     - name: weather
       transport: streamable-http
-      url: http://weather-mcp.kagent.svc.cluster.local:8000/mcp
+      url: http://weather-mcp.mcp.svc.cluster.local:8000/mcp
       headersFrom:
         - name: Authorization
           valueFrom:

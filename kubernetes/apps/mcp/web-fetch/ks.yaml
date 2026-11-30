@@ -3,20 +3,18 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: &app miniflux-mcp
-  namespace: &namespace kagent
+  name: &app web-fetch
+  namespace: &namespace mcp
 spec:
   targetNamespace: *namespace
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
-      app.kubernetes.io/part-of: kagent
+      app.kubernetes.io/part-of: mcp-servers
   dependsOn:
     - name: external-secrets-stores
       namespace: external-secrets
-    - name: miniflux
-      namespace: selfhosted
-  path: ./kubernetes/apps/kagent/miniflux-mcp/app
+  path: ./kubernetes/apps/mcp/web-fetch/app
   prune: true
   sourceRef:
     kind: GitRepository

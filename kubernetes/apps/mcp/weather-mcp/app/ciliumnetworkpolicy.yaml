@@ -1,19 +1,23 @@
 ---
-# The MCP server holds the owner's Miniflux API key, so only kagent may call it and it
-# may only reach Miniflux (and DNS).
+# weather-mcp calls public APIs only (api.weather.gov, services.swpc.noaa.gov, celestrak.org and api.nasa.gov).
+# It must never reach the cluster or the LAN: egress is DNS plus public addresses on 443
+# only, and only kagent (the controller and Substrate's egress gateway) and Round Table
+# knights may call it.
+# Same shape as deals-mcp and web-fetch.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: miniflux-mcp
+  name: weather-mcp
 spec:
-  description: Miniflux MCP server; callable by kagent and Round Table knights, egress to Miniflux only.
+  description: Weather MCP server, public internet (443) only; callable by kagent and Round Table knights.
   endpointSelector:
     matchLabels:
-      app.kubernetes.io/name: miniflux-mcp
+      app.kubernetes.io/name: weather-mcp
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kagent
             app.kubernetes.io/name: kagent
             app.kubernetes.io/component: controller
         - matchLabels:
@@ -25,7 +29,7 @@ spec:
             app.kubernetes.io/name: knight
       toPorts:
         - ports:
-            - port: "8080"
+            - port: "8000"
               protocol: TCP
     - fromEntities:
         - host
@@ -40,11 +44,16 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
-    - toEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: selfhosted
-            app.kubernetes.io/name: miniflux
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 127.0.0.0/8
       toPorts:
         - ports:
-            - port: "8080"
+            - port: "443"
               protocol: TCP
