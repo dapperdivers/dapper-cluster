@@ -12,16 +12,16 @@ spec:
           annotations:
             summary: Dragonfly in {{ $labels.namespace }} is using {{ $value | humanizePercentage }} of its memory cap
             description: >-
-              Dragonfly has used more than 70% of maxmemory for 30 minutes. When it is
+              The Dragonfly master has used more than 70% of maxmemory for 30 minutes. When it is
               full it rejects writes for every tenant (Authentik, paperless-ngx, searxng,
               OpenCTI). Check OpenCTI's Redis stream first (`XLEN stream.opencti`; its
               size is capped by `REDIS__TRIMMING`), then look for other large keys
               (`MEMORY USAGE`, `INFO memory`).
           expr: |
-            max by (namespace) (dragonfly_memory_used_bytes)
-            /
-            max by (namespace) (dragonfly_memory_max_bytes)
-            > 0.7
+            max by (namespace) (
+              (dragonfly_memory_used_bytes / dragonfly_memory_max_bytes)
+              and on (namespace, pod) (dragonfly_master == 1)
+            ) > 0.7
           for: 30m
           labels:
             severity: warning
