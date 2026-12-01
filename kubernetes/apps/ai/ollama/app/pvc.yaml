@@ -17,18 +17,6 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: ollama-models-1
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 150Gi
-  storageClassName: ceph-rbd
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
   name: ollama-models-2
 spec:
   accessModes:
