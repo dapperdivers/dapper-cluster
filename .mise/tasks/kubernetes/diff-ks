@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Diff a local Flux Kustomization against the cluster, using live substitutions [NS=required] [KS=required]"
+#USAGE arg "<ns>" help="Namespace of the Flux Kustomization"
+#USAGE arg "<ks>" help="Name of the Flux Kustomization"
+# Twin of `task kubernetes:diff-ks`.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+ns=${usage_ns:-${1:?usage: diff-ks <ns> <ks>}}
+ks=${usage_ks:-${2:?usage: diff-ks <ns> <ks>}}
+
+require_tools flux kubectl
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
+ks_path=$(kubectl --namespace "$ns" get kustomizations.kustomize.toolkit.fluxcd.io "$ks" --output jsonpath='{.spec.path}')
+
+flux diff kustomization "$ks" --namespace "$ns" --path "$root/$ks_path"

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Upgrade the ARC"
+# Twin of `task kubernetes:upgrade-arc`.
+# https://docs.github.com/en/enterprise-cloud@latest/actions/hosting-your-own-runners/managing-self-hosted-runners-with-actions-runner-controller/deploying-runner-scale-sets-with-actions-runner-controller#upgrading-arc
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+require_tools flux helm
+
+helm -n actions-runner-system uninstall dapper-cluster-runner
+helm -n actions-runner-system uninstall dapper-cluster-unprivileged
+helm -n actions-runner-system uninstall actions-runner-controller
+sleep 5
+flux -n actions-runner-system reconcile hr actions-runner-controller
+flux -n actions-runner-system reconcile hr dapper-cluster-runner
+flux -n actions-runner-system reconcile hr dapper-cluster-unprivileged

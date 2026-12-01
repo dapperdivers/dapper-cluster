@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+#MISE description="Download a file from a running pod [APP=required] [FILE_PATH=required] [NS=default] [OUTPUT_FILE=optional]"
+#USAGE arg "<app>" help="app.kubernetes.io/name label of the pod"
+#USAGE arg "<file_path>" help="Path of the file inside the pod"
+#USAGE arg "[ns]" help="Namespace of the pod" default="default"
+#USAGE arg "[output_file]" help="Local file to write (default ./<app>-log.txt)" default=""
+# Twin of `task pod-logs:download` (kubernetes:download-file after #5772).
+#   mise run kubernetes:download-file kometa /config/logs/meta.log media
+#   mise run kubernetes:download-file sonarr /config/logs/sonarr.txt media ./sonarr.log
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+app=${usage_app:-${1:?usage: download-file <app> <file_path> [ns] [output_file]}}
+file_path=${usage_file_path:-${2:?usage: download-file <app> <file_path> [ns] [output_file]}}
+ns=${usage_ns:-${3:-default}}
+output_file=${usage_output_file:-${4:-}}
+[[ -n "$output_file" ]] || output_file="./$app-log.txt"
+
+check "No permissions to access pods in namespace $ns" -- kubectl auth can-i get pods --namespace "$ns"
+require_tools kubectl
+
+pod=$(kubectl get pods --namespace "$ns" -l app.kubernetes.io/name="$app" -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
+
+if [[ -z "$pod" ]]; then
+  echo "❌ No running pod found for app '$app' in namespace '$ns'"
+  echo "Available pods in namespace $ns:"
+  kubectl get pods --namespace "$ns"
+  exit 1
+fi
+
+echo "📥 Downloading $file_path from pod $pod ($app) in namespace $ns"
+echo "💾 Saving to $output_file"
+
+kubectl cp "$ns/$pod:$file_path" "$output_file"
+echo "✅ File downloaded to $output_file ($(du -h "$output_file" | cut -f1))"

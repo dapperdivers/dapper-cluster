@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#MISE description="Force-reconcile every resource of a kind [RESOURCE=hr|ks|gitrepo|ocirepo|es]"
+#USAGE arg "<resource>" help="Kind to force-reconcile" {
+#USAGE   choices "hr" "ks" "gitrepo" "ocirepo" "es"
+#USAGE }
+# Twin of `task kubernetes:sync`.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+resource=${usage_resource:-${1:?usage: sync <hr|ks|gitrepo|ocirepo|es>}}
+case "$resource" in
+  hr | ks | gitrepo | ocirepo | es) ;;
+  *) die "RESOURCE must be one of hr, ks, gitrepo, ocirepo, es (got '$resource')" ;;
+esac
+
+require_tools kubectl
+
+items=$(kubectl get "$resource" --all-namespaces --no-headers --output=jsonpath='{range .items[*]}{.metadata.namespace},{.metadata.name}{"\n"}{end}')
+while IFS=, read -r ns name; do
+  [[ -n "$name" ]] || continue
+  now=$(date +%s)
+  kubectl --namespace "$ns" annotate "$resource" "$name" \
+    --field-manager flux-client-side-apply --overwrite \
+    force-sync="$now" \
+    reconcile.fluxcd.io/requestedAt="$now" \
+    reconcile.fluxcd.io/forceAt="$now"
+done <<<"$items"
