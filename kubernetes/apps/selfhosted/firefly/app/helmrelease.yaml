@@ -42,7 +42,7 @@ spec:
               tag: version-6.6.3
             env:
               APP_URL: "https://firefly.${SECRET_DOMAIN}"
-              TZ: America/Chicago
+              TZ: ${TIME_ZONE}
               TRUSTED_PROXIES: "**"
               DB_CONNECTION: pgsql
               # SSO via Authentik forward-auth (remote_user header guard — Firefly
@@ -110,7 +110,7 @@ spec:
               FIREFLY_III_URL: "http://firefly-app.selfhosted.svc.cluster.local:8080"
               APP_URL: "https://firefly-importer.${SECRET_DOMAIN}"
               TRUSTED_PROXIES: "**"
-              TZ: America/Chicago
+              TZ: ${TIME_ZONE}
               # Default is debug, which logs the SimpleFIN access URL
               # (embedded credentials) on every request.
               LOG_LEVEL: info

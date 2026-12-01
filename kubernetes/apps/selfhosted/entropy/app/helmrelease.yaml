@@ -37,7 +37,7 @@ spec:
             env:
               FIREFLY_III_URL: http://firefly-app.selfhosted.svc.cluster.local:8080
               MATCH_DAYS: "5"
-              TZ: America/Chicago
+              TZ: ${TIME_ZONE}
             envFrom:
               - secretRef:
                   name: entropy-secret

@@ -28,7 +28,7 @@ spec:
               repository: ghcr.io/nats-nui/nui
               tag: 0.10.0@sha256:879b64b2f2fa4c3298681ed0bebfbcfd80cae281ff787a10c404bbd62160d18a
             env:
-              TZ: America/Chicago
+              TZ: ${TIME_ZONE}
             probes:
               liveness:
                 enabled: true
