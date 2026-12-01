@@ -42,9 +42,8 @@ spec:
     # resources and limits may each be absent.
     - name: cpuLimited
       expression: >-
-        variables.containers.filter(c,
-          has(c.resources) && has(c.resources.limits) &&
-          'cpu' in c.resources.limits).map(c, c.name)
+        variables.containers.filter(c, has(c.resources) &&
+        has(c.resources.limits) && 'cpu' in c.resources.limits).map(c, c.name)
   validations:
     - expression: size(variables.cpuLimited) == 0
       messageExpression: >-
