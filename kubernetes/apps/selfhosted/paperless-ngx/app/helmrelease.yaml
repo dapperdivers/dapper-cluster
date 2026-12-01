@@ -113,6 +113,7 @@ spec:
             port: 8000
     # Gateway API. Auth added later as a SecurityPolicy.
     route:
+      # Own login: Authentik OIDC via django-allauth (PAPERLESS_APPS) plus local accounts; no forward-auth.
       app:
         hostnames: ["docs.${SECRET_DOMAIN}"]
         parentRefs:

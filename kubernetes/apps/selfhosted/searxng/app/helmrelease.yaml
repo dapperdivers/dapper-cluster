@@ -76,6 +76,7 @@ spec:
             port: *httpPort
     # Gateway API (TLS terminates at the Gateway)
     route:
+      # Open (no forward-auth): search API called by other programs.
       app:
         hostnames: ["search.${SECRET_DOMAIN}"]
         parentRefs:

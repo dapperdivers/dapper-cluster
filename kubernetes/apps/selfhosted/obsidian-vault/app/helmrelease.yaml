@@ -87,6 +87,8 @@ spec:
 
     route:
       syncthing:
+        annotations:
+          authentik.home.arpa/forward-auth: "true"
         hostnames: ["vault-sync.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

@@ -109,6 +109,7 @@ spec:
             port: 8080
     # Gateway API (parallel-run). Apex host attaches to the apex listener too.
     route:
+      # Open (no forward-auth): public site.
       app:
         hostnames:
           - "{{ .Release.Name }}.${SECRET_DOMAIN_PERSONAL}"
