@@ -27,6 +27,10 @@ spec:
       strategy: rollback
       retries: 3
   values:
+    resources:
+      operator:
+        requests:
+          memory: 400Mi
     prometheus:
       metricServer:
         enabled: true
