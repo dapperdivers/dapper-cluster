@@ -68,6 +68,7 @@ spec:
     route:
       app:
         annotations:
+          authentik.home.arpa/forward-auth: "true"
           gatus.home-operations.com/endpoint: |-
             path: /
         hostnames: ["entropy.${SECRET_DOMAIN}"]

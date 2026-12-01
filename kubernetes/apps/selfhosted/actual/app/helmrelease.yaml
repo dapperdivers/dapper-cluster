@@ -76,6 +76,7 @@ spec:
 
     # Gateway API (TLS terminates at the Gateway)
     route:
+      # Own login: Authentik OpenID Connect (ACTUAL_OPENID_* env above); no forward-auth.
       app:
         hostnames: ["actual.${SECRET_DOMAIN}"]
         parentRefs:

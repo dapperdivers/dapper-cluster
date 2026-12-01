@@ -266,6 +266,30 @@ data:
       - model: authentik_core.application
         identifiers: { slug: hass-code }
         attrs: { name: Home Assistant Code, group: home, provider: !KeyOf hasscode-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/coder.svg", meta_launch_url: "https://hass-code.${SECRET_DOMAIN}" }
+      # obsidian-vault syncthing GUI (the vault jobs use the Service, not this route)
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for Vault Sync }
+        id: vaultsync-provider
+        attrs: { <<: *proxy, external_host: "https://vault-sync.${SECRET_DOMAIN}" }
+      - model: authentik_core.application
+        identifiers: { slug: vault-sync }
+        attrs: { name: Vault Sync, group: home, provider: !KeyOf vaultsync-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/syncthing.svg", meta_launch_url: "https://vault-sync.${SECRET_DOMAIN}" }
+      # firefly importer (the import CronJob does not use this route)
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for Firefly Importer }
+        id: fireflyimporter-provider
+        attrs: { <<: *proxy, external_host: "https://firefly-importer.${SECRET_DOMAIN}" }
+      - model: authentik_core.application
+        identifiers: { slug: firefly-importer }
+        attrs: { name: Firefly Importer, group: home, provider: !KeyOf fireflyimporter-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/firefly-iii.svg", meta_launch_url: "https://firefly-importer.${SECRET_DOMAIN}" }
+      # entropy
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for Entropy }
+        id: entropy-provider
+        attrs: { <<: *proxy, external_host: "https://entropy.${SECRET_DOMAIN}" }
+      - model: authentik_core.application
+        identifiers: { slug: entropy }
+        attrs: { name: Entropy, group: home, provider: !KeyOf entropy-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/firefly-iii.svg", meta_launch_url: "https://entropy.${SECRET_DOMAIN}" }
       # Embedded outpost: disables the k8s Ingress AND declaratively owns the assigned-
       # provider list. Adding an app = its 2 entries above (with id:) + one !KeyOf line here.
       - model: authentik_outposts.outpost
@@ -322,3 +346,6 @@ data:
             - !KeyOf zigbee-provider
             - !KeyOf zigbeegarage-provider
             - !KeyOf hasscode-provider
+            - !KeyOf vaultsync-provider
+            - !KeyOf fireflyimporter-provider
+            - !KeyOf entropy-provider

@@ -104,6 +104,7 @@ spec:
     # Gateway API (TLS terminates at the Gateway). Plain route: Miniflux does its own
     # OIDC, so no forward-auth annotation.
     route:
+      # Own login: Authentik OIDC (OAUTH2_* env above) plus local admin; no forward-auth.
       app:
         hostnames: ["rss.${SECRET_DOMAIN}"]
         parentRefs:

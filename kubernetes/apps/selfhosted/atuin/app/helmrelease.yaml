@@ -103,6 +103,7 @@ spec:
             scrapeTimeout: 10s
     # Gateway API (TLS terminates at the Gateway)
     route:
+      # Own login: Atuin sync-server accounts (CLI clients, no browser); no forward-auth.
       app:
         hostnames: ["sh.${SECRET_DOMAIN}"]
         parentRefs:
