@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Create the CephFS repository directory /volsync/<APP> (fallback; Kyverno volsync-repository-mkdir does this automatically) [APP=required]"
+#USAGE arg "<app>" help="App whose repository directory to create"
+# Twin of `task volsync:mkdir`. The repository PV is static (rootPath /volsync/${APP}), so the
+# directory must exist before the first mount. Runs through the Rook toolbox's libcephfs: no host mount.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+app=${usage_app:-${1:?usage: mkdir <app>}}
+
+require_tools kubectl
+check "deploy/rook-ceph-tools not found in namespace rook-ceph" -- kubectl --namespace rook-ceph get deploy rook-ceph-tools
+
+script="$(dirname "${BASH_SOURCE[0]}")/../../lib/volsync/cephfs-mkdir.py"
+kubectl --namespace rook-ceph exec -i deploy/rook-ceph-tools -- \
+  python3 - "/volsync/$app" <"$script"

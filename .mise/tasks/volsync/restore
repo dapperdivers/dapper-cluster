@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+#MISE description="Restore an app: DELETES and re-creates its volume from a snapshot [APP=required] [PREVIOUS=required] [NS=default] [REPO=APP]"
+#MISE confirm={ message = "Restore {{ usage.app }} in {{ usage.ns }} from snapshot {{ usage.previous }}? This suspends the app and OVERWRITES its volume with that snapshot... continue?", default = "no" }
+#USAGE arg "<app>" help="App to restore (Kustomization, HelmRelease, controller and PVC share this name)"
+#USAGE arg "<previous>" help="How many snapshots back to restore (restic 'previous')"
+#USAGE arg "[ns]" help="Namespace of the app" default="default"
+#USAGE arg "[repo]" help="ReplicationSource name; empty means the app name" default=""
+# Twin of `task volsync:restore`, steps in the same order. mise asks the confirm question before this runs.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+app=${usage_app:-${1:?usage: restore <app> <previous> [ns] [repo]}}
+previous=${usage_previous:-${2:?usage: restore <app> <previous> [ns] [repo]}}
+ns=${usage_ns:-${3:-default}}
+repo=${usage_repo:-${4:-}}
+[[ -n "$repo" ]] || repo=$app
+
+resources=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/volsync" && pwd)
+
+require_tools flux kubectl helm
+[[ -f "$resources/templates/replicationdestination.yaml" ]] || die "template not found: $resources/templates/replicationdestination.yaml"
+
+# Everything the restore needs is read from the cluster before anything is changed.
+if kubectl --namespace "$ns" get deployment "$app" &>/dev/null; then controller=deployment; else controller=statefulset; fi
+rs_field() { kubectl --namespace "$ns" get "replicationsources/$repo" --output="jsonpath={$1}"; }
+claim=$(rs_field .spec.sourcePVC)
+access_modes=$(rs_field .spec.restic.accessModes)
+storage_class_name=$(rs_field .spec.restic.storageClassName)
+puid=$(rs_field .spec.restic.moverSecurityContext.runAsUser)
+pgid=$(rs_field .spec.restic.moverSecurityContext.runAsGroup)
+capacity=$(kubectl --namespace "$ns" get pvc "$claim" --output=jsonpath='{.spec.resources.requests.storage}' 2>/dev/null || echo "5Gi")
+[[ -n "$claim" ]] || die "ReplicationSource $ns/$repo has no spec.sourcePVC; refusing to restore"
+
+# Suspend
+flux --namespace "$ns" suspend kustomization "$app"
+flux --namespace "$ns" suspend helmrelease "$app"
+kubectl --namespace "$ns" scale "$controller/$app" --replicas 0
+kubectl --namespace "$ns" wait pod --for=delete --selector="app.kubernetes.io/name=$app" --timeout=5m
+# Restore
+helm template volsync-restore "$resources" --set repo="$repo" --set ns="$ns" --set claim="$claim" \
+  --set storageClassName="$storage_class_name" --set accessModes="$access_modes" --set previous="$previous" \
+  --set puid="$puid" --set pgid="$pgid" --set capacity="$capacity" \
+  --show-only templates/replicationdestination.yaml | kubectl apply --server-side --filename -
+until kubectl --namespace "$ns" get "job/volsync-dst-$repo" &>/dev/null; do sleep 5; done
+kubectl --namespace "$ns" wait "job/volsync-dst-$repo" --for=condition=complete --timeout=120m
+kubectl --namespace "$ns" delete replicationdestination "$repo"
+# Resume
+flux --namespace "$ns" resume kustomization "$app"
+flux --namespace "$ns" resume helmrelease "$app"
+flux --namespace "$ns" reconcile helmrelease "$app" --force
+kubectl --namespace "$ns" wait pod --for=condition=ready --selector="app.kubernetes.io/name=$app" --timeout=5m

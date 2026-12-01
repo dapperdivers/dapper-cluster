@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#MISE description="Unlock every Restic repo in the cluster [FAILCONTINUE=false]"
+#USAGE arg "[failcontinue]" help="true to carry on when one repo fails to unlock" default="false" {
+#USAGE   choices "true" "false"
+#USAGE }
+# Twin of `task volsync:unlock-all`.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+failcontinue=${usage_failcontinue:-${1:-false}}
+case "$failcontinue" in
+  true | false) ;;
+  *) die "failcontinue must be true or false (got '$failcontinue')" ;;
+esac
+
+require_tools kubectl
+
+here=$(dirname "${BASH_SOURCE[0]}")
+while read -r ns repo; do
+  [[ -n "$repo" ]] || continue
+  "$here/unlock" "$ns" "$repo" || "$failcontinue"
+done < <(kubectl get replicationsources -A -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}')

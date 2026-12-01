@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+#MISE description="Snapshot an app [APP=required] [NS=default]"
+#USAGE arg "<app>" help="App (ReplicationSource name) to snapshot"
+#USAGE arg "[ns]" help="Namespace of the app" default="default"
+# Twin of `task volsync:snapshot`.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+app=${usage_app:-${1:?usage: snapshot <app> [ns]}}
+ns=${usage_ns:-${2:-default}}
+job="volsync-src-$app"
+
+require_tools kubectl
+check "ReplicationSource $ns/$app not found" -- kubectl --namespace "$ns" get replicationsources "$app"
+
+kubectl --namespace "$ns" patch replicationsources "$app" --type merge -p "{\"spec\":{\"trigger\":{\"manual\":\"$(date +%s)\"}}}"
+# A leftover spec.trigger.manual overrides spec.trigger.schedule, which silently
+# stops scheduled backups, and Flux won't remove it (another field manager owns it).
+# Runs on exit, so also if the wait below times out or is interrupted.
+remove_manual() {
+  kubectl --namespace "$ns" patch replicationsources "$app" --type json -p '[{"op":"remove","path":"/spec/trigger/manual"}]'
+}
+trap remove_manual EXIT
+
+until kubectl --namespace "$ns" get "job/$job" &>/dev/null; do sleep 5; done
+kubectl --namespace "$ns" wait "job/$job" --for=condition=complete --timeout=120m

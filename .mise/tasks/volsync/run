@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+#MISE description="Run a restic command against a repo using its cluster secret [NS=required] [REPO=required] [-- restic args]"
+#USAGE arg "<ns>" help="Namespace of the repository secret"
+#USAGE arg "<repo>" help="Name of the repository secret"
+#USAGE arg "[restic_args]" help="Arguments for restic; flags go after --" var=#true
+# Twin of `task volsync:run NS=<ns> REPO=<repo> -- <restic args>`.
+#   mise run volsync:run storage plex -- snapshots --json
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+ns=${usage_ns:-${1:?usage: run <ns> <repo> [restic args...]}}
+repo=${usage_repo:-${2:?usage: run <ns> <repo> [restic args...]}}
+
+require_tools kubectl yq restic
+
+# Arguments for restic: mise hands them over as one string in usage_restic_args (split on
+# whitespace, so an argument containing a space cannot be passed); a plain run gets them as $3...
+if [[ -n "${usage_restic_args+x}" ]]; then
+  read -r -a restic_args <<<"$usage_restic_args"
+else
+  restic_args=("${@:3}")
+fi
+
+secret_env=()
+while IFS= read -r line; do
+  [[ -n "$line" ]] && secret_env+=("$line")
+done < <(kubectl get secrets --namespace "$ns" "$repo" -o yaml | yq '.data | to_entries | map(.key + "=" + (.value | @base64d)) | .[]')
+
+env "${secret_env[@]}" restic "${restic_args[@]}"

@@ -10,7 +10,7 @@ set: [pipefail]
 #   3. Each application only has one PVC that is being replicated
 
 vars:
-  VOLSYNC_RESOURCES_DIR: "{{.ROOT_DIR}}/.taskfiles/volsync/resources"
+  VOLSYNC_RESOURCES_DIR: "{{.ROOT_DIR}}/.mise/lib/volsync"
 
 tasks:
   state-*:
