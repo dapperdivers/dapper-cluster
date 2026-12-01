@@ -1,9 +1,8 @@
 ---
-# Single endpoint for the roundtable knights' local inference. Selects every
-# ollama pod labeled as a pool member (ollama and ollama-2, one P100 each) and
-# round-robins connections across them — "clustering" at the request level, since Pascal cards can't pool VRAM for a single larger
-# model. Members must stay homogeneous: same model pulled, same
-# OLLAMA_CONTEXT_LENGTH — the Service is model-blind.
+# Single endpoint for the roundtable knights' local inference. It selects every
+# ollama pod labelled as a pool member. Since 2026-12-01 that is the one ollama
+# instance, which holds both P100s (see helmrelease.yaml); the Service stays so
+# the knights' endpoint does not change.
 apiVersion: v1
 kind: Service
 metadata:
