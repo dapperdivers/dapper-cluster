@@ -91,11 +91,13 @@ spec:
             interval: 1m
             scrapeTimeout: 10s
     route:
+      # own auth: MinIO console login with MinIO users (root credentials from minio-secret); no OIDC configured
       app:
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network
+      # own auth: S3 API requires MinIO access keys (signed requests)
       s3:
         hostnames: ["s3.${SECRET_DOMAIN}"]
         parentRefs:
