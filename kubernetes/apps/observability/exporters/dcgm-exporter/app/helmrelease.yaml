@@ -30,14 +30,18 @@ spec:
         memory: 1Gi
     image:
       repository: nvcr.io/nvidia/k8s/dcgm-exporter
-      # Pinned to the image that ships with chart 4.8.2 (DCGM 4.5.3). The old
-      # 3.1.7-3.1.4-ubuntu20.04 pin (2022) no longer starts on the current Talos
-      # 6.18 kernel/runtime — containerd timed out creating the shim task
-      # (RunContainerError, 1000+ restarts over ~47h). Pascal P100s lack DCGM
-      # profiling (DCP) support, but the chart already defaults its arguments to
-      # default-counters.csv (no DCGM_FI_PROF_* fields), so that limitation is
-      # avoided — basic GPU telemetry (util/mem/temp/power/clocks) works on Pascal.
-      tag: 4.5.3-4.8.2-distroless
+      # The distroless build of the exporter, pinned by hand: the chart's default
+      # tag is the non-distroless one. THE IMAGE MUST MATCH THE CHART. Its tag is
+      # <DCGM version>-<exporter version>-distroless and the exporter version has
+      # to be the chart's: chart 4.10.0 moved the probes to a health listener on
+      # :9401 (/healthz, /readyz) that only exporter 4.10.0 serves, so chart
+      # 4.10.0 with the 4.8.2 image never became ready and rolled back four
+      # times (2026-12-01). When Renovate bumps the chart, bump this with it.
+      # History: the 2022 image (3.1.7-3.1.4-ubuntu20.04) no longer starts on
+      # the Talos 6.18 kernel. Pascal P100s lack DCGM profiling (DCP), but the
+      # chart's default-counters.csv asks for no DCGM_FI_PROF_* fields, so
+      # basic telemetry (util/mem/temp/power/clocks) works.
+      tag: 4.8.0-4.10.0-distroless
     extraEnv:
       - name: NVIDIA_DRIVER_CAPABILITIES
         value: all
