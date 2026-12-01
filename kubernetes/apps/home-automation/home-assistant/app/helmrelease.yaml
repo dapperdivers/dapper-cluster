@@ -48,6 +48,10 @@ spec:
               capabilities:
                 drop: ["ALL"]
                 add: ["NET_RAW", "NET_ADMIN", "NET_BROADCAST"]
+            probes:
+              readiness:
+                enabled: true
+                port: 8123
             resources:
               requests:
                 cpu: 500m

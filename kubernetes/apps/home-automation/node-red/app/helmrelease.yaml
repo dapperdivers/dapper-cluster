@@ -40,6 +40,10 @@ spec:
               NODE_RED__PORT: &port 1880
               NODE_RED__APPLICATION_URL: &host "{{ .Release.Name }}.${SECRET_DOMAIN}"
               NODE_RED__LOG_LEVEL: info
+            probes:
+              readiness:
+                enabled: true
+                port: 1880
             resources:
               requests:
                 memory: 350Mi
