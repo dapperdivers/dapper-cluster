@@ -60,14 +60,14 @@ script's `--collect` half, answers the requests it prints, and runs its `--file`
 checks the answers and does the writing. The knight never writes to the vault itself.
 Schedules are in `America/New_York`.
 
-| Job               | Schedule       | Knight (model)   | What it does                                                                                                                     |
-| ----------------- | -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `reading-process` | `40 * * * *`   | patsy (Haiku)    | Reading pipeline: adds a `## Digest` section to each new article note, and files the notes digested on an earlier run.           |
-| `voice-inbox`     | `5,35 * * * *` | patsy (Haiku)    | Turns recordings in `Inbox/Voice/` into transcribed, summarised notes.                                                           |
-| `link-suggester`  | `20 0 * * *`   | patsy (Sonnet)   | Asks which existing notes a few unlinked notes relate to and writes `Agents/Generated/Link Suggestions.md`. Never edits a note.  |
-| `blog-scout`      | `30 5 * * 0,3` | patsy (Sonnet)   | Suggests blog post ideas from recently filed articles.                                                                           |
-| `blog-drafter`    | `25 6 * * *`   | patsy (Opus)     | Writes the first draft of a blog note the owner set to `stage: drafting`.                                                        |
-| `nightwatch`      | `0 3 * * *`    | tristan (Sonnet) | Checks the cluster with read-only access, triages what is new, and writes `Agents/NightWatch/<date>.md` with a ledger beside it. |
+| Job               | Schedule       | Knight (model)   | What it does                                                                                                                                                                                                                                      |
+| ----------------- | -------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reading-process` | `40 * * * *`   | patsy (Haiku)    | Reading pipeline: adds a `## Digest` section to each new article note, and files the notes digested on an earlier run.                                                                                                                            |
+| `voice-inbox`     | `5,35 * * * *` | patsy (Haiku)    | Turns recordings in `Inbox/Voice/` into transcribed, summarised notes.                                                                                                                                                                            |
+| `link-suggester`  | `20 0 * * *`   | patsy (Sonnet)   | Asks which existing notes a few unlinked notes relate to and appends the links that check out to each note as a `## Related` section (once, marked with a comment naming the job). `Agents/Generated/Link Suggestions.md` records what was added. |
+| `blog-scout`      | `30 5 * * 0,3` | patsy (Sonnet)   | Suggests blog post ideas from recently filed articles.                                                                                                                                                                                            |
+| `blog-drafter`    | `25 6 * * *`   | patsy (Opus)     | Writes the first draft of a blog note the owner set to `stage: drafting`.                                                                                                                                                                         |
+| `nightwatch`      | `0 3 * * *`    | tristan (Sonnet) | Checks the cluster with read-only access, triages what is new, and writes `Agents/NightWatch/<date>.md` with a ledger beside it.                                                                                                                  |
 
 Things that differ from a CronJob:
 

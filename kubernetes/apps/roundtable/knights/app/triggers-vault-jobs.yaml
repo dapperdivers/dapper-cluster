@@ -44,7 +44,7 @@ spec:
       name: patsy
       timeoutSeconds: 1800
       task: |
-        Run the vault job "link-suggester": find links for a few notes that have none.
+        Run the vault job "link-suggester": find links for a few notes that have none; the script writes them into those notes.
         The script picks the work, checks your answers and does the writing;
         you do the model's part in between. Do not write to the vault yourself.
 
