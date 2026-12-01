@@ -21,7 +21,7 @@ This policy set provides a **3-annotation solution** to add postgres-init functi
 
 ## Usage
 
-Add these 3 annotations to any app-template HelmRelease (`spec.values.controllers`). Vendor-chart HelmReleases are not patched: authentik writes its `init-db` container by hand (see below).
+Add these 3 annotations to any app-template HelmRelease (`spec.values.controllers`). Vendor-chart HelmReleases are not patched: authentik writes its `init-db` container by hand (see `kubernetes/apps/security/authentik/app/helmrelease.yaml`).
 
 ```yaml
 apiVersion: helm.toolkit.fluxcd.io/v2
