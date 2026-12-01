@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./httproute-authentik-forward-auth.yaml
   - ./postgres-init
+  - ./require-memory-resources.yaml
   - ./restrict-latest-tag.yaml
   - ./verify-home-operations-images.yaml
   - ./volsync-repository-mkdir.yaml

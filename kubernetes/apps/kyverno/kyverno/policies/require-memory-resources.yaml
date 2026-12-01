@@ -1,0 +1,58 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-memory-resources
+  annotations:
+    policies.kyverno.io/title: Require Memory Request and Limit
+    policies.kyverno.io/category: Best Practices
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Reports Pods with a container or initContainer that lacks
+      resources.requests.memory or resources.limits.memory. A container with
+      no memory request is scheduled as if it needs nothing, and one with no
+      limit can take a node down. CPU requests and limits are not checked
+      (CPU limits are left unset on purpose). Ephemeral containers are not
+      checked. Audit-only: it is a check that shows where the gaps are, and
+      vendor charts the repository does not control would fail it, so it never
+      blocks. failurePolicy Ignore keeps a Kyverno outage from blocking pod
+      creation.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : [])
+    # resources, requests and limits may each be absent.
+    - name: noRequest
+      expression: >-
+        variables.containers.filter(c,
+          !(has(c.resources) && has(c.resources.requests) &&
+            'memory' in c.resources.requests)).map(c, c.name)
+    - name: noLimit
+      expression: >-
+        variables.containers.filter(c,
+          !(has(c.resources) && has(c.resources.limits) &&
+            'memory' in c.resources.limits)).map(c, c.name)
+  validations:
+    - expression: size(variables.noRequest) == 0 && size(variables.noLimit) == 0
+      messageExpression: >-
+        'Container(s) missing memory resources: ' +
+        (variables.noRequest.map(n, n + ' (no memory request)') +
+         variables.noLimit.map(n, n + ' (no memory limit)')).join(', ') +
+        '. Set resources.requests.memory and resources.limits.memory.'
