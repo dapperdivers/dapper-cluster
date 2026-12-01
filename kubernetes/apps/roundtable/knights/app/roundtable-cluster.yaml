@@ -61,11 +61,12 @@ spec:
     inProgressLabel: rt:in-progress
     needsHumanLabel: needs-human
     # Kept from the knights by their text: the token cannot push workflow
-    # files, and the path check fails any pull request that touches an
-    # encrypted file.
+    # files. Encrypted files are the owner's work, but not by a text match:
+    # a pattern for ".sops." refused an issue that only named such a file
+    # (#5624). The path check fails any knight pull request that touches one,
+    # and the lead hands an issue that asks for it back to the owner.
     humanPatterns:
       - '\.github/workflows'
-      - '\.sops\.'
     # Four at once. Every merge here reaches the live cluster within minutes,
     # so this stays low until the first batch has landed cleanly.
     maxActive: 4
