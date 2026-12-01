@@ -29,3 +29,41 @@ spec:
               Authentik SecurityPolicy (no SSO). For postgres-init, the app gets no
               DB credentials. Check `kubectl -n kyverno logs deploy/kyverno-background-controller`
               for RBAC or template errors (e.g. #4691).
+        # verify-home-operations-images is Audit (#4727), so a failed result is
+        # only a notice: an image under ghcr.io/home-operations/ without a valid
+        # SLSA provenance attestation from the expected workflow. Low urgency.
+        # Only `fail` is matched. `error` means Kyverno could not reach ghcr.io
+        # (any egress outage), not that an image is bad, so it is deliberately
+        # not alerted on. The counter is recorded both when a pod is admitted
+        # (execution_cause=admission_request) and by the 24h background scan
+        # (execution_cause=background_scan), so a bad image that keeps running
+        # re-notifies once per scan: the alert fires about 5m after the scan and
+        # clears an hour later. The second branch catches a series that first
+        # appears with its first failure, which increase() misses.
+        - alert: KyvernoImageVerificationFailed
+          expr: |
+            sum by (policy_name, resource_namespace, execution_cause) (
+              increase(kyverno_image_validating_policy_results_total{policy_name="verify-home-operations-images", result="fail"}[1h])
+            ) > 0
+            or
+            (
+              sum by (policy_name, resource_namespace, execution_cause) (
+                kyverno_image_validating_policy_results_total{policy_name="verify-home-operations-images", result="fail"}
+              )
+              unless
+              sum by (policy_name, resource_namespace, execution_cause) (
+                kyverno_image_validating_policy_results_total{policy_name="verify-home-operations-images", result="fail"} offset 1h
+              )
+            )
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Image provenance check failed for a pod in {{ $labels.resource_namespace }}
+            description: >-
+              verify-home-operations-images (Audit) reported a failed result in
+              {{ $labels.resource_namespace }} ({{ $labels.execution_cause }}): an image under ghcr.io/home-operations/
+              is unsigned or signed by a different workflow. Find it with
+              `kubectl get policyreport -A -o json` (results where
+              policy=verify-home-operations-images and result=fail).
