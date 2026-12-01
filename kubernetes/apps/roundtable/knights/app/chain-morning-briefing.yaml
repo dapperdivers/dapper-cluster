@@ -18,7 +18,7 @@ spec:
   # annotation on 2026-11-25 succeeded (about 4 minutes, $0.30 each); the second
   # wrote its synthesis to Briefings/Daily/ with Briefings/Morning/ read-only.
   # The owner picked this chain as the one morning brief on 2026-11-26
-  # (roundtable-k8s/roundtable#382); the vault-jobs night-shift job is suspended.
+  # (roundtable-k8s/roundtable#382); the vault-jobs night-shift job it replaced is gone.
   schedule: "0 11 * * *"
   timeoutSeconds: 3000
   retryPolicy:
