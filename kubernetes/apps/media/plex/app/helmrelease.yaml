@@ -62,6 +62,33 @@ spec:
             envFrom:
               - configMapRef:
                   name: plex-preferences
+            # /identity is Plex's unauthenticated identity endpoint; it answers 200
+            # when requested by pod IP (no host allowlist), as the kubelet probes.
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /identity
+                    port: 32400
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
+              readiness: *probes
+              # Allow up to 5 min (30 x 10s) for startup, e.g. a cold DB start after a node move.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /identity
+                    port: 32400
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 30
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
