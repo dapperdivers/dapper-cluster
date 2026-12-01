@@ -7,15 +7,10 @@ metadata:
   namespace: &namespace selfhosted
 spec:
   targetNamespace: *namespace
-  components:
-    - ../../../../flux/components/volsync/repository
-    - ../../../../flux/components/volsync/operations
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
   dependsOn:
-    - name: volsync
-      namespace: storage
     - name: dragonfly-cluster
       namespace: database
     - name: external-secrets-stores
@@ -33,4 +28,3 @@ spec:
   postBuild:
     substitute:
       APP: *app
-      VOLSYNC_CAPACITY: 2Gi
