@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: opencti
+spec:
+  groups:
+    - name: opencti.rules
+      rules:
+        - alert: OpenCTIOpenSearchVolumeNearCacheBudget
+          annotations:
+            summary: OpenCTI OpenSearch data is {{ $value | humanize1024 }}B, nearing the page-cache budget
+            description: >-
+              The OpenSearch volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}
+              has held more than 8 GiB for an hour. The threshold is absolute on purpose:
+              the volume is 50 GiB, but the limit that matters is the roughly 12 GiB of page
+              cache left by the 16 GiB memory limit and 4 GiB heap, so a percentage of the
+              volume would fire far too late. Once the indices outgrow the cache, searches
+              turn into constant heavy reads from Ceph (the reason OpenCTI was retired in
+              #4527). Look at which index grew (`_cat/indices?v&s=store.size:desc`), which
+              connector feeds it, and take the retention decision in issue #5765.
+          expr: |
+            kubelet_volume_stats_used_bytes{namespace="security", persistentvolumeclaim="opensearch-cluster-master-opensearch-cluster-master-0"} > 8 * 1024 * 1024 * 1024
+          for: 1h
+          labels:
+            severity: warning
+            category: capacity

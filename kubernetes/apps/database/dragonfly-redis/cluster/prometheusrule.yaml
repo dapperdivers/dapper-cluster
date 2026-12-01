@@ -1,0 +1,28 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: dragonfly
+spec:
+  groups:
+    - name: dragonfly.rules
+      rules:
+        - alert: DragonflyMemoryNearCap
+          annotations:
+            summary: Dragonfly in {{ $labels.namespace }} is using {{ $value | humanizePercentage }} of its memory cap
+            description: >-
+              Dragonfly has used more than 70% of maxmemory for 30 minutes. When it is
+              full it rejects writes for every tenant (Authentik, paperless-ngx, searxng,
+              OpenCTI). Check OpenCTI's Redis stream first (`XLEN stream.opencti`; its
+              size is capped by `REDIS__TRIMMING`), then look for other large keys
+              (`MEMORY USAGE`, `INFO memory`).
+          expr: |
+            max by (namespace) (dragonfly_memory_used_bytes)
+            /
+            max by (namespace) (dragonfly_memory_max_bytes)
+            > 0.7
+          for: 30m
+          labels:
+            severity: warning
+            category: capacity
