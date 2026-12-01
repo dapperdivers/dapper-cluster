@@ -53,6 +53,21 @@ spec:
             envFrom:
               - secretRef:
                   name: vaultwarden-secret
+            probes:
+              liveness:
+                enabled: true
+                port: 80
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /alive
+                    port: 80
+                  initialDelaySeconds: 0
+                  periodSeconds: 10
+                  timeoutSeconds: 1
+                  failureThreshold: 3
             resources:
               requests:
                 cpu: 50m
