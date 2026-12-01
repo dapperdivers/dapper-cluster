@@ -1,0 +1,65 @@
+# Weekly check of the live cluster for things nobody uses, and for workloads
+# sized far from their VPA recommendation (dapperdivers/dapper-cluster#5680):
+# a scheduled TASK for cluster-lead, same shape as the upstream watch
+# (trigger-upstream-watch.yaml). cluster-lead runs the cluster-unused-check
+# skill (infra, roundtable-arsenal#59) and opens at most three issues in this
+# repository. It reports only: it deletes nothing, changes nothing in the
+# cluster and opens no pull request. The owner decides what is removed.
+#
+# The read-only access the skill needs is cluster-lead's RBAC (dapperdivers/
+# dapper-cluster#5682, merged). Without it a run reports FAILED, as the task says.
+#
+# Stateless enough: the check keeps its own record (cluster-unused-check.md in
+# the knight's memory directory), so a missed run is picked up by the next one.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Trigger
+metadata:
+  name: cluster-unused-check
+  namespace: roundtable
+spec:
+  roundTableRef:
+    name: cluster
+  source:
+    schedule:
+      # Sundays at 09:00.
+      cron: "0 9 * * 0"
+      timeZone: America/New_York
+      # A run missed by more than two hours is skipped, not run late.
+      startingDeadlineSeconds: 7200
+  concurrency:
+    policy: Forbid
+  target:
+    knight:
+      name: cluster-lead
+      # Only sets when the Trigger counts a run as lost. What stops the run is
+      # cluster-lead's own spec.taskTimeoutSeconds (1800), so keep this equal.
+      timeoutSeconds: 1800
+      task: |
+        Do one unused and mis-sized check over the live dapper-cluster. Use the
+        cluster-unused-check skill.
+
+        1. Run the collector from the cluster-unused-check skill. If it reports
+           that it cannot list something, reply that the run FAILED, quote the
+           message and stop.
+        2. Read cluster-unused-check.md in your memory directory ($KNIGHT_MEMORY_DIR)
+           for what you reported in earlier weeks and what the owner decided
+           (kept on purpose, declined).
+        3. Judge the output with the skill. Search this repository's open and
+           closed issues before filing (gh issue list --state all --search).
+        4. File at most three issues in this repository, the most useful first,
+           in the usual shape: evidence with the numbers and the date they were
+           read, "What to do", "Done when". Never label one rt:ready.
+           Things that are not in git and can only be removed with kubectl delete
+           go into ONE issue titled "chore(cluster): leftovers for the owner to
+           remove (<date>)", labelled needs-human, listing each with its age and
+           why it looks unused.
+        5. Write to cluster-unused-check.md in your memory directory: the date,
+           what you filed, and what you saw and left alone with the reason.
+           Keep the last eight weeks.
+        6. Reply with what was filed and one line per thing considered and left
+           alone. "Nothing new this week" is a complete answer.
+
+        The task reads the cluster and opens issues. It changes nothing in the
+        cluster and opens no pull request.
