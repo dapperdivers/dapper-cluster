@@ -30,17 +30,20 @@ spec:
               tag: 0.40.19
             env:
               TZ: ${TIME_ZONE}
-              # Pin ollama to ONE P100 (by UUID). Splitting a model across multiple
-              # cards crashes llama.cpp on Pascal during the pre-load graph fit
-              # (GGML_ASSERT n_inputs < GGML_SCHED_MAX_SPLIT_INPUTS) — and ollama spreads
-              # across every visible GPU by default, so we expose just one. A model must
-              # fit in one 16GB card. ollama-2 holds the other surviving card; both are
-              # ollama-pool members (see service.yaml) serving the roundtable knights.
-              # 2026-06-25: the original card (GPU-093a9684…) was physically pulled from
-              # talos-node-gpu-1, leaving two P100s. This instance was re-pinned to the
-              # freed card that the removed ollama-1 release was reserved
-              # for, so the populated ollama-models PVC and the ollama.* route stay put.
-              NVIDIA_VISIBLE_DEVICES: GPU-79e61e98-91b9-7c6c-261a-ba1b8bafe6a6
+              # ONE instance, BOTH P100s (by UUID), since 2026-12-01. ollama splits a
+              # model across the two cards on its own when it does not fit on one,
+              # so a model plus its context can use about 29 GiB (each 16 GiB card
+              # offers roughly 14.5 GiB after overhead).
+              # Tested on this version (0.40.19) with every chat model on the volume,
+              # forced to split: qwen3.5:9b, ornith-1.5:9b, gemma4:e4b, the Qwen3.8
+              # distill and gpt-oss:20b all ran 100% GPU across both cards with no
+              # crash, and gpt-oss:20b at a 131k context (18 GB) ran at 50.7 tokens/s
+              # against 52.4 on one card.
+              # History: until then each card had its own instance (ollama, ollama-2),
+              # because on mid-2026 ollama a split crashed llama.cpp on Pascal
+              # (GGML_ASSERT n_inputs < GGML_SCHED_MAX_SPLIT_INPUTS). If that assert
+              # ever comes back after an ollama bump, pin one UUID here again.
+              NVIDIA_VISIBLE_DEVICES: GPU-79e61e98-91b9-7c6c-261a-ba1b8bafe6a6,GPU-8655b26d-f8db-c6f5-1ec0-e8cbda448227
               NVIDIA_DRIVER_CAPABILITIES: compute,utility
               # Store models on PVC — critical for persistence across restarts
               OLLAMA_MODELS: /models
@@ -52,20 +55,23 @@ spec:
               OLLAMA_FLASH_ATTENTION: "1"
               # KV cache quantization — Q8_0 saves ~50% KV VRAM with minimal quality loss
               OLLAMA_KV_CACHE_TYPE: q8_0
-              # Parallel request handling — 1 concurrent (single P100 via MPS)
+              # Parallel request handling — 1 concurrent
               OLLAMA_NUM_PARALLEL: "1"
               # Max loaded models: the primary chat model plus molt's memory
               # embedding model (embeddinggemma, ~690MB VRAM), so vault
               # indexing doesn't evict the chat model on every call.
               OLLAMA_MAX_LOADED_MODELS: "2"
-              # Context window — must match the other pool members (knights send
-              # 32K-window requests and any member may serve them). qwen3.5:9b is
-              # ~5.9GB resident so 32K KV fits easily. Do NOT exceed VRAM: 131072
-              # once forced the KV cache past 16GB and models loaded on CPU.
-              # NOTE: renamed from OLLAMA_NUM_CTX, which ollama 0.30.x silently
-              # ignores (absent from the server config dump) — the server was
-              # actually running its 4096 default while the config said 8192.
-              OLLAMA_CONTEXT_LENGTH: "32768"
+              # Default context window for requests that do not set their own.
+              # 64k since the two cards were combined (owner: larger context for
+              # long-running tasks). The context is not free: its KV cache is GPU
+              # memory on top of the model's weights (gpt-oss:20b: 12 GB at 8k,
+              # 18 GB at 131k), and anything past about 29 GiB spills to CPU and
+              # gets slow. So raise this for a small model, lower it for a big one.
+              # Anything that sets a window of its own (the knights' local fallback
+              # uses MODEL_CONTEXT_WINDOW=32768) keeps that.
+              # NOTE: the variable is OLLAMA_CONTEXT_LENGTH; OLLAMA_NUM_CTX is
+              # silently ignored by ollama 0.30 and later.
+              OLLAMA_CONTEXT_LENGTH: "65536"
               # No output token limit — let the model decide
               OLLAMA_NUM_PREDICT: "-1"
               # NOTE: OLLAMA_LLM_LIBRARY=cuda_v12 was removed — in ollama 0.30.2 this
