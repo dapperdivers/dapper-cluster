@@ -38,6 +38,10 @@ spec:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"], add: ["NET_RAW"] }
+            probes:
+              readiness:
+                enabled: true
+                port: 6052
             resources:
               requests:
                 cpu: 10m
