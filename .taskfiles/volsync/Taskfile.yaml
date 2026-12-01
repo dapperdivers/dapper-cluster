@@ -16,7 +16,7 @@ tasks:
   state-*:
     desc: Suspend or resume Volsync
     cmds:
-      - flux --namespace flux-system {{.STATE}} kustomization volsync
+      - flux --namespace storage {{.STATE}} kustomization volsync
       - flux --namespace storage {{.STATE}} helmrelease volsync
       - kubectl --namespace storage scale deployment volsync --replicas {{if eq .STATE "suspend"}}0{{else}}1{{end}}
     vars:
@@ -97,17 +97,17 @@ tasks:
     desc: Restore an app [NS=default] [APP=required] [REPO=APP] [PREVIOUS=required]
     cmds:
       # Suspend
-      - flux --namespace flux-system suspend kustomization {{.APP}} || true
+      - flux --namespace {{.NS}} suspend kustomization {{.APP}}
       - flux --namespace {{.NS}} suspend helmrelease {{.APP}}
       - kubectl --namespace {{.NS}} scale {{.CONTROLLER}}/{{.APP}} --replicas 0
       - kubectl --namespace {{.NS}} wait pod --for=delete --selector="app.kubernetes.io/name={{.APP}}" --timeout=5m
       # Restore
       - helm template volsync-restore {{.VOLSYNC_RESOURCES_DIR}} --set repo={{.REPO}} --set ns={{.NS}} --set claim={{.CLAIM}} --set storageClassName={{.STORAGE_CLASS_NAME}} --set accessModes={{.ACCESS_MODES}} --set previous={{.PREVIOUS}} --set puid={{.PUID}} --set pgid={{.PGID}} --set capacity={{.CAPACITY}} --show-only templates/replicationdestination.yaml | kubectl apply --server-side --filename -
-      - until kubectl --namespace {{.NS}} get job/volsync-dst-{{.REPO}}-manual &>/dev/null; do sleep 5; done
-      - kubectl --namespace {{.NS}} wait job/volsync-dst-{{.REPO}}-manual --for=condition=complete --timeout=120m
-      - kubectl --namespace {{.NS}} delete replicationdestination {{.REPO}}-manual
+      - until kubectl --namespace {{.NS}} get job/volsync-dst-{{.REPO}} &>/dev/null; do sleep 5; done
+      - kubectl --namespace {{.NS}} wait job/volsync-dst-{{.REPO}} --for=condition=complete --timeout=120m
+      - kubectl --namespace {{.NS}} delete replicationdestination {{.REPO}}
       # Resume
-      - flux --namespace flux-system resume kustomization {{.APP}} || true
+      - flux --namespace {{.NS}} resume kustomization {{.APP}}
       - flux --namespace {{.NS}} resume helmrelease {{.APP}}
       - flux --namespace {{.NS}} reconcile helmrelease {{.APP}} --force
       - kubectl --namespace {{.NS}} wait pod --for=condition=ready --selector="app.kubernetes.io/name={{.APP}}" --timeout=5m

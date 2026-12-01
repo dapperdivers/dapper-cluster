@@ -12,7 +12,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: repository
-          image: docker.io/restic/restic:latest
+          image: docker.io/restic/restic:0.20.0
           args: ["unlock", "--remove-all"]
           envFrom:
             - secretRef:
