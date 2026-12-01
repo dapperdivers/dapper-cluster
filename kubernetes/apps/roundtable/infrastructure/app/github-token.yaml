@@ -58,16 +58,15 @@ spec:
           kind: GithubAccessToken
           name: roundtable-knights-roundtable
 ---
-# Token for knight pull requests in dapperdivers/dapper-cluster
-# (roundtable-k8s/roundtable#288, owner decision 2026-11-26). Same app, but the
-# installation on the dapperdivers account, narrowed to this one repository and
-# to contents and pull requests: no `workflows`, no `issues`.
+# Token for the cluster table (knights/app/roundtable-cluster.yaml), whose
+# knights work on dapperdivers/dapper-cluster itself (owner decision
+# 2026-12-01). Same app, but the installation on the dapperdivers account,
+# narrowed to this one repository: contents, pull requests and issues, no
+# `workflows`.
 # This token comes from the roundtable-knights app (roundtable-k8s/roundtable#711),
 # not dunce-bot, so a knight pull request has its own author. The path limit in
 # .github/workflows/ci.yaml ("Round Table - Knight PR Paths") keys on that author,
 # and the app has no `workflows` permission, so a knight cannot change the check.
-# Nothing mounts this yet: the knights need a second token file for another
-# owner first (roundtable-k8s/roundtable, tracked from #288).
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: GithubAccessToken
 metadata:
@@ -81,6 +80,8 @@ spec:
   permissions:
     contents: write
     pull_requests: write
+    # Issue pickup on the cluster table labels and comments on issues.
+    issues: write
     metadata: read
   auth:
     privateKey:

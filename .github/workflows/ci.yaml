@@ -173,10 +173,16 @@ jobs:
         run: .github/scripts/validate-roundtable.sh
 
   # Knights open pull requests as the roundtable-knights app
-  # (roundtable-k8s/roundtable#288, #711). Such a pull request may only touch
-  # the Round Table's own config, and never its RBAC, tokens or encrypted
-  # files. The check keys on the author, and the app cannot push workflow
+  # (roundtable-k8s/roundtable#288, #711). Since 2026-12-01 they work on the
+  # whole repository (the cluster table, owner decision), and their pull
+  # requests merge on green with no human review. What stays closed to them:
+  # encrypted files, RBAC, and the manifests that hold their own tokens and
+  # access. The check keys on the author, and the app cannot push workflow
   # files, so a knight cannot remove it.
+  #
+  # The second half reads the diff itself: a knight may not add an RBAC object
+  # or a ServiceAccount to a file with an innocent name. It reads plain
+  # manifests only, so RBAC a Helm chart creates from values is not caught.
   knight-pr-paths:
     if: ${{ github.event.pull_request.user.login == 'roundtable-knights[bot]' }}
     name: Round Table - Knight PR Paths
@@ -192,12 +198,17 @@ jobs:
         run: |
           gh api "repos/${REPO}/pulls/${PR}/files" --paginate \
             --jq '.[] | .filename, (.previous_filename // empty)' | sort -u > files.txt
-          bad=$(grep -v -E '^kubernetes/apps/roundtable/' files.txt || true)
-          bad="${bad}$(printf '\n'; grep -E '(\.sops\.|rbac|github-token\.yaml$|/namespace\.yaml$)' files.txt || true)"
-          bad=$(printf '%s\n' "$bad" | sed '/^$/d' | sort -u)
+          bad=$(grep -i -E '(\.sops\.|rbac|serviceaccount|clusterrole|rolebinding|github-token\.yaml$|^kubernetes/apps/roundtable/infrastructure/|^\.github/|(^|/)age\.key$)' files.txt || true)
           if [ -n "$bad" ]; then
             echo "::error::a knight pull request may not change these paths:"
             printf '%s\n' "$bad"
+            exit 1
+          fi
+          gh api "repos/${REPO}/pulls/${PR}" -H 'Accept: application/vnd.github.diff' > pr.diff
+          kinds=$(grep -E '^\+[[:space:]]*kind:[[:space:]]*"?(ClusterRole|Role|ClusterRoleBinding|RoleBinding|ServiceAccount)"?[[:space:]]*$' pr.diff || true)
+          if [ -n "$kinds" ]; then
+            echo "::error::a knight pull request may not add RBAC objects or ServiceAccounts:"
+            printf '%s\n' "$kinds" | sort | uniq -c
             exit 1
           fi
           echo "All $(wc -l < files.txt) changed files are allowed."
