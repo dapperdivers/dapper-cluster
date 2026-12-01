@@ -9,8 +9,11 @@ spec:
     - name: dcgm-exporter
       rules:
         - alert: HighGpuUsage
+          # dcgm-exporter 4.10 renamed its metrics with units: GPU_UTIL (0-100)
+          # became GPU_UTIL_RATIO (0-1). The old expression also took rate() of
+          # a gauge, which is the change in utilisation, not the utilisation.
           expr: |
-            rate(DCGM_FI_DEV_GPU_UTIL[15m]) > 0.85
+            avg_over_time(DCGM_FI_DEV_GPU_UTIL_RATIO[15m]) > 0.85
           for: 15m
           labels:
             severity: warning
