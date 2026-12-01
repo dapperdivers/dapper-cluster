@@ -18,9 +18,13 @@
 # rootPath is the subvolume behind that PVC:
 #   kubectl get pv "$(kubectl get pvc -n selfhosted obsidian-second-brain -o jsonpath='{.spec.volumeName}')" \
 #     -o jsonpath='{.spec.csi.volumeAttributes.subvolumePath}'
-# If that PVC is ever re-created (a VolSync restore makes a new subvolume), this
-# path is stale: update it, and because a PersistentVolume's source cannot be
-# changed in place, delete this PV and PVC so Flux re-creates them.
+# A restore does not change it: `task volsync:restore` writes the backup into the
+# existing PVC, so the subvolume, and this path, stay the same. Only deleting
+# and re-creating that PVC (a rebuilt cluster, where it is populated from the
+# backup as a new volume) gives it a new subvolume. Then this path is stale:
+# update it, and because a PersistentVolume's source cannot be changed in place,
+# delete this PV and PVC so Flux re-creates them. A pod cannot mount a PVC from
+# another namespace, which is why this is a static PV and not the PVC itself.
 # persistentVolumeReclaimPolicy is Retain and the volume is static, so deleting
 # these objects never deletes the vault.
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolume.json
