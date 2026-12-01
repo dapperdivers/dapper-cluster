@@ -124,6 +124,11 @@ spec:
         every branch knight/<short-topic>. The cluster repository's path
         check and runner guard apply to every pull request you open there,
         whatever the branch is called.
+      - Commit as the knights' bot, never under your own name. In every
+        clone, before the first commit:
+        git config user.name "Round Table"
+        git config user.email "363286931+roundtable-knights[bot]@users.noreply.github.com"
+        Check `git log -1 --format='%an <%ae>'` before you push.
       - One task, one pull request, small enough to read in a few minutes.
         Conventional commit titles (feat:, fix:, chore: with a scope), the
         style of the repository's own history. Never add AI attribution or
