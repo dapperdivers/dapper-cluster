@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#MISE description="Unlock a Restic repo [NS=required] [REPO=required]"
+#USAGE arg "<ns>" help="Namespace of the ReplicationSource"
+#USAGE arg "<repo>" help="Name of the ReplicationSource"
+# Twin of `task volsync:unlock`.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+ns=${usage_ns:-${1:?usage: unlock <ns> <repo>}}
+repo=${usage_repo:-${2:?usage: unlock <ns> <repo>}}
+
+require_tools kubectl
+
+kubectl patch --field-manager=flux-client-side-apply replicationsources --namespace "$ns" "$repo" --type merge \
+  --patch "{\"spec\":{\"restic\":{\"unlock\":\"$(date +%s)\"}}}"

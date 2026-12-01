@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Unlock a restic source repo from local machine [APP=required] [NS=default]"
+#USAGE arg "<app>" help="App whose repository to unlock"
+#USAGE arg "[ns]" help="Namespace of the app" default="default"
+# Twin of `task volsync:unlock-local`.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+app=${usage_app:-${1:?usage: unlock-local <app> [ns]}}
+ns=${usage_ns:-${2:-default}}
+
+resources=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../lib/volsync" && pwd)
+
+require_tools kubectl helm stern
+[[ -f "$resources/templates/unlock.yaml" ]] || die "template not found: $resources/templates/unlock.yaml"
+
+helm template volsync-unlock "$resources" --set app="$app" --set ns="$ns" --show-only templates/unlock.yaml | kubectl apply --server-side --filename -
+until kubectl --namespace "$ns" get "job/volsync-unlock-$app" &>/dev/null; do sleep 5; done
+kubectl --namespace "$ns" wait "job/volsync-unlock-$app" --for condition=complete --timeout=5m
+stern --namespace "$ns" "job/volsync-unlock-$app" --no-follow
+kubectl --namespace "$ns" delete job "volsync-unlock-$app"

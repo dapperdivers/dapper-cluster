@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#MISE description="List every ReplicationSource and its last backup time"
+# Twin of `task volsync:list`. Read-only.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+require_tools kubectl
+
+kubectl get replicationsources -A \
+  -o custom-columns=NAMESPACE:.metadata.namespace,APP:.metadata.name,LAST-SYNC:.status.lastSyncTime,DURATION:.status.lastSyncDuration

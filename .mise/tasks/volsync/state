@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="Suspend or resume Volsync [STATE=suspend|resume]"
+#USAGE arg "<state>" help="suspend or resume" {
+#USAGE   choices "suspend" "resume"
+#USAGE }
+# Twin of `task volsync:state-*` (the wildcard becomes a choices argument).
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+state=${usage_state:-${1:?usage: state <suspend|resume>}}
+case "$state" in
+  suspend) replicas=0 ;;
+  resume) replicas=1 ;;
+  *) die "state must be suspend or resume (got '$state')" ;;
+esac
+
+require_tools flux kubectl
+
+flux --namespace storage "$state" kustomization volsync
+flux --namespace storage "$state" helmrelease volsync
+kubectl --namespace storage scale deployment volsync --replicas "$replicas"
