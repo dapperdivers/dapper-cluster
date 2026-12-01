@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Compare Goldilocks/VPA recommendations with HelmRelease resources [OUT=optional dir for raw JSON]"
+#USAGE arg "[out]" help="Directory to also write the raw recommendations JSON into" default=""
+# Twin of `task kubernetes:vpa-recommendations`: calls scripts/vpa-recommendations.sh.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+out=${usage_out:-${1:-}}
+
+require_tools kubectl jq yq
+
+script="$(dirname "${BASH_SOURCE[0]}")/../../../scripts/vpa-recommendations.sh"
+if [[ -n "$out" ]]; then
+  exec "$script" "$out"
+fi
+exec "$script"

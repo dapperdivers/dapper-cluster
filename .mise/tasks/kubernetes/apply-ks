@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+#MISE description="Apply a local (unmerged) Flux Kustomization to the cluster for debugging [NS=required] [KS=required]"
+#MISE confirm={ message = "Apply local {{ usage.ns }}/{{ usage.ks }} (Flux will revert it on the next reconcile unless merged)... continue?", default = "no" }
+#USAGE arg "<ns>" help="Namespace of the Flux Kustomization"
+#USAGE arg "<ks>" help="Name of the Flux Kustomization"
+# Twin of `task kubernetes:apply-ks`. mise asks the confirm question before this runs.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+ns=${usage_ns:-${1:?usage: apply-ks <ns> <ks>}}
+ks=${usage_ks:-${2:?usage: apply-ks <ns> <ks>}}
+
+require_tools flux kubectl
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
+ks_path=$(kubectl --namespace "$ns" get kustomizations.kustomize.toolkit.fluxcd.io "$ks" --output jsonpath='{.spec.path}')
+
+flux build kustomization "$ks" --namespace "$ns" --path "$root/$ks_path" \
+  | kubectl apply --server-side --force-conflicts --field-manager=kustomize-controller --filename -

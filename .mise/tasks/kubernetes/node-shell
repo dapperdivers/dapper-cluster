@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#MISE description="Open a shell to a node [NODE=required]"
+#MISE raw=true
+#USAGE arg "<node>" help="Node to open a shell on"
+# Twin of `task kubernetes:node-shell`. Interactive: needs a terminal.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+node=${usage_node:-${1:?usage: node-shell <node>}}
+
+require_tools kubectl
+require_kubectl_plugin node-shell
+check "node $node not found" -- kubectl get nodes "$node"
+
+kubectl node-shell -n kube-system -x "$node"

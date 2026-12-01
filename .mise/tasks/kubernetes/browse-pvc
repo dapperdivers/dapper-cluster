@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Mount a PVC to an temp container [CLAIM=required] [NS=default]"
+#MISE raw=true
+#USAGE arg "<claim>" help="PersistentVolumeClaim to mount"
+#USAGE arg "[ns]" help="Namespace of the claim" default="default"
+# Twin of `task kubernetes:browse-pvc`. Interactive: needs a terminal.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+claim=${usage_claim:-${1:?usage: browse-pvc <claim> [ns]}}
+ns=${usage_ns:-${2:-default}}
+
+require_tools kubectl
+require_kubectl_plugin browse-pvc
+check "PersistentVolumeClaim $ns/$claim not found" -- kubectl --namespace "$ns" get persistentvolumeclaims "$claim"
+
+kubectl browse-pvc --namespace "$ns" --image docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf "$claim"

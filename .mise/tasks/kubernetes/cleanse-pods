@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Cleanse pods with a Failed/Pending/Succeeded phase"
+# Twin of `task kubernetes:cleanse-pods`.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+require_tools kubectl
+
+for phase in Failed Pending Succeeded; do
+  kubectl delete pods --all-namespaces --field-selector status.phase="$phase" --ignore-not-found=true
+done

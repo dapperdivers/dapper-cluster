@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+#MISE description="Reinstall a HelmRelease by uninstalling and reconciling it [HR=required] [NS=default]"
+#USAGE arg "<hr>" help="HelmRelease to reinstall"
+#USAGE arg "[ns]" help="Namespace of the HelmRelease" default="default"
+# Twin of `task kubernetes:restart-helmrelease`.
+set -euo pipefail
+# shellcheck source=SCRIPTDIR/../../lib/preflight.sh
+source "$(dirname "${BASH_SOURCE[0]}")/../../lib/preflight.sh"
+
+hr=${usage_hr:-${1:?usage: restart-helmrelease <hr> [ns]}}
+ns=${usage_ns:-${2:-default}}
+
+require_tools flux helm
+check "HelmRelease $ns/$hr not found" -- flux --namespace "$ns" get helmrelease "$hr"
+
+helm --namespace "$ns" uninstall "$hr"
+flux --namespace "$ns" reconcile helmrelease "$hr"
+echo "HelmRelease $hr reinstalled — monitor with kubectl get pods -n $ns -w"

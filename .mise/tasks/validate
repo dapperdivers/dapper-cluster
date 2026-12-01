@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Render and check what this branch changes vs origin/main [-- --all for every kustomization]"
+#MISE raw_args=true
+# Twin of `task validate`: calls .taskfiles/validate.sh with the pass-through arguments.
+#   mise run validate            changed kustomizations only
+#   mise run validate -- --all   every kustomization (mise run validate --all also works)
+set -euo pipefail
+here=$(dirname "${BASH_SOURCE[0]}")
+# shellcheck source=SCRIPTDIR/../lib/preflight.sh
+source "$here/../lib/preflight.sh"
+
+require_tools git kustomize kubeconform shellcheck yq
+
+# raw_args hands every argument over unchanged, including a leading `--`.
+[[ "${1:-}" == "--" ]] && shift
+
+exec bash "$here/../../.taskfiles/validate.sh" "$@"

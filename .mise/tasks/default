@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="List the tasks"
+# Twin of `task default` (task --list).
+set -euo pipefail
+
+exec mise tasks
