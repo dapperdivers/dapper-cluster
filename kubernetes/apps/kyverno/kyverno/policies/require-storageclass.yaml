@@ -1,0 +1,37 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-storageclass
+  annotations:
+    policies.kyverno.io/title: Require StorageClass
+    policies.kyverno.io/category: Other
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: PersistentVolumeClaim
+    policies.kyverno.io/description: >-
+      Reports PersistentVolumeClaims with no storageClassName, or an empty
+      one. Such a claim either takes whatever the default StorageClass is at
+      the time or, with an empty name, binds only to a PV that has no class,
+      so where its data lives is not written down in the repository.
+      StatefulSet volumeClaimTemplates are not checked; the PVCs they create
+      are. Audit-only: it is a check that shows where the gaps are, and vendor
+      charts the repository does not control would fail it, so it never
+      blocks. failurePolicy Ignore keeps a Kyverno outage from blocking PVC
+      creation.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [persistentvolumeclaims]
+  validations:
+    - expression: object.spec.?storageClassName.orValue('') != ''
+      messageExpression: >-
+        'PersistentVolumeClaim ' + object.metadata.name +
+        ' has no storageClassName. Set spec.storageClassName.'

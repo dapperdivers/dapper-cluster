@@ -26,7 +26,7 @@ spec:
       # Reports are for config monitoring, not enforcement — trim their etcd
       # write churn. Drop transient admission (ephemeral) reports, only record
       # validate + imageVerify results (not mutate/generate), and re-scan daily.
-      # imageVerify is on for the verify-home-operations-images trial (#4727).
+      # imageVerify is on for the verify-home-operations-images policy (Audit, #4727).
       admissionReports:
         enabled: false
       reporting:

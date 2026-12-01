@@ -12,8 +12,12 @@ metadata:
       Verifies that ghcr.io/home-operations images carry a SLSA v1 provenance
       attestation signed (Sigstore keyless) by the home-operations/containers
       app-builder workflow on main. Catches a tampered or spoofed image under
-      a trusted name. Audit-only trial (#4727); decide Deny/keep/drop after ~1 week.
+      a trusted name. Audit only, by decision (#4727).
 spec:
+  # Stays Audit. Under Deny a pod is refused whenever Kyverno cannot reach
+  # ghcr.io to fetch the attestation ("failed to get imagedata"), even with
+  # failurePolicy: Ignore and the image already on the node. An egress outage
+  # would then stop most workloads from restarting.
   validationActions: [Audit]
   failurePolicy: Ignore
   evaluation:
