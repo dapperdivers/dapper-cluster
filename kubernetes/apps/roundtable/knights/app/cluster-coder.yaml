@@ -55,6 +55,8 @@ spec:
   lifecycle:
     suspendPolicy: auto
     idleTimeoutSeconds: 600
+    # A changed pod template waits for running tasks instead of killing them.
+    rollout: whenIdle
   # Konflate's read-only MCP endpoint: the rendered diff of a pull request and
   # its caution lint (data loss, immutable fields, RBAC, suspend and prune).
   mcpServers:
