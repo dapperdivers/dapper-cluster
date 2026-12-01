@@ -37,6 +37,12 @@ spec:
             envFrom:
               - secretRef:
                   name: calibre-web-secret
+            # No health endpoint: TCP readiness on the web port only. No
+            # liveness or startup probe, so a slow page never restarts the pod.
+            probes:
+              readiness:
+                enabled: true
+                port: 8083
             securityContext:
               runAsUser: 0
               runAsGroup: 0
