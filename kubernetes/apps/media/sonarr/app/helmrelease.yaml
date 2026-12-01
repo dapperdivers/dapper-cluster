@@ -51,6 +51,8 @@ spec:
             envFrom:
               - secretRef:
                   name: sonarr-secret
+            # The kubelet probes by pod IP, and *__SERVER__ALLOWEDHOSTS rejects any
+            # Host not on its list with a 400, so the probes name an allowed host.
             probes:
               liveness: &probes
                 enabled: true
@@ -59,6 +61,9 @@ spec:
                   httpGet:
                     path: /ping
                     port: *port
+                    httpHeaders:
+                      - name: Host
+                        value: sonarr.media.svc.cluster.local
                   initialDelaySeconds: 0
                   periodSeconds: 10
                   timeoutSeconds: 1
@@ -72,6 +77,9 @@ spec:
                   httpGet:
                     path: /ping
                     port: *port
+                    httpHeaders:
+                      - name: Host
+                        value: sonarr.media.svc.cluster.local
                   periodSeconds: 10
                   timeoutSeconds: 1
                   failureThreshold: 30
