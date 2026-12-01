@@ -83,7 +83,7 @@ task kubernetes:view-secret NS=<ns> SECRET=<target>   # decode the synced Secret
 ```
 
 Force a resync after changing keys in Infisical (annotates every ExternalSecret
-with `force-sync`): `task kubernetes:sync-secrets`. The `task` helpers set
+with `force-sync`): `task kubernetes:sync RESOURCE=es`. The `task` helpers set
 `KUBECONFIG` automatically when run from the repo root.
 
 `flate` auto-skips in-repo ExternalSecrets with a static target name during offline render, so a green

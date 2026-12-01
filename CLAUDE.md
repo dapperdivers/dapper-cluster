@@ -218,11 +218,11 @@ task reconcile
 # Decode a Secret to plaintext [NS=default] [SECRET=required] [KEY=optional]
 task kubernetes:view-secret SECRET=<name>
 
-# Sync all ExternalSecrets
-task kubernetes:sync-secrets
-
 # Force-reconcile every resource of a kind [RESOURCE=hr|ks|gitrepo|ocirepo|es]
 task kubernetes:sync RESOURCE=hr
+
+# Sync all ExternalSecrets
+task kubernetes:sync RESOURCE=es
 
 # Diff / apply a local (unmerged) Flux Kustomization with live substitutions
 task kubernetes:diff-ks NS=<ns> KS=<name>

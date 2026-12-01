@@ -108,7 +108,7 @@ For self-signed HTTPS upstreams (e.g. unifi, proxmox), use an EnvoyProxy `Backen
 
 ```bash
 helm template . --version 5.0.1 --show-only templates/... | grep -A20 HTTPRoute
-flate test all          # or: task yaml:validate-all
+flate test all          # or: task validate -- --all
 ```
 
 After Flux applies, hit the Gateway VIP directly (bypasses DNS) — internal `.20`, external `.22`:

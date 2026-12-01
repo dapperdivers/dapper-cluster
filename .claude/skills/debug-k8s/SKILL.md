@@ -14,16 +14,16 @@ This repo ships `task` helpers that wrap the most common debugging actions and
 **set `KUBECONFIG` automatically** (run from the repo root). Reach for these
 before hand-rolling `kubectl` — fall back to raw commands only for ad-hoc reads:
 
-| Need                                | Task                                                              |
-| ----------------------------------- | ----------------------------------------------------------------- |
-| Decode a Secret to plaintext        | `task kubernetes:view-secret SECRET=<name> [NS=<ns>] [KEY=<key>]` |
-| Pull a log/file out of a pod        | `task pod-logs:download APP=<app> NS=<ns> FILE_PATH=<path>`       |
-| List pods in a namespace            | `task pod-logs:list-pods NS=<ns>`                                 |
-| Shell onto a Talos node             | `task kubernetes:node-shell NODE=<node>`                          |
-| Inspect a PVC's contents            | `task kubernetes:browse-pvc CLAIM=<pvc> NS=<ns>`                  |
-| Clear Failed/Pending/Succeeded pods | `task kubernetes:cleanse-pods`                                    |
-| Force a Git→cluster reconcile       | `task reconcile`                                                  |
-| Reinstall a wedged HelmRelease      | `task kubernetes:restart-helmrelease HR=<name> NS=<ns>`           |
+| Need                                | Task                                                               |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| Decode a Secret to plaintext        | `task kubernetes:view-secret SECRET=<name> [NS=<ns>] [KEY=<key>]`  |
+| Pull a log/file out of a pod        | `task kubernetes:download-file APP=<app> NS=<ns> FILE_PATH=<path>` |
+| List pods in a namespace            | `kubectl get pods -n <ns> -o wide`                                 |
+| Shell onto a Talos node             | `task kubernetes:node-shell NODE=<node>`                           |
+| Inspect a PVC's contents            | `task kubernetes:browse-pvc CLAIM=<pvc> NS=<ns>`                   |
+| Clear Failed/Pending/Succeeded pods | `task kubernetes:cleanse-pods`                                     |
+| Force a Git→cluster reconcile       | `task reconcile`                                                   |
+| Reinstall a wedged HelmRelease      | `task kubernetes:restart-helmrelease HR=<name> NS=<ns>`            |
 
 `task --list` shows everything. See also the `flux-check` skill for Flux issues.
 
