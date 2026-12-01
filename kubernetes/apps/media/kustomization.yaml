@@ -23,5 +23,4 @@ resources:
   - ./overseerr/ks.yaml
   - ./prowlarr/ks.yaml
   - ./plex/ks.yaml
-  - ./wizarr/ks.yaml
   - ./calibre-web/ks.yaml

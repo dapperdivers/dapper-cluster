@@ -79,7 +79,6 @@
         "/sabnzbd/",
         "/tdarr/",
         "/recyclarr/",
-        "/wizarr/",
         // Observability
         "/grafana/",
         "/prometheus/",
