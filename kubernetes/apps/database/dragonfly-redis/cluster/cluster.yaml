@@ -16,8 +16,8 @@ spec:
     # connection buffers and snapshot/replication fork overhead on top of the
     # dataset, so setting maxmemory == the cgroup limit causes OOMKills under
     # bursts before eviction can kick in.
-    # Originally sized for OpenCTI's event stream (OpenCTI retired 2026-11);
-    # could be shrunk now that only small shared-cache tenants remain.
+    # Sized for OpenCTI's event stream, the largest tenant: it is capped at
+    # 200k entries, about 700 MB (REDIS__TRIMMING in security/opencti).
     - --maxmemory=2560Mi
     - --proactor_threads=2
     - --cluster_mode=emulated
@@ -27,15 +27,25 @@ spec:
       memory: 1Gi
     limits:
       memory: 3Gi
+  # Workers on proxmox-03 only, and that is a hardware limit, not a preference.
+  # Dragonfly's replication (full sync) uses CPU instructions the other two
+  # hypervisors do not have: proxmox-02 and proxmox-04 are Xeon X5680 (2010, no
+  # AVX), proxmox-03 is a Xeon E5-2697A v4. A replica on a small node starts,
+  # then dies on its first sync with "An attempt to execute an instruction
+  # failed. The root cause might be an old hardware" (tried and reverted,
+  # #5751). So the replicas cannot be spread across hypervisors: they protect
+  # against losing a node (a drain, an upgrade), not against losing proxmox-03.
   affinity:
     nodeAffinity:
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
           - matchExpressions:
-              - key: node.kubernetes.io/instance-type
+              - key: topology.kubernetes.io/zone
                 operator: In
                 values:
-                  - mayastor-storage
+                  - proxmox-03
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
   topologySpreadConstraints:
     - maxSkew: 1
       topologyKey: "kubernetes.io/hostname"
