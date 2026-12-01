@@ -1,0 +1,4 @@
+# Python packages for the repo scripts run by `mise run deps`.
+# standardize_yaml.py imports ruamel.yaml. cephfs-mkdir.py imports `cephfs`,
+# the Ceph system binding, which is not on PyPI, so it is not listed.
+ruamel.yaml>=0.18
