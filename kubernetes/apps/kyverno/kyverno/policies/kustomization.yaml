@@ -8,6 +8,7 @@ resources:
   - ./pdb-maxunavailable.yaml
   - ./postgres-init
   - ./require-memory-resources.yaml
+  - ./require-storageclass.yaml
   - ./restrict-latest-tag.yaml
   - ./verify-home-operations-images.yaml
   - ./volsync-repository-mkdir.yaml
