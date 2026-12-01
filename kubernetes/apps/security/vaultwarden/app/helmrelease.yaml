@@ -98,6 +98,7 @@ spec:
     # Gateway API (parallel-run). Websocket path splits to the websocket port;
     # /notifications/hub/negotiate is more specific so it wins over /notifications/hub.
     route:
+      # Auth: own login (Vaultwarden accounts; SIGNUPS_ALLOWED=false, so no self sign-up), no forward-auth.
       app:
         annotations:
           # Probe /alive, not the first route rule (/notifications/hub/negotiate,
