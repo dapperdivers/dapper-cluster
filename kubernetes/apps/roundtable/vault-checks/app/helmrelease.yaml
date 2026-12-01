@@ -1,0 +1,137 @@
+---
+# Checks that decide whether a vault job's knight needs to start at all.
+#
+# A knight that runs a job on a schedule wakes and takes a model turn even when
+# there is nothing to do (about 90,000 cached tokens, measured 2026-11-30), and
+# the jobs that poll often find nothing most of the time. So for those jobs the
+# schedule lives here, on a plain CronJob with no model: it runs the job's own
+# script with `--pending`, which counts what a run would do without asking a
+# model and without the slow part (a recording counts without being
+# transcribed), and writes nothing. When the count is above zero the script
+# POSTs it to the job's webhook Trigger (../../knights/app/triggers-vault-jobs.yaml)
+# and the knight starts; otherwise nothing else happens.
+#
+# One controller per gated job, named after the job; its CronJob is
+# `vault-checks-<job>`. To gate another job: copy a controller, change its name,
+# schedule and `args`, and switch that job's Trigger from `schedule` to
+# `webhook`. The job's script needs nothing: every job that asks a model has
+# `--pending` (vaultlib.run in dapperdivers/vault-jobs).
+#
+# The checks read the same volume the knights do (roundtable-vault), read-only,
+# so a check and the knight it starts never disagree about what is waiting.
+# Settings that change what counts as work must match the knight's (`env` on
+# patsy in ../../knights/app/patsy.yaml).
+#
+# A check that finds work and cannot report it fails, which raises
+# CronJobLastRunFailed. To start a job by hand regardless of the check, annotate
+# its Trigger (see kubernetes/apps/selfhosted/obsidian-vault/README.md).
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vault-checks
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+    controllers:
+      # Hourly: an article note waiting for its digest, or a digested one waiting
+      # to be filed.
+      reading-process:
+        type: cronjob
+        cronjob: &cronjob
+          schedule: "40 * * * *"
+          timeZone: &timeZone America/New_York
+          concurrencyPolicy: Forbid
+          backoffLimit: 2
+          activeDeadlineSeconds: 300
+          successfulJobsHistory: 1
+          failedJobsHistory: 2
+        containers:
+          app:
+            image: &image
+              repository: ghcr.io/dapperdivers/vault-jobs
+              tag: 2026.12.01.32@sha256:e9fbdcb6cedc5f4a76778eec775772f1edd714078f83d11f4745b683962950e0
+            # The image's entrypoint runs the named job for each vault under
+            # /vaults and passes on what follows `--`.
+            args: [reading-process, --, --pending]
+            env: &env
+              TZ: *timeZone
+              # As on patsy: with filing on, a digested note waiting to be moved is work.
+              READING_AUTOFILE: "true"
+              # The script replaces {job} with its own name: one Trigger per job.
+              PENDING_WEBHOOK_URL: http://roundtable-operator-gateway.roundtable.svc/v1/hooks/roundtable/{job}
+              PENDING_WEBHOOK_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: vault-checks-webhook
+                    key: token
+            resources: &resources
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+
+      # Every 30 minutes: a recording waiting in the voice inbox, or an earlier
+      # voice note still to be routed.
+      voice-inbox:
+        type: cronjob
+        cronjob:
+          <<: *cronjob
+          schedule: "5,35 * * * *"
+        containers:
+          app:
+            image: *image
+            args: [voice-inbox, --, --pending]
+            env: *env
+            resources: *resources
+            securityContext: *securityContext
+
+      # Once a day: a blog note the owner set to `stage: drafting`.
+      blog-drafter:
+        type: cronjob
+        cronjob:
+          <<: *cronjob
+          schedule: "25 6 * * *"
+        containers:
+          app:
+            image: *image
+            args: [blog-drafter, --, --pending]
+            env: *env
+            resources: *resources
+            securityContext: *securityContext
+
+    persistence:
+      vault:
+        existingClaim: roundtable-vault
+        globalMounts:
+          - path: /vaults/second-brain
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

@@ -1,0 +1,41 @@
+---
+# The credential the vault checks present to the Round Table gateway when they
+# report work (POST /v1/hooks/roundtable/<job>), and the one the webhook Triggers
+# in ../../knights/app/triggers-vault-jobs.yaml accept. Generated in the cluster
+# and kept nowhere else: both sides read this one Secret, so a regenerated value
+# (a rebuilt cluster, a deleted Secret) needs nothing else changed. A leaked
+# value can start those three jobs and nothing more.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/generators.external-secrets.io/password_v1alpha1.json
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: vault-checks-webhook
+spec:
+  length: 48
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+  secretKeys: [token]
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: vault-checks-webhook
+spec:
+  # Generated once: a refresh would mint a new value between a check reading it
+  # and the gateway comparing it.
+  refreshInterval: "0"
+  target:
+    name: vault-checks-webhook
+    template:
+      metadata:
+        labels:
+          # The gateway refuses a webhook Secret without this label.
+          ai.roundtable.io/webhook-secret: "true"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: vault-checks-webhook

@@ -55,25 +55,35 @@ hub for a rescan after writing.
 
 ### Round Table Triggers (namespace `roundtable`)
 
-Jobs that need Claude. A Trigger hands a knight a task on a schedule; the knight runs the
-script's `--collect` half, answers the requests it prints, and runs its `--file` half, which
-checks the answers and does the writing. The knight never writes to the vault itself.
-Schedules are in `America/New_York`.
+Jobs that need Claude. A Trigger hands a knight a task; the knight runs the script's
+`--collect` half, answers the requests it prints, and runs its `--file` half, which checks
+the answers and does the writing. The knight never writes to the vault itself. Schedules are
+in `America/New_York`.
 
-| Job               | Schedule       | Knight (model)   | What it does                                                                                                                                                                                                                                      |
-| ----------------- | -------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reading-process` | `40 * * * *`   | patsy (Haiku)    | Reading pipeline: adds a `## Digest` section to each new article note, and files the notes digested on an earlier run.                                                                                                                            |
-| `voice-inbox`     | `5,35 * * * *` | patsy (Haiku)    | Turns recordings in `Inbox/Voice/` into transcribed, summarised notes.                                                                                                                                                                            |
-| `link-suggester`  | `20 0 * * *`   | patsy (Sonnet)   | Asks which existing notes a few unlinked notes relate to and appends the links that check out to each note as a `## Related` section (once, marked with a comment naming the job). `Agents/Generated/Link Suggestions.md` records what was added. |
-| `blog-scout`      | `30 5 * * 0,3` | patsy (Sonnet)   | Suggests blog post ideas from recently filed articles.                                                                                                                                                                                            |
-| `blog-drafter`    | `25 6 * * *`   | patsy (Opus)     | Writes the first draft of a blog note the owner set to `stage: drafting`.                                                                                                                                                                         |
-| `nightwatch`      | `0 3 * * *`    | tristan (Sonnet) | Checks the cluster with read-only access, triages what is new, and writes `Agents/NightWatch/<date>.md` with a ledger beside it.                                                                                                                  |
+A run wakes the knight and takes a model turn even when there is nothing to do, so the jobs
+that usually find nothing are **checked first**. For those the schedule belongs to a plain
+CronJob with no model, `vault-checks-<job>` (HelmRelease `vault-checks`,
+`kubernetes/apps/roundtable/vault-checks/`). It runs the job's script with `--pending`, which
+counts what a run would do and writes nothing (a recording counts without being transcribed),
+and calls the job's Trigger only when the count is above zero. In the table, "checked" marks
+those jobs; the others keep a schedule on the Trigger and always start their knight.
+
+| Job               | Schedule               | Knight (model)   | What it does                                                                                                                                                                                                                                      |
+| ----------------- | ---------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reading-process` | checked `40 * * * *`   | patsy (Haiku)    | Reading pipeline: adds a `## Digest` section to each new article note, and files the notes digested on an earlier run.                                                                                                                            |
+| `voice-inbox`     | checked `5,35 * * * *` | patsy (Haiku)    | Turns recordings in `Inbox/Voice/` into transcribed, summarised notes.                                                                                                                                                                            |
+| `link-suggester`  | `20 0 * * *`           | patsy (Sonnet)   | Asks which existing notes a few unlinked notes relate to and appends the links that check out to each note as a `## Related` section (once, marked with a comment naming the job). `Agents/Generated/Link Suggestions.md` records what was added. |
+| `blog-scout`      | `30 5 * * 0,3`         | patsy (Sonnet)   | Suggests blog post ideas from recently filed articles.                                                                                                                                                                                            |
+| `blog-drafter`    | checked `25 6 * * *`   | patsy (Opus)     | Writes the first draft of a blog note the owner set to `stage: drafting`.                                                                                                                                                                         |
+| `nightwatch`      | `0 3 * * *`            | tristan (Sonnet) | Checks the cluster with read-only access, triages what is new, and writes `Agents/NightWatch/<date>.md` with a ledger beside it.                                                                                                                  |
 
 Things that differ from a CronJob:
 
-- A run wakes the knight and takes a model turn even when there is nothing to do. That is why
-  the two jobs that poll often run on Haiku. The cron line and the model in the Trigger are
-  the knobs.
+- The two jobs that poll often run on Haiku. For a checked job the cron line is in the
+  `vault-checks` HelmRelease and the model in its Trigger; for the others both are in the
+  Trigger.
+- A check reads the same volume the knights do. Settings that change what counts as work
+  (`READING_AUTOFILE`) are set on the check as well as on the knight, and must match.
 - Knights scale to zero when idle. `Suspended` in `kubectl get knights -n roundtable` is
   normal; a task wakes the knight.
 - The knights run on the Claude subscription and stop taking tasks once a usage window is 80%
@@ -243,6 +253,10 @@ kubectl logs -n selfhosted -l app.kubernetes.io/controller=feed-sorter --tail=10
 # Round Table jobs: schedule, knight and when each last fired
 kubectl get triggers -n roundtable
 
+# The checks: when each last ran, and what the last one counted
+kubectl get cronjob -n roundtable -l app.kubernetes.io/instance=vault-checks
+kubectl logs -n roundtable -l app.kubernetes.io/controller=reading-process --tail=20
+
 # The last few firings of one, each with its outcome
 kubectl get trigger -n roundtable reading-process -o jsonpath='{.status.recentFirings}'
 ```
@@ -284,6 +298,10 @@ resumes from its own ledger or high-water mark.
 
 ### A Round Table run fails or never happens
 
+0. For a checked job, look at its check first (commands above). Its log ends with
+   `{"job": "<job>", "count": N}`. A count of zero means there was nothing to do and the knight
+   was rightly left alone. A check that found work and could not tell the gateway fails, and
+   `CronJobLastRunFailed` fires.
 1. `kubectl get triggers -n roundtable`: is the Trigger Ready, and when did it last fire?
 2. `recentFirings` on the Trigger (above): a firing with an `outcome` ran; one with a
    `skipReason` did not.
@@ -387,8 +405,14 @@ kubectl annotate trigger -n roundtable reading-process ai.roundtable.io/run-now=
 kubectl get trigger -n roundtable reading-process -o jsonpath='{.status.recentFirings[0]}'
 ```
 
-Do not create a Job from the operator's `trigger-<job>` CronJob: the operator skips it as a
-missed schedule.
+That starts the knight whatever the check would say. Do not create a Job from the operator's
+`trigger-<job>` CronJob: the operator skips it as a missed schedule. To run only a check:
+
+```sh
+kubectl create job -n roundtable --from=cronjob/vault-checks-reading-process reading-check-manual
+kubectl logs -n roundtable job/reading-check-manual
+kubectl delete job -n roundtable reading-check-manual
+```
 
 ## Restoring Miniflux from the export
 
