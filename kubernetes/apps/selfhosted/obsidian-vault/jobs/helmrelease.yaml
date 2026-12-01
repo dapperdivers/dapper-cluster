@@ -50,7 +50,7 @@ spec:
           concurrencyPolicy: Forbid
           activeDeadlineSeconds: 600
           successfulJobsHistory: 1
-          failedJobsHistory: 2
+          failedJobsHistory: 1
         containers:
           app:
             image: &image
@@ -83,7 +83,7 @@ spec:
           concurrencyPolicy: Forbid
           activeDeadlineSeconds: 3600
           successfulJobsHistory: 1
-          failedJobsHistory: 2
+          failedJobsHistory: 1
         containers:
           app:
             image: *image
@@ -114,7 +114,7 @@ spec:
           concurrencyPolicy: Forbid
           activeDeadlineSeconds: 1800
           successfulJobsHistory: 1
-          failedJobsHistory: 2
+          failedJobsHistory: 1
         containers:
           app:
             image: *image
@@ -135,7 +135,7 @@ spec:
           concurrencyPolicy: Forbid
           activeDeadlineSeconds: 600
           successfulJobsHistory: 1
-          failedJobsHistory: 2
+          failedJobsHistory: 1
         containers:
           app:
             image: *image
@@ -167,7 +167,7 @@ spec:
           concurrencyPolicy: Forbid
           activeDeadlineSeconds: 1500
           successfulJobsHistory: 1
-          failedJobsHistory: 2
+          failedJobsHistory: 1
         containers:
           app:
             image: *image
@@ -203,7 +203,7 @@ spec:
           concurrencyPolicy: Forbid
           activeDeadlineSeconds: 900
           successfulJobsHistory: 1
-          failedJobsHistory: 2
+          failedJobsHistory: 1
         containers:
           app:
             image: *image
