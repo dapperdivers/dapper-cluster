@@ -276,6 +276,10 @@ task volsync:snapshot APP=<name>
 task volsync:restore APP=<name> PREVIOUS=<n>
 ```
 
+### Before you push
+
+Run `task validate` (add `-- --all` to build every kustomization). It renders each kustomization directory your branch touches on the branch and on the merge base with `origin/main`, runs `kubeconform -strict -ignore-missing-schemas` and `shellcheck -S warning`, and prints the rendered diff. It needs no cluster access. Paste its rendered difference into the pull request body.
+
 ## Application Categories
 
 ### Media Stack
