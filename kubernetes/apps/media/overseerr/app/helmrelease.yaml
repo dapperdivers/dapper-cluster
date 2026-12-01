@@ -87,6 +87,7 @@ spec:
     # Gateway API. No sectionName: each hostname auto-attaches to the matching
     # listener by hostname (wildcard for subdomains, apex listener for the bare host).
     route:
+      # Own login: Overseerr sign-in with Plex accounts; no forward-auth.
       app:
         annotations:
           gatus.home-operations.com/endpoint: |-

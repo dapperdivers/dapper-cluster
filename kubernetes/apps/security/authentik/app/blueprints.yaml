@@ -123,6 +123,14 @@ data:
       - model: authentik_core.application
         identifiers: { slug: posterizarr }
         attrs: { name: Posterizarr, group: media_internal, provider: !KeyOf posterizarr-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/posterizarr.svg", meta_launch_url: "https://posterizarr.${SECRET_DOMAIN_MEDIA}" }
+      # shelfmark (calibre-web book search; its API reports auth_mode: none)
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for Shelfmark }
+        id: shelfmark-provider
+        attrs: { <<: *proxy, external_host: "https://shelfmark.${SECRET_DOMAIN_MEDIA}" }
+      - model: authentik_core.application
+        identifiers: { slug: shelfmark }
+        attrs: { name: Shelfmark, group: media_internal, provider: !KeyOf shelfmark-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/calibre-web.svg", meta_launch_url: "https://shelfmark.${SECRET_DOMAIN_MEDIA}" }
       # firefly
       - model: authentik_providers_proxy.proxyprovider
         identifiers: { name: Provider for Firefly }
@@ -297,6 +305,7 @@ data:
             - !KeyOf tdarr-provider
             - !KeyOf 4kbazarr-provider
             - !KeyOf posterizarr-provider
+            - !KeyOf shelfmark-provider
             - !KeyOf firefly-provider
             - !KeyOf blogdesk-provider
             - !KeyOf peanut-provider

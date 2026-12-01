@@ -48,6 +48,7 @@ spec:
           http:
             port: 5690
     route:
+      # Own login: Wizarr admin login (invite pages are open by design); no forward-auth.
       app:
         hostnames: ["invite.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:
