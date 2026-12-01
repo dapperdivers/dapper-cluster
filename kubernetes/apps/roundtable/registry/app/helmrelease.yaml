@@ -86,6 +86,7 @@ spec:
             port: *port
 
     route:
+      # Open on purpose: image registry the nodes pull from.
       app:
         hostnames: ["registry.${SECRET_DOMAIN}"]
         parentRefs:
