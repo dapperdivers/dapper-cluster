@@ -81,8 +81,8 @@ spec:
     claimName: roundtable-vault
     readOnly: true
     # Each knight writes only its own folders and reads everyone else's
-    # (whiteboard decision 10). Agents/Briefings/Morning/ belongs to the
-    # vault-jobs night-shift brief and is read-only to every knight.
+    # (whiteboard decision 10). Agents/Briefings/Morning/ holds the
+    # briefs the retired night-shift job wrote and is read-only to every knight.
     writablePaths:
       - "Agents/Briefings/HomeLab/"
       # nightwatch.py's reports and its ledger.
@@ -99,7 +99,7 @@ spec:
     # Used by nightwatch (roundtable-k8s/roundtable#570).
     - name: vault-jobs
       oci:
-        reference: ghcr.io/dapperdivers/vault-jobs:2026.11.30.26@sha256:85f2cc629384dfe0e260629a78358eed9294a127874150a653f0864464c1fab4
+        reference: ghcr.io/dapperdivers/vault-jobs:2026.12.01.28@sha256:6631291e31212fbfb50aadf746318a553b7a35de04c56daf48d76c5bb5c8ab03
         pullPolicy: IfNotPresent
   workspace:
     size: "10Gi"

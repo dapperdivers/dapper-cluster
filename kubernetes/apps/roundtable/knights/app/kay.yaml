@@ -120,8 +120,8 @@ spec:
     claimName: roundtable-vault
     readOnly: true
     # Each knight writes only its own folders and reads everyone else's
-    # (whiteboard decision 10). Agents/Briefings/Morning/ belongs to the
-    # vault-jobs night-shift brief and is read-only to every knight.
+    # (whiteboard decision 10). Agents/Briefings/Morning/ holds the
+    # briefs the retired night-shift job wrote and is read-only to every knight.
     writablePaths:
       - "Agents/Briefings/Intel/"
       - "Agents/Briefings/Ledger/"
