@@ -41,9 +41,15 @@ spec:
 
         1. Make one call:
            gh pr list --repo dapperdivers/dapper-cluster --state merged
-             --author "app/roundtable-knights" --limit 100 --search "merged:>=<UTC time 45
-             minutes ago, as YYYY-MM-DDTHH:MM:SSZ>" --json number,title,mergedAt,mergeCommit,files,body
-           If there are none, reply "nothing merged" and stop. Do not read
+             --limit 100 --search "merged:>=<UTC time 45 minutes ago, as
+             YYYY-MM-DDTHH:MM:SSZ>" --json number,title,mergedAt,mergeCommit,files,body,author,mergedBy
+           Keep the pull requests the knights are responsible for: those
+           authored by app/roundtable-knights, and those merged by it
+           (mergedBy.login is roundtable-knights, with or without [bot]):
+           the Renovate pull requests you queued in the daily review are the
+           second kind. Ignore every other merge; the owner's and Renovate's
+           own merges are not yours to revert.
+           If none are left, reply "nothing merged" and stop. Do not read
            your memory directory or the cluster in that case.
         2. Read rollout-check.md in your memory directory ($KNIGHT_MEMORY_DIR):
            the merges you already checked and cleared, or already reverted.
