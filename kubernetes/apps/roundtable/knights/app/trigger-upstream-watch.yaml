@@ -1,0 +1,62 @@
+# Weekly look at onedr0p/home-ops (dapperdivers/dapper-cluster is started from
+# it; roundtable-k8s/... issue #5646): a scheduled TASK for cluster-lead, same
+# shape as the Renovate review (trigger-renovate-review.yaml). cluster-lead runs
+# the upstream-watch skill (infra, roundtable-arsenal#57) over the home-ops
+# commits since its last pass and opens at most three issues in this
+# repository. It proposes only: it opens no pull request and changes no file
+# here, and the owner decides what the cluster table picks up.
+#
+# Stateless enough: the pass keeps its own marker (upstream-watch.md in the
+# knight's memory directory), so a missed run is picked up by the next one.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Trigger
+metadata:
+  name: upstream-watch
+  namespace: roundtable
+spec:
+  roundTableRef:
+    name: cluster
+  source:
+    schedule:
+      # Mondays at 08:00.
+      cron: "0 8 * * 1"
+      timeZone: America/New_York
+      # A run missed by more than two hours is skipped, not run late.
+      startingDeadlineSeconds: 7200
+  concurrency:
+    policy: Forbid
+  target:
+    knight:
+      name: cluster-lead
+      # Only sets when the Trigger counts a run as lost. What stops the run is
+      # cluster-lead's own spec.taskTimeoutSeconds (1800), so keep this equal.
+      timeoutSeconds: 1800
+      task: |
+        Do one upstream watch over onedr0p/home-ops, the repository
+        dapperdivers/dapper-cluster started from. Use the upstream-watch skill.
+
+        1. Read upstream-watch.md in your memory directory ($KNIGHT_MEMORY_DIR)
+           for the last commit of onedr0p/home-ops you reviewed. If there is
+           none, start from the commits of the last 14 days.
+        2. Do one pass with the upstream-watch skill over the commits since
+           then.
+        3. For each proposal, at most three, first search this repository's
+           open and closed issues for the same idea
+           (gh issue list --state all --search): do not propose something
+           already filed, done or declined. Then open an issue here titled
+           "idea(upstream): <what>" with the upstream commit link, what would
+           change here, the risk, and what the owner has to decide. Do not
+           label it rt:ready: the owner chooses what the knights pick up.
+        4. Write the newest upstream commit you read, the date, and one line
+           per change you considered (proposed, already done, does not apply,
+           with the reason) to upstream-watch.md in your memory directory,
+           keeping the last eight weeks.
+        5. Reply with the commit range you read, how many commits were left
+           after dropping version bumps, and one line per change you
+           considered with its outcome and the issue link if one was opened.
+           "Nothing worth adopting this week" is a complete answer.
+
+        The task opens issues only. It opens no pull request and changes no
+        file in this repository.

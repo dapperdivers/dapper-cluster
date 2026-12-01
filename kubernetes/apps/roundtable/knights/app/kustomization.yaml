@@ -43,6 +43,8 @@ resources:
   - chain-cluster-pr-pipeline-feedback.yaml
   # Daily review of the Renovate pull requests that do not auto-merge
   - trigger-renovate-review.yaml
+  # Weekly look at onedr0p/home-ops for changes worth adopting (#5646): proposes issues only
+  - trigger-upstream-watch.yaml
   # The orchestrator knight (roundtable-k8s/roundtable#607)
   - merlin.yaml
   - chain-merlin-check.yaml
