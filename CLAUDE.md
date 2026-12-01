@@ -42,7 +42,7 @@ Multiple Claude Code sessions often run against this repo at once. To avoid bran
 - **`roundtable/`** - Round Table operator, knights, chains and triggers
 - **`security/`** - Security applications (Authentik, Vaultwarden)
 - **`selfhosted/`** - Self-hosted applications (Actual, Atuin, Paperless-NGX, etc.)
-- **`storage/`** - Storage support services (VolSync, snapshot-controller, Minio)
+- **`storage/`** - Storage support services (VolSync, snapshot-controller, Minio, Garage)
 - **`system-upgrade/`** - Automated system upgrades
 
 ## Key Patterns
@@ -86,30 +86,28 @@ The common components at `/kubernetes/flux/components/common/` provide:
 
 ### Application Directory Structure
 
-Each application follows this standardized structure:
+Each application follows this structure (counts are the number of files of that name under `kubernetes/`):
 
 ```
 /kubernetes/apps/<namespace>/<app-name>/
 ├── ks.yaml                        # Flux Kustomization (sync definition)
 ├── app/                           # Main application resources
 │   ├── kustomization.yaml         # Lists all app resources
-│   ├── helmrelease.yaml          # HelmRelease (chartRef → OCIRepository)
-│   ├── ocirepository.yaml        # Chart source (vendor charts; app-template comes from common)
-│   ├── helm/                     # Helm configuration (if needed)
-│   │   ├── values.yaml           # Helm values
-│   │   └── kustomizeconfig.yaml  # Kustomize configuration
-│   ├── secrets.sops.yaml         # Encrypted secrets (optional)
-│   ├── configmap.yaml            # ConfigMaps (optional)
-│   └── <custom-resources>.yaml   # Additional K8s resources
-├── gateway/                      # Gateway resources (if app exposes services)
-│   ├── kustomization.yaml        # Lists gateway resources
-│   ├── certificate.yaml          # TLS certificates
-│   ├── external.yaml             # External gateway
-│   └── internal.yaml             # Internal gateway
-└── <component>/                  # Additional components (optional)
+│   ├── helmrelease.yaml           # HelmRelease (chartRef → OCIRepository)
+│   ├── ocirepository.yaml         # Chart source (vendor charts; app-template comes from common)
+│   ├── helm-values.yaml           # Helm values, only for the few apps that load values from a file
+│   ├── kustomizeconfig.yaml       # Kustomize config for that values file (same apps)
+│   ├── externalsecret.yaml        # ExternalSecret (optional, the usual way to get secrets)
+│   ├── secret.sops.yaml           # SOPS-encrypted secret (optional, rare)
+│   ├── configmap.yaml             # ConfigMaps (optional)
+│   ├── httproute.yaml             # HTTPRoute (optional; or a `route:` block in the HelmRelease)
+│   └── <custom-resources>.yaml    # Additional K8s resources, named by kind
+└── <component>/                   # Additional components (optional)
     ├── kustomization.yaml
     └── <resources>.yaml
 ```
+
+Apps are exposed through the shared Envoy Gateway, either with a `route:` block in the HelmRelease values (most apps) or with an `httproute.yaml` in `app/`. There is no per-app `gateway/` directory; the only gateway directory is `network/envoy-gateway/gateway`.
 
 ### File Naming Standards
 
@@ -119,41 +117,33 @@ Each application follows this standardized structure:
 - **`kustomization.yaml`**: Kustomize resource lists (in each directory)
 - **`helmrelease.yaml`**: HelmRelease using `chartRef` to an OCIRepository
 - **`ocirepository.yaml`**: OCI chart source for vendor charts (upstream OCI, else `ghcr.io/home-operations/charts-mirror`); classic HelmRepositories are legacy-only
-- **`values.yaml`**: Helm chart values (in `helm/` subdirectory)
-- **`kustomizeconfig.yaml`**: Kustomize configuration (in `helm/` subdirectory)
+- **`helm-values.yaml`**: Helm chart values loaded from a file (in `app/`, six apps)
+- **`kustomizeconfig.yaml`**: Kustomize configuration for that values file (in `app/`, with `helm-values.yaml`)
 
 #### Security and Configuration
 
-- **`secret.sops.yaml`**: SOPS-encrypted secrets (single resource)
-- **`secrets.sops.yaml`**: SOPS-encrypted secrets (multiple resources)
+- **`externalsecret.yaml`**: ExternalSecret definitions (the most common secret form)
+- **`secret.sops.yaml`**: SOPS-encrypted secret (rare; never edit by hand without the key)
 - **`configmap.yaml`**: Application configuration
 - **`namespace.yaml`**: Namespace definitions (when not using common components)
+- **`rbac.yaml`**: Roles and bindings
 
 #### Network and Gateway Resources
 
-- **`certificate.yaml`**: TLS certificate definitions
-- **`external.yaml`**: External-facing Gateway resources
-- **`internal.yaml`**: Internal Gateway resources
-- **`networks.yaml`**: Network policy and load balancer configurations
 - **`httproute.yaml`**: HTTP routing definitions
 - **`dnsendpoint.yaml`**: External DNS endpoint configurations
-- **`gatewayclass.yaml`**: Gateway class definitions
-- **`envoyproxy.yaml`**: Envoy proxy configurations
-- **`security-policy.yaml`**: Security policies (OIDC, CORS, rate limiting)
+- **`gatewayclass.yaml`**: Gateway class definitions (`network/envoy-gateway/gateway`)
+- **`envoyproxy.yaml`**: Envoy proxy configurations (`network/envoy-gateway/gateway`)
 
 #### Storage and Backup
 
 - **`pvc.yaml`**: PersistentVolumeClaim definitions
-- **`storageclass.yaml`**: StorageClass definitions
-- **`schedule.yaml`**: K8up backup schedules
-- **`check.yaml`**: Backup integrity checks
-- **`prune.yaml`**: Backup pruning configurations
+- **Backups** are VolSync, added to an app through the components in `kubernetes/flux/components/volsync/` (`repository` and `operations`) from its `ks.yaml`. There are no per-app backup schedule files.
 
 #### Cluster Management
 
-- **`clusterissuer.yaml`**: cert-manager ClusterIssuer definitions
 - **`receiver.yaml`**: Flux webhook receivers
-- **`crds.yaml`**: Custom Resource Definitions (often just comments referencing Helm)
+- **`prometheusrule.yaml`**: Alerting and recording rules
 
 ### Resource Type Placement
 
@@ -161,24 +151,21 @@ Each application follows this standardized structure:
 
 - **Flux Resources**: `ks.yaml` files at app/component root
 - **Helm Charts**: `helmrelease.yaml` in `app/` directory
-- **Helm Values**: `helm/values.yaml` with `helm/kustomizeconfig.yaml`
-- **Secrets**: `secret.sops.yaml` or `secrets.sops.yaml` (always encrypted with SOPS)
-- **Gateway/Ingress**: Separate `gateway/` subdirectory for apps with external access
-- **Network Policies**: `networks.yaml` for CNI-specific configurations
-- **Custom Resources**: Named by resource type (e.g., `serviceaccount.yaml`, `rbac.yaml`)
+- **Helm Values**: inline in `helmrelease.yaml`; `helm-values.yaml` with `kustomizeconfig.yaml` in `app/` for the few apps that use a values file
+- **Secrets**: `externalsecret.yaml` (preferred) or `secret.sops.yaml` (always encrypted with SOPS)
+- **Ingress**: a `route:` block in the HelmRelease or `httproute.yaml` in `app/`
+- **Custom Resources**: Named by resource type (e.g., `rbac.yaml`, `prometheusrule.yaml`)
 
 #### By Resource Category
 
-- **Storage Resources**: `pvc.yaml`, `storageclass.yaml` in storage applications
-- **Security Policies**: `security-policy.yaml` for authentication, authorization, CORS
+- **Storage Resources**: `pvc.yaml` in the app's `app/`; the storage services live in `storage/` (VolSync, snapshot-controller, Minio, Garage)
 - **DNS/Networking**: `dnsendpoint.yaml`, `httproute.yaml` for external connectivity
-- **Backup Resources**: `schedule.yaml`, `check.yaml`, `prune.yaml` for K8up operations
-- **Certificate Management**: `clusterissuer.yaml`, `certificate.yaml` for TLS
-- **Monitoring/Observability**: Resources often embedded in `envoyproxy.yaml` or separate files
+- **Backup Resources**: the VolSync components in `kubernetes/flux/components/volsync/`
+- **Monitoring/Observability**: `prometheusrule.yaml`, `podmonitor.yaml`, `servicemonitor.yaml`
 
 ### Multi-Component Applications
 
-For complex applications with multiple components (like Cilium with app + gateway):
+For applications with several components (for example Envoy Gateway with `app/` and `gateway/`):
 
 ```
 <app-name>/
