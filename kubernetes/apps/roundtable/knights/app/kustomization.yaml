@@ -41,6 +41,8 @@ resources:
   - cluster-coder.yaml
   - chain-cluster-pr-pipeline.yaml
   - chain-cluster-pr-pipeline-feedback.yaml
+  # Daily review of the Renovate pull requests that do not auto-merge
+  - trigger-renovate-review.yaml
   # The orchestrator knight (roundtable-k8s/roundtable#607)
   - merlin.yaml
   - chain-merlin-check.yaml

@@ -1,0 +1,87 @@
+# Daily review of the Renovate pull requests that do not auto-merge (#5643,
+# #5650): a scheduled TASK for cluster-lead, same shape as nightwatch
+# (trigger-nightwatch.yaml). Renovate's own rules auto-merge the safe updates;
+# the rest used to wait for the owner. cluster-lead reads each one with the
+# reviewing-renovate-prs skill (infra, roundtable-arsenal), leaves one comment
+# with a verdict, and queues the merge only for the narrow case the task allows.
+# Everything else goes to the owner, as an issue or the needs-human label.
+#
+# Stateless and idempotent: a comment carries the head commit it reviewed, so a
+# missed or repeated run does no harm and a new push is reviewed again.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Trigger
+metadata:
+  name: renovate-review
+  namespace: roundtable
+spec:
+  roundTableRef:
+    name: cluster
+  source:
+    schedule:
+      cron: "0 7 * * *"
+      timeZone: America/New_York
+      # A run missed by more than two hours is skipped, not run late.
+      startingDeadlineSeconds: 7200
+  concurrency:
+    policy: Forbid
+  target:
+    knight:
+      name: cluster-lead
+      # Only sets when the Trigger counts a run as lost. What stops the run is
+      # cluster-lead's own spec.taskTimeoutSeconds (1800), so keep this equal.
+      # A cut-short run loses nothing: the head-commit marker lets the next
+      # run pick up the pull requests it did not reach.
+      timeoutSeconds: 1800
+      task: |
+        Review the Renovate pull requests in dapperdivers/dapper-cluster that
+        do not auto-merge. Use the reviewing-renovate-prs skill.
+
+        1. List open pull requests by app/dunce-bot on a renovate/ branch.
+           Skip any with auto-merge already enabled (Renovate's own rules are
+           handling it), any labelled hold or needs-human, and any whose
+           newest review comment from you carries the current head commit
+           (the marker in step 3).
+        2. Take at most 5 per run, oldest first.
+        3. Review each with the reviewing-renovate-prs skill and post one
+           comment on the pull request: what changed upstream, what it touches
+           here, what was checked and what could not be. Start the comment
+           with <!-- knight-review: <head sha> --> so the next run can tell it
+           is done, and end it with exactly one line: "Verdict: merge",
+           "Verdict: needs work" or "Verdict: needs owner".
+        4. Act on the verdict:
+           - merge: gh pr merge --auto --squash. Only when all of these hold:
+             the update type is patch, minor or digest; CI is green; Konflate
+             rendered it with no failures and no cautions; nothing in the
+             release notes between the two versions touches anything this
+             repository sets or depends on.
+           - needs work: open an issue in this repository that says what has
+             to change here before the update can merge (which values, which
+             file, why, with the upstream source), link it from the pull
+             request comment, and leave the pull request open. Do not label
+             the issue rt:ready: the owner chooses what the knights pick up.
+           - needs owner: add the label needs-human and say in the comment
+             exactly what the owner has to decide or do.
+        5. Reply with one line per pull request: number, verdict, and the
+           issue link if one was opened.
+
+        Always "needs owner", whatever the release notes say:
+        - every major update;
+        - Talos, Kubernetes and anything under kubernetes/bootstrap/ or
+          kubernetes/apps/system-upgrade/;
+        - storage and data: rook-ceph, volsync, cloudnative-pg and its
+          PostgreSQL image, garage, dragonfly;
+        - networking: cilium, coredns, envoy-gateway, external-dns,
+          cloudflared;
+        - EMQX (its operator cannot roll a version bump; every bump is done
+          by hand and watched);
+        - the Round Table's own images and chart, NATS and KEDA (the knights
+          run on them);
+        - GitHub Actions and anything under .github/ (the knights' token
+          cannot push there);
+        - anything Renovate's own rules deliberately keep manual: read
+          .renovate/autoMerge.json5 and .renovate/allowedVersions.json5, and
+          where a rule's description says why a package is held, quote it.
+        For these you still write the review comment: the reading of the
+        release notes is the useful part, and the owner merges.
