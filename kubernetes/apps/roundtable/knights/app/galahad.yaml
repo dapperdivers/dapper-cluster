@@ -82,7 +82,7 @@ spec:
     resultsStream: personal_results
     maxDeliver: 1
   vault:
-    claimName: roundtable-vault
+    claimName: obsidian-second-brain
     readOnly: true
     # Each knight writes only its own folders and reads everyone else's
     # (whiteboard decision 10). Agents/Briefings/Morning/ holds the

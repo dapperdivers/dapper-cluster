@@ -12,6 +12,7 @@ resources:
   - github-token.yaml
   - vault-pv.yaml
   - vault-pvc.yaml
+  - vault-hub.yaml
   - shared-workspace-pvc.yaml
   - limitrange.yaml
   - podmonitor.yaml

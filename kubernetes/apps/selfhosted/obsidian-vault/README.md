@@ -33,6 +33,14 @@ SOPS-encrypted Secret `obsidian-vault-secret`, so the jobs' copy of it cannot dr
 Each vault is mounted at `/data/<vault>` in the hub and `/vaults/<vault>` in the CronJobs. A
 vault that has no `.stfolder` marker is not synced yet, and every job skips it.
 
+The Round Table knights and the vault checks mount the same volume, at `/vault`, through a
+static PersistentVolume in their own namespace
+(`kubernetes/apps/roundtable/infrastructure/app/vault-hub.yaml`). There is one copy in the
+cluster: a knight sees what the hub has at once. What a knight writes reaches the owner's
+devices when the hub next scans the folder, which can take up to an hour; the CronJobs here
+ask the hub to rescan, the knights do not. If the vault volume is ever re-created (a VolSync
+restore), that PersistentVolume has to be pointed at the new one: the file says how.
+
 ## Jobs
 
 There are two ways a job runs. Both run the same scripts.

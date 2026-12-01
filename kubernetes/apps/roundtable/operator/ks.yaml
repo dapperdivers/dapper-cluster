@@ -13,7 +13,7 @@ spec:
   dependsOn:
     - name: nats
       namespace: database
-    # roundtable-secret (planner envFrom) + roundtable-vault PVC (dashboard).
+    # roundtable-secret (planner envFrom) + the vault PVC (dashboard).
     - name: roundtable-infrastructure
       namespace: roundtable
     # Tools image builds push to the registry.

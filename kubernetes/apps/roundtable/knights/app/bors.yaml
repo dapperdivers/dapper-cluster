@@ -59,7 +59,7 @@ spec:
     resultsStream: personal_results
     maxDeliver: 1
   vault:
-    claimName: roundtable-vault
+    claimName: obsidian-second-brain
     # Reads the vault to see what the jobs it builds produce; writes nothing.
     readOnly: true
     writablePaths: []

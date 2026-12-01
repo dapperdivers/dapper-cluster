@@ -63,7 +63,7 @@ spec:
     resultsStream: personal_results
     maxDeliver: 1
   vault:
-    claimName: roundtable-vault
+    claimName: obsidian-second-brain
     # Whole vault, read and write: the owner chose this over the three-folder
     # limit on 2026-11-26 (roundtable-k8s/roundtable#382). Patsy is the only
     # knight with it.

@@ -17,7 +17,8 @@
 # `webhook`. The job's script needs nothing: every job that asks a model has
 # `--pending` (vaultlib.run in dapperdivers/vault-jobs).
 #
-# The checks read the same volume the knights do (roundtable-vault), read-only,
+# The checks read the same volume the knights do (the owner's vault, see
+# ../../infrastructure/app/vault-hub.yaml), read-only,
 # so a check and the knight it starts never disagree about what is waiting.
 # Settings that change what counts as work must match the knight's (`env` on
 # patsy in ../../knights/app/patsy.yaml).
@@ -127,7 +128,7 @@ spec:
 
     persistence:
       vault:
-        existingClaim: roundtable-vault
+        existingClaim: obsidian-second-brain
         globalMounts:
           - path: /vaults/second-brain
             readOnly: true
