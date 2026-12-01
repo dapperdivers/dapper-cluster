@@ -1,0 +1,55 @@
+# The vault's volume: a folder with a fixed name on CephFS, /vaults/second-brain,
+# attached the way the VolSync repositories (/volsync/<app>) and /paperless are.
+# Nothing here is generated, so nothing has to be looked up or repointed: a
+# restore writes into the same folder, and on a rebuilt cluster this attaches to
+# the files already there (Ceph runs outside the cluster).
+#
+# Other namespaces attach to the same folder with their own PersistentVolume of
+# the same shape (Round Table: ../../../../roundtable/infrastructure/app/vault-hub.yaml).
+#
+# The folder has to exist before the first mount. It was created on 2026-12-01;
+# for a new vault:
+#   kubectl -n rook-ceph exec -i deploy/rook-ceph-tools -- \
+#     python3 - /vaults/<name> < .taskfiles/volsync/resources/cephfs-mkdir.py
+#
+# Retain plus a static volume: deleting these objects never deletes the vault.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolume.json
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: obsidian-second-brain-selfhosted
+spec:
+  capacity:
+    storage: 10Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-static
+  csi:
+    driver: rook-ceph.cephfs.csi.ceph.com
+    volumeHandle: obsidian-second-brain-selfhosted
+    volumeAttributes:
+      clusterID: rook-ceph
+      fsName: cephfs
+      staticVolume: "true"
+      rootPath: /vaults/second-brain
+      pool: cephfs_data
+      mounter: kernel
+    nodeStageSecretRef:
+      name: rook-csi-cephfs-static
+      namespace: rook-ceph
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolumeclaim.json
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: obsidian-second-brain
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: cephfs-static
+  resources:
+    requests:
+      storage: 10Gi
+  volumeName: obsidian-second-brain-selfhosted
