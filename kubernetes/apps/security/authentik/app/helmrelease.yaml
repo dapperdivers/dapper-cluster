@@ -9,6 +9,14 @@ spec:
   chartRef:
     kind: OCIRepository
     name: authentik
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
   values:
     # Declarative Authentik config delivered to the worker. Keys ending in .yaml
     # inside this ConfigMap are discovered + applied as blueprints.
