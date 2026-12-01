@@ -10,8 +10,8 @@ spec:
   schedule: "30 * * * *"
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 1800
-  successfulJobsHistoryLimit: 2
-  failedJobsHistoryLimit: 3
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
   jobTemplate:
     spec:
       backoffLimit: 2

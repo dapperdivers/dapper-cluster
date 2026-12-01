@@ -1,0 +1,60 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: pdb-maxunavailable
+  annotations:
+    policies.kyverno.io/title: PodDisruptionBudget Allows a Disruption
+    policies.kyverno.io/category: Other
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: PodDisruptionBudget
+    policies.kyverno.io/description: >-
+      Reports PodDisruptionBudgets that allow no voluntary disruption: maxUnavailable
+      0 or "0%", minAvailable "100%", or an integer minAvailable at or above the
+      number of pods the budget selects (status.expectedPods, so that comparison
+      is made by the background scan once the disruption controller has filled the
+      status, and skipped while it reads 0). Such a budget blocks every eviction,
+      so a node drain waits on it until it times out, which is what stalls a Talos
+      upgrade. Audit-only: operators such as CloudNativePG and Rook create budgets
+      like this on purpose and handle the drain themselves, so it never blocks.
+      failurePolicy Ignore keeps a Kyverno outage from blocking PDB changes.
+      Adapted from kyverno/policies other-vpol/pdb-maxunavailable.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [policy]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [poddisruptionbudgets]
+  variables:
+    # maxUnavailable and minAvailable are int-or-string; string() reads both.
+    - name: zeroMaxUnavailable
+      expression: >-
+        has(object.spec.maxUnavailable) &&
+        string(object.spec.maxUnavailable) in ['0', '0%']
+    - name: expectedPods
+      expression: >-
+        has(object.status) && has(object.status.expectedPods) ?
+        int(object.status.expectedPods) : 0
+    - name: fullMinAvailable
+      expression: >-
+        has(object.spec.minAvailable) &&
+        (string(object.spec.minAvailable) == '100%' ||
+         (!string(object.spec.minAvailable).endsWith('%') &&
+          variables.expectedPods > 0 &&
+          int(string(object.spec.minAvailable)) >= variables.expectedPods))
+  validations:
+    - expression: "!variables.zeroMaxUnavailable && !variables.fullMinAvailable"
+      messageExpression: >-
+        'This PodDisruptionBudget allows no disruption (' +
+        (variables.zeroMaxUnavailable ?
+          'maxUnavailable ' + string(object.spec.maxUnavailable) :
+          'minAvailable ' + string(object.spec.minAvailable) +
+          (string(object.spec.minAvailable).endsWith('%') ? '' :
+            ' of ' + string(variables.expectedPods) + ' expected pods')) +
+        '), so it blocks node drains. Allow at least one pod to be evicted.'
