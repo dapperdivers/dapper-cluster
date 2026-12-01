@@ -201,6 +201,16 @@ spec:
         Flux Kustomizations without `prune` being considered (Flux deletes
         what leaves a Kustomization); a file under a forbidden path is
         touched; a check is red.
+      - Probes and selectors: when the pull request adds or changes a probe
+        (liveness, readiness, startup) or a selector, read the live workload
+        it targets (kubectl get deploy -o yaml, the container's env) for
+        anything that decides whether the probe can pass: a host allowlist
+        (the kubelet probes by pod IP, and an app that sets ALLOWEDHOSTS or
+        similar answers 400 to a Host not on the list), authentication on the
+        probe path, the port the process really listens on, and how long it
+        takes to start. "It works on a similar app" is not evidence: say in
+        the review what you checked on this app. A probe that cannot pass
+        means "needs changes".
       - The pull request body must end "Closes #<n>".
 
       Merging: `gh pr merge --auto --squash`. The repository merges when the

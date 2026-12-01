@@ -1,0 +1,78 @@
+# Rollout check (dapper-cluster#5771): every 15 minutes a short scheduled TASK
+# for cluster-lead looks at what the table's knights merged in the last 45
+# minutes and whether Flux rolled it out. Nothing else looks at the cluster
+# after a merge (CI does not render or run anything; spec.prFeedback reacts to
+# red CI and conflicts, not to Flux). A failed rollout is remedied only through
+# git: a revert pull request. The cluster stays read-only for the knight.
+#
+# Idle cost: one short task that makes one gh call and replies "nothing merged".
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Trigger
+metadata:
+  name: rollout-check
+  namespace: roundtable
+spec:
+  roundTableRef:
+    name: cluster
+  source:
+    schedule:
+      cron: "*/15 * * * *"
+      timeZone: America/New_York
+      # A run missed by more than ten minutes is skipped; the next one covers
+      # the same 45-minute window.
+      startingDeadlineSeconds: 600
+  concurrency:
+    policy: Forbid
+  target:
+    knight:
+      name: cluster-lead
+      # Only sets when the Trigger counts a run as lost. What stops the run is
+      # cluster-lead's own spec.taskTimeoutSeconds, so this is only a bound
+      # on how long one check may hold the next one back.
+      timeoutSeconds: 900
+      task: |
+        Check that what the cluster table merged recently actually rolled out.
+        Be quick; most runs have nothing to do.
+
+        1. Make one call:
+           gh pr list --repo dapperdivers/dapper-cluster --state merged
+             --author "app/roundtable-knights" --search "merged:>=<UTC time 45
+             minutes ago, as YYYY-MM-DDTHH:MM:SSZ>" --json number,title,mergedAt,mergeCommit,files,body
+           If there are none, reply "nothing merged" and stop. Do not read
+           your memory directory or the cluster in that case.
+        2. Read rollout-check.md in your memory directory ($KNIGHT_MEMORY_DIR):
+           the merges you already checked and cleared, or already reverted.
+           Skip those. If none are left, reply "nothing new" and stop.
+        3. For each remaining merge, find the Flux Kustomizations and
+           HelmReleases its changed files belong to, and read their status
+           (kubectl get kustomization,helmrelease -A, then describe the ones
+           concerned). Look for: not Ready, Stalled, RetriesExceeded, a
+           rollback, and pods of the changed workloads not Ready or
+           restarting. A change that has not been applied yet (Flux has not
+           reconciled it, or reconciliation is still in progress) is not a
+           failure: leave it unrecorded and check it on the next run.
+        4. If everything the merge touched is Ready and its pods are healthy,
+           record the merge (number, time, "cleared") in rollout-check.md.
+        5. If something is failing and the failure started after the merge
+           (not one that was already failing before it): revert first,
+           investigate after.
+           - Open a pull request that reverts that merge (git revert of the
+             squash commit, on a branch rt/revert-<number>). Its body says what
+             failed and quotes the status text (the condition message of the
+             Kustomization or HelmRelease, the pod state). Let it merge on
+             green as usual (gh pr merge --auto --squash) after your own
+             review rules.
+           - Comment on the original pull request and on its issue with what
+             happened and the link to the revert. Re-open the issue and label
+             it needs-human.
+           - Record the merge as "reverted" with the revert pull request
+             number in rollout-check.md, so it is not reverted twice.
+           If the failing merge was itself a revert, do not revert it again:
+           label its issue needs-human and say so.
+        6. Never touch the cluster directly: it is read-only for you. A
+           revert through git is the only remedy.
+        7. Keep rollout-check.md to the merges of the last 24 hours.
+        8. Reply with one line per merge examined and its outcome (cleared,
+           still rolling out, reverted with the PR link).
