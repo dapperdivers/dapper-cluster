@@ -16,7 +16,7 @@ spec:
   dependsOn:
     - name: volsync
       namespace: storage
-    - name: cloudnative-pg
+    - name: cloudnative-pg-cluster
       namespace: database
     - name: dragonfly-cluster
       namespace: database
