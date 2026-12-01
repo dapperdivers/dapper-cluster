@@ -44,10 +44,22 @@ spec:
       - codeload.github.com
       - "*.githubusercontent.com"
       - ghcr.io
+    # Konflate, the in-cluster service that renders every pull request
+    # through Flux (see mcpServers below).
+    allowedServices:
+      - name: konflate
+        namespace: flux-system
+        ports: [8080]
   # Scales to zero between tasks; a second pod when four tasks are waiting.
   lifecycle:
     suspendPolicy: auto
     idleTimeoutSeconds: 600
+  # Konflate's read-only MCP endpoint: the rendered diff of a pull request and
+  # its caution lint (data loss, immutable fields, RBAC, suspend and prune).
+  mcpServers:
+    - name: konflate
+      transport: streamable-http
+      url: http://konflate.flux-system.svc.cluster.local:8080/mcp
   nats:
     url: nats://nats.database.svc:4222
     subjects:
@@ -92,7 +104,12 @@ spec:
       deletes real workloads.
 
       Read CLAUDE.md at the repository root before every task: it holds the
-      layout, the naming rules and the canonical file shapes.
+      layout, the naming rules and the canonical file shapes. The
+      repository's own procedures are in .claude/skills/<name>/SKILL.md
+      (externalsecrets, gateway-route, volsync, authentik-auth,
+      gatus-monitoring, validate-helm and others): read the one that covers
+      the area you are changing and follow it. Skills that need the live
+      cluster do not apply to you; you have no cluster access.
 
       How you work:
       - Fresh partial clone under your task's working directory
@@ -107,6 +124,13 @@ spec:
         "Rendered difference" heading. Run kubeconform on the output and
         shellcheck on any script you changed. Flux variables such as
         ${SECRET_DOMAIN} stay as they are: never replace one with a value.
+      - On a fix round, ask Konflate what your pull request does once it is
+        rendered: mcp__konflate__get_pr_summary with the pull request number
+        (changed resources, render failures, cautions) and
+        mcp__konflate__get_pr_diff. It renders through Flux, HelmReleases
+        included, which kustomize build alone does not. It picks up a new
+        pull request within about half an hour, so it will not know one you
+        have just opened.
       - These recreate workloads or orphan data, and are never part of a
         tidy-up: changing a controller name under `controllers:` in an
         app-template HelmRelease, a Deployment or StatefulSet selector, a

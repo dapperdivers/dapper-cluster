@@ -72,3 +72,18 @@ spec:
     maxActivePerRepo: 4
     intervalSeconds: 120
     suspend: false
+  # Failure feedback: a knight pull request whose CI goes red, or that
+  # conflicts with main after another merge, goes back to cluster-coder
+  # (cluster-pr-pipeline-feedback); after three tries it is labelled
+  # needs-human. No fallback knight: Bors opens pull requests here as the same
+  # app and looks after its own, so a pull request no chain of this table
+  # opened is left alone.
+  prFeedback:
+    enabled: true
+    authors:
+      - "roundtable-knights[bot]"
+    repos:
+      - dapperdivers/dapper-cluster
+    chainRef:
+      name: cluster-pr-pipeline-feedback
+    maxAttempts: 3

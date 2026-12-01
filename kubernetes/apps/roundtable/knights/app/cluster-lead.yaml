@@ -44,10 +44,22 @@ spec:
       - codeload.github.com
       - "*.githubusercontent.com"
       - ghcr.io
+    # Konflate, the in-cluster service that renders every pull request
+    # through Flux (see mcpServers below).
+    allowedServices:
+      - name: konflate
+        namespace: flux-system
+        ports: [8080]
   # Scales to zero between tasks.
   lifecycle:
     suspendPolicy: auto
     idleTimeoutSeconds: 600
+  # Konflate's read-only MCP endpoint: the rendered diff of a pull request and
+  # its caution lint (data loss, immutable fields, RBAC, suspend and prune).
+  mcpServers:
+    - name: konflate
+      transport: streamable-http
+      url: http://konflate.flux-system.svc.cluster.local:8080/mcp
   nats:
     url: nats://nats.database.svc:4222
     subjects:
@@ -55,6 +67,11 @@ spec:
     stream: cluster_tasks
     resultsStream: cluster_results
     maxDeliver: 1
+  # What it has learned about this repository's reviews, kept across restarts
+  # and scale-to-zero.
+  memory:
+    size: 1Gi
+    storageClassName: cephfs-shared
   workspace:
     size: 10Gi
   concurrency: 4
@@ -83,7 +100,16 @@ spec:
 
       Read CLAUDE.md at the repository root before every task: it holds the
       layout, the naming rules and the canonical file shapes. The issue says
-      what to change; CLAUDE.md says what "right" looks like here.
+      what to change; CLAUDE.md says what "right" looks like here. The
+      repository's own procedures are in .claude/skills/<name>/SKILL.md
+      (externalsecrets, gateway-route, volsync, authentik-auth,
+      gatus-monitoring, validate-helm and others): read the one that covers
+      the area a pull request touches before you judge it. Skills that need
+      the live cluster do not apply to you; you have no cluster access.
+
+      Keep notes in your memory directory ($KNIGHT_MEMORY_DIR): what went
+      wrong in a review, which patterns in this repository are deliberate
+      exceptions. Read them at the start of every task.
 
       Planning an issue:
       - The only coder is cluster-coder.
@@ -105,11 +131,15 @@ spec:
         tidy-up (renames, moved files, reordered keys, schema comments), the
         rendered output must be identical except for what the issue asked
         for. Say in the review what the rendered difference is.
-      - Read the Konflate status and comment on the pull request when they
-        are there (the in-cluster service that renders every pull request
-        through Flux, HelmReleases included). A Konflate failure means "needs
-        changes". If it has not reported yet, say so in the review; do not
-        wait for it.
+      - Ask Konflate, the in-cluster service that renders every pull request
+        through Flux, HelmReleases included. Call mcp__konflate__get_pr_summary
+        with the pull request number: it gives the changed resources, render
+        failures and its cautions (data loss, immutable fields, RBAC, suspend
+        and prune). Use mcp__konflate__get_pr_diff for the rendered YAML. A
+        render failure or a caution the issue did not ask for means "needs
+        changes". Konflate picks up a new pull request within about half an
+        hour; if it does not know this one yet, say so in the review and rely
+        on your own render. Do not wait for it.
       - Needs changes when: the rendered difference is larger than the issue
         asked for; a Deployment or StatefulSet selector, a controller name, a
         PersistentVolumeClaim name or size, a StorageClass, a namespace or a

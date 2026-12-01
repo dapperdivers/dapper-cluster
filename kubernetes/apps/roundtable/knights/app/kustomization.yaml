@@ -40,6 +40,7 @@ resources:
   - cluster-lead.yaml
   - cluster-coder.yaml
   - chain-cluster-pr-pipeline.yaml
+  - chain-cluster-pr-pipeline-feedback.yaml
   # The orchestrator knight (roundtable-k8s/roundtable#607)
   - merlin.yaml
   - chain-merlin-check.yaml
