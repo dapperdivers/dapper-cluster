@@ -89,10 +89,10 @@ spec:
     resources:
       requests:
         cpu: 50m
-        memory: 64Mi
+        memory: 256Mi
       limits:
         cpu: 200m
-        memory: 256Mi
+        memory: 512Mi
 
     # Completion webhooks (spec.notify) stay disabled: the OpenClaw (molt)
     # receiver was dropped in #4736. An empty list rejects every notify URL.

@@ -24,10 +24,10 @@ spec:
     resources:
       requests:
         cpu: 50m
-        memory: 365Mi
+        memory: 600Mi
       limits:
         cpu: 500m
-        memory: 512Mi
+        memory: 1Gi
     image:
       repository: nvcr.io/nvidia/k8s/dcgm-exporter
       # Pinned to the image that ships with chart 4.8.2 (DCGM 4.5.3). The old

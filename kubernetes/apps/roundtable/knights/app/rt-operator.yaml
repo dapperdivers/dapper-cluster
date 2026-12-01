@@ -96,7 +96,7 @@ spec:
       # on the large nodes now comes from the gvisor RuntimeClass, not from a
       # big request.
       cpu: "1"
-      memory: 6Gi
+      memory: 12Gi
       ephemeral-storage: 10Gi
     limits:
       cpu: "12"
