@@ -29,8 +29,11 @@ spec:
   target:
     knight:
       name: cluster-lead
-      # Up to five reviews with release notes and rendered diffs.
-      timeoutSeconds: 3600
+      # Only sets when the Trigger counts a run as lost. What stops the run is
+      # cluster-lead's own spec.taskTimeoutSeconds (1800), so keep this equal.
+      # A cut-short run loses nothing: the head-commit marker lets the next
+      # run pick up the pull requests it did not reach.
+      timeoutSeconds: 1800
       task: |
         Review the Renovate pull requests in dapperdivers/dapper-cluster that
         do not auto-merge. Use the reviewing-renovate-prs skill.
