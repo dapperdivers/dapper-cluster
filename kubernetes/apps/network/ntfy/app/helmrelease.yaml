@@ -107,6 +107,7 @@ spec:
           http:
             port: *port
     route:
+      # Auth: ntfy's own login (user.db users/tokens, deny-all default access; see #5662).
       app:
         hostnames: ["ntfy.${SECRET_DOMAIN}"]
         parentRefs:
