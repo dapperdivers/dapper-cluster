@@ -12,3 +12,4 @@ resources:
   - ./operator/ks.yaml # Round Table operator + dashboard (Deployment backend only)
   # agent-sandbox comes back in M2 (roundtable-k8s/roundtable#95, #163).
   - ./knights/ks.yaml # Knights (first: galahad on claude-knight, #187)
+  - ./vault-checks/ks.yaml # model-free checks that start a vault job's knight only when it has work

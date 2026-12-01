@@ -1,7 +1,6 @@
 # The vault jobs, run natively by patsy (roundtable-k8s/roundtable#214): each is a
 # scheduled TASK that names a script from the owner's vault-jobs image (mounted on
-# patsy as an OCI arsenal). The operator runs each schedule as a Kubernetes
-# CronJob it owns. No agent URL and no client code: the script's --collect half
+# patsy as an OCI arsenal). No agent URL and no client code: the script's --collect half
 # prints the requests its model would get, patsy answers them, and the --file half
 # checks and writes the answers exactly as it would an agent's reply.
 #
@@ -11,16 +10,16 @@
 # These replaced the kagent-based CronJobs in selfhosted/obsidian-vault/jobs, which
 # are gone (git history has them). Each writes where its old job did.
 #
-# Schedules: the old jobs' clock times, now in Eastern time (the owner's zone; the
-# old CronJobs ran on the cluster's TIME_ZONE), except voice-inbox (every 30
-# minutes, was 15) and blog-drafter (once a day at 06:25, was hourly).
-#
-# A native run wakes patsy and takes a model turn even when there is nothing to
-# do, where the old job only checked a folder: about 90,000 cached tokens a run,
-# measured 2026-11-30. So the two jobs that poll often, reading-process and
-# voice-inbox, run on Haiku (target.knight.model), and blog-drafter, which needs
-# Opus to write, runs once a day. The cron lines and the model are the knobs for
-# trading that against how soon a memo, an article or a draft is picked up.
+# What starts a job. A run wakes patsy and takes a model turn even when there is
+# nothing to do: about 90,000 cached tokens, measured 2026-11-30. So:
+#   - reading-process, voice-inbox and blog-drafter, which usually find nothing,
+#     have no schedule here. A plain CronJob per job (../../vault-checks) runs the
+#     script's --pending check on the schedule and calls the job's webhook Trigger
+#     only when there is work. Their cron lines are in that HelmRelease.
+#   - link-suggester and blog-scout always have work when they run, so they keep
+#     a schedule here, which the operator runs as a CronJob it owns.
+# All times are Eastern (the owner's zone). The two that poll often run on Haiku
+# (target.knight.model); blog-drafter needs Opus to write.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
 ---
 apiVersion: ai.roundtable.io/v1alpha1
@@ -77,12 +76,14 @@ metadata:
 spec:
   roundTableRef:
     name: personal
+  # No schedule of its own: its check (../../vault-checks) runs on the schedule and
+  # calls this Trigger only when the job has work.
   source:
-    schedule:
-      cron: "40 * * * *"
-      timeZone: America/New_York
-      # A run missed by more than two hours is skipped, not run late.
-      startingDeadlineSeconds: 7200
+    webhook:
+      auth:
+        bearerTokenSecretRef:
+          name: vault-checks-webhook
+          key: token
   concurrency:
     policy: Forbid
   target:
@@ -170,12 +171,14 @@ metadata:
 spec:
   roundTableRef:
     name: personal
+  # No schedule of its own: its check (../../vault-checks) runs on the schedule and
+  # calls this Trigger only when the job has work.
   source:
-    schedule:
-      cron: "25 6 * * *"
-      timeZone: America/New_York
-      # A run missed by more than two hours is skipped, not run late.
-      startingDeadlineSeconds: 7200
+    webhook:
+      auth:
+        bearerTokenSecretRef:
+          name: vault-checks-webhook
+          key: token
   concurrency:
     policy: Forbid
   target:
@@ -217,12 +220,14 @@ metadata:
 spec:
   roundTableRef:
     name: personal
+  # No schedule of its own: its check (../../vault-checks) runs on the schedule and
+  # calls this Trigger only when the job has work.
   source:
-    schedule:
-      cron: "5,35 * * * *"
-      timeZone: America/New_York
-      # A run missed by more than two hours is skipped, not run late.
-      startingDeadlineSeconds: 7200
+    webhook:
+      auth:
+        bearerTokenSecretRef:
+          name: vault-checks-webhook
+          key: token
   concurrency:
     policy: Forbid
   target:
