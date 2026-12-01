@@ -81,7 +81,7 @@ rook-ceph/
 # Check CephCluster resource
 kubectl -n rook-ceph get cephcluster
 
-# Check Ceph health via toolbox
+# Check Ceph health via toolbox (short form: task rook:ceph -- <ceph args>)
 kubectl -n rook-ceph exec -it deploy/rook-ceph-tools -- ceph status
 
 # Check CephFS status
