@@ -55,7 +55,7 @@ There are two ways a job runs. Both run the same scripts.
 ### CronJobs (`vault-jobs` HelmRelease, namespace `selfhosted`)
 
 Jobs that need no model, or only the local one. The CronJob is named `vault-jobs-<job>`.
-Schedules are in the cluster's `${TIME_ZONE}` (`America/Chicago`). Every job has
+Schedules are in the cluster's `${TIME_ZONE}` (`America/New_York`). Every job has
 `concurrencyPolicy: Forbid`, keeps one successful and two failed Jobs, and asks the Syncthing
 hub for a rescan after writing.
 
@@ -73,7 +73,7 @@ hub for a rescan after writing.
 Jobs that need Claude. A Trigger hands a knight a task; the knight runs the script's
 `--collect` half, answers the requests it prints, and runs its `--file` half, which checks
 the answers and does the writing. The knight never writes to the vault itself. Schedules are
-in `America/New_York`.
+in `America/New_York`, the same zone as `${TIME_ZONE}`.
 
 A run wakes the knight and takes a model turn even when there is nothing to do, so the jobs
 that usually find nothing are **checked first**. For those the schedule belongs to a plain

@@ -6,7 +6,7 @@ metadata:
   name: cluster-settings
   namespace: flux-system
 data:
-  TIME_ZONE: America/Chicago
+  TIME_ZONE: America/New_York
   CLUSTER_NAME: "kubernetes"
 
   #VIP_Gateways
