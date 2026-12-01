@@ -103,7 +103,7 @@ spec:
     # Galahad runs feed-sync from it, started by a Trigger.
     - name: vault-jobs
       oci:
-        reference: ghcr.io/dapperdivers/vault-jobs:2026.12.01.28@sha256:6631291e31212fbfb50aadf746318a553b7a35de04c56daf48d76c5bb5c8ab03
+        reference: ghcr.io/dapperdivers/vault-jobs:2026.12.01.30@sha256:46221f2854b453363077dcddc134a62a0dabb5d7c0eadadfe452051625a17545
         pullPolicy: IfNotPresent
   workspace:
     size: 5Gi
