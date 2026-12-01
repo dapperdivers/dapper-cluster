@@ -34,3 +34,9 @@ tasks:
     preconditions:
       - test -f {{.KUBECONFIG}}
       - which flux
+
+  validate:
+    desc: Render and check what this branch changes vs origin/main [-- --all for every kustomization]
+    cmd: bash {{.ROOT_DIR}}/.taskfiles/validate.sh {{.CLI_ARGS}}
+    preconditions:
+      - which git kustomize kubeconform shellcheck yq
