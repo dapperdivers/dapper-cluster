@@ -86,6 +86,7 @@ spec:
             port: 8084
 
     route:
+      # Own login: calibre-web accounts (redirects to /login); no forward-auth.
       app:
         hostnames: ["books.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:
@@ -96,6 +97,8 @@ spec:
               - identifier: app
                 port: http
       shelfmark:
+        annotations:
+          authentik.home.arpa/forward-auth: "true"
         hostnames: ["shelfmark.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:
           - name: internal

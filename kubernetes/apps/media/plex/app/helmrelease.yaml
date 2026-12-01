@@ -161,6 +161,7 @@ spec:
             port: 32414
             protocol: UDP
     route:
+      # Own login: Plex accounts (plex.tv sign-in); no forward-auth.
       app:
         # Plex streams direct over the WAN via the dedicated media gateway, NOT
         # the Cloudflare tunnel. external-dns inherits the record target from the
