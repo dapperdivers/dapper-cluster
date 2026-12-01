@@ -3,7 +3,7 @@
 # windows with interactive use;
 # CLAUDE_PLAN_RESERVE on each knight keeps headroom. claude-knight runs the
 # official Claude Code CLI headless (CLAUDE_RUNTIME=cli) in subscription mode.
-# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1beta1.json
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
