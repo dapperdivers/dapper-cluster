@@ -1,0 +1,60 @@
+# The owner's vault, as the knights and the vault checks mount it: the same
+# CephFS volume the Syncthing hub serves (PVC obsidian-second-brain in
+# selfhosted), reached from this namespace through a static PersistentVolume.
+# One copy: what a phone syncs to the hub, or a vault CronJob writes, a knight
+# sees at once, and the other way round. (Until 2026-11-30 the knights worked on
+# the copy OpenClaw's Syncthing keeps, roundtable-vault, which reached the hub up
+# to an hour late and collected sync conflicts.)
+#
+# What a knight writes still reaches the owner's devices only when the hub next
+# scans the folder (hourly): its watcher does not see other pods' writes on
+# CephFS. The owner accepted that delay.
+#
+# rootPath is the subvolume behind that PVC:
+#   kubectl get pv "$(kubectl get pvc -n selfhosted obsidian-second-brain -o jsonpath='{.spec.volumeName}')" \
+#     -o jsonpath='{.spec.csi.volumeAttributes.subvolumePath}'
+# If that PVC is ever re-created (a VolSync restore makes a new subvolume), this
+# path is stale: update it, and because a PersistentVolume's source cannot be
+# changed in place, delete this PV and PVC so Flux re-creates them.
+# persistentVolumeReclaimPolicy is Retain and the volume is static, so deleting
+# these objects never deletes the vault.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolume.json
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: roundtable-obsidian-second-brain
+spec:
+  capacity:
+    storage: 10Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-shared
+  csi:
+    driver: rook-ceph.cephfs.csi.ceph.com
+    volumeHandle: roundtable-obsidian-second-brain-static
+    volumeAttributes:
+      clusterID: rook-ceph
+      fsName: cephfs
+      mounter: kernel
+      staticVolume: "true"
+      rootPath: /volumes/csi/csi-vol-5dc8aa8f-9f62-4c67-84d2-54fabf7ca228/e10b9d6a-c733-4d89-aecd-0c4c23d373b1
+    nodeStageSecretRef:
+      name: rook-csi-cephfs-node
+      namespace: rook-ceph
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolumeclaim.json
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: obsidian-second-brain
+  namespace: roundtable
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: cephfs-shared
+  volumeName: roundtable-obsidian-second-brain

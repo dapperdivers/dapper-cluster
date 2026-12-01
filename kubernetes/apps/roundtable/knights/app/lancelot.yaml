@@ -51,7 +51,7 @@ spec:
     resultsStream: personal_results
     maxDeliver: 1
   vault:
-    claimName: roundtable-vault
+    claimName: obsidian-second-brain
     readOnly: true
     # Own folders only (whiteboard decision 10).
     writablePaths:

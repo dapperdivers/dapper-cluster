@@ -174,4 +174,4 @@ spec:
           memory: 512Mi
       vault:
         enabled: true
-        claimName: roundtable-vault
+        claimName: obsidian-second-brain

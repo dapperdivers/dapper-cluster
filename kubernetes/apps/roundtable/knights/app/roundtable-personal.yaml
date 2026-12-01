@@ -55,7 +55,7 @@ spec:
     costBudgetUSD: "0"
     maxMissions: 10
   vault:
-    claimName: roundtable-vault
+    claimName: obsidian-second-brain
     readOnly: true
     writablePaths:
       - "Agents/Briefings/"
