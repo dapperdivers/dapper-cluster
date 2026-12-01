@@ -1,0 +1,291 @@
+# The cluster table's PR pipeline: the Chain that issue pickup on the cluster
+# table (roundtable-cluster.yaml) copies for every rt:ready issue in this
+# repository. plan -> implement -> review -> fix loop -> merge, or escalate.
+#
+# The operator chart renders one pipeline, and that one belongs to the dev
+# table, so this is the same template rendered a second time and kept here:
+#
+#   helm template roundtable-operator \
+#     oci://ghcr.io/roundtable-k8s/charts/roundtable-operator --version <chart> \
+#     -s templates/pr-pipeline.yaml --set prPipeline.enabled=true \
+#     --set prPipeline.name=cluster-pr-pipeline \
+#     --set prPipeline.roundTableRef.name=cluster \
+#     --set prPipeline.lead=cluster-lead --set 'prPipeline.coders={cluster-coder}' \
+#     --set 'prPipeline.implementModels={cheap,fast,deep}' --set prPipeline.fixModel=fast
+#
+# Rendered from chart 0.25.0-dev.g0b275dd. Re-render when the chart's template
+# changes; do not edit the steps by hand. What is specific to this repository
+# lives in the two knights' prompts, not here.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/chain_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Chain
+metadata:
+  name: cluster-pr-pipeline
+  namespace: roundtable
+spec:
+  description: "PR pipeline: plan → implement → review → fix loop → merge, or escalate to a human"
+  roundTableRef:
+    name: cluster
+  timeoutSeconds: 86400
+  maxQueueWaitSeconds: 3600
+  steps:
+    - name: plan
+      knightRef:
+        name: cluster-lead
+      timeoutSeconds: 1800
+      task: |
+        Plan the work for a GitHub issue. Input (JSON with repo and issue): {{ .Input }}
+
+        1. Read the issue (gh issue view <issue> --repo <repo>) and the repo's AGENTS.md / README.
+        2. Pick the coder knight that owns this repo or area. It must be one of: cluster-coder.
+        3. Pick the model alias for the implementation (cheapest tier that fits;
+           a weaker draft is fixed by the stronger "fast" model in the fix loop).
+           Allowed: cheap, fast, deep.
+           - "cheap" (Haiku drafts): only for small, well-specified issues: a single
+             file or area, clear acceptance criteria, no API/CRD/contract change and
+             no `breaking` label.
+           - "fast": the default.
+           - "deep": design-heavy, cross-cutting or risky work.
+           Record why in "reason", naming the tier and the criteria that decided it.
+        4. If the issue is too large for one reviewable PR, split it: create
+           sub-issues in the same repo (gh issue create, body starting
+           "Part of #<issue>"), comment the list on the issue and set split to
+           true. "issues" then lists each sub-issue exactly once and never the
+           parent issue: every entry becomes one implement task and one PR.
+           Reuse sub-issues that already exist (gh issue list --search
+           "Part of #<issue>") instead of creating duplicates.
+           Otherwise set split to false and list just the input issue.
+        5. Breaking changes: if the work changes an API type, a CRD, the task
+           contract or another interface other repos or live resources depend
+           on, set "breaking" to true. The implementing PR gets the `breaking`
+           label and a migration note.
+        6. Check for open breaking PRs (gh pr list --repo <repo> --label breaking
+           --state open --json number,headRefName,files). If one touches the
+           packages this issue touches, do not start parallel work: reply with
+           coder "none" and a reason "blocked by #<pr>" (the chain then
+           escalates and the issue waits for a human). Only if the issue
+           depends on that PR's change, name its branch in "base" so the coder
+           branches from it instead of origin/main.
+
+        Reply with ONLY a fenced ```json block of exactly this shape:
+        {"coder": "<knight>", "model": "<alias>", "split": false, "breaking": false,
+         "base": "", "issues": [{"number": <n>, "title": "<title>"}], "reason": "<one sentence>"}
+
+    - name: implement_cluster_coder_cheap
+      knightRef:
+        name: cluster-coder
+      model: cheap
+      dependsOn: [plan]
+      when: 'json(steps.plan.output).coder == "cluster-coder" && json(steps.plan.output).model == "cheap" && !json(steps.plan.output).split'
+      timeoutSeconds: 3600
+      task: |
+        Implement this GitHub issue. Input (JSON with repo and issue): {{ .Input }}
+        Plan: {{ .Steps.plan.Output }}
+
+        Follow the repo's AGENTS.md / README. Work in a fresh clone on a branch
+        rt/<issue>-<short-slug>, keep the change focused, add tests and run the
+        repo's build, test and lint.
+        One PR per issue: first look for an open PR for it
+        (gh pr list --repo <repo> --state open --search "Closes #<issue> in:body"
+        --json number,url,headRefName, and any open PR whose branch starts with
+        "rt/<issue>-"). If one exists, check out its branch, push your work there
+        and update that PR instead of opening a new one. Otherwise open one PR
+        whose body ends "Closes #<issue>".
+        If the plan's "base" is set, branch from that branch instead of origin/main
+        and open the PR against it. If the plan's "breaking" is true, label the PR
+        `breaking` (create the label if missing) and add a "Migration" section to
+        the body: who must change what, and in which order to roll it out.
+        Never merge. Reply with the PR URL on the first line.
+
+    - name: implement_cluster_coder_fast
+      knightRef:
+        name: cluster-coder
+      model: fast
+      dependsOn: [plan]
+      when: 'json(steps.plan.output).coder == "cluster-coder" && json(steps.plan.output).model == "fast" && !json(steps.plan.output).split'
+      timeoutSeconds: 3600
+      task: |
+        Implement this GitHub issue. Input (JSON with repo and issue): {{ .Input }}
+        Plan: {{ .Steps.plan.Output }}
+
+        Follow the repo's AGENTS.md / README. Work in a fresh clone on a branch
+        rt/<issue>-<short-slug>, keep the change focused, add tests and run the
+        repo's build, test and lint.
+        One PR per issue: first look for an open PR for it
+        (gh pr list --repo <repo> --state open --search "Closes #<issue> in:body"
+        --json number,url,headRefName, and any open PR whose branch starts with
+        "rt/<issue>-"). If one exists, check out its branch, push your work there
+        and update that PR instead of opening a new one. Otherwise open one PR
+        whose body ends "Closes #<issue>".
+        If the plan's "base" is set, branch from that branch instead of origin/main
+        and open the PR against it. If the plan's "breaking" is true, label the PR
+        `breaking` (create the label if missing) and add a "Migration" section to
+        the body: who must change what, and in which order to roll it out.
+        Never merge. Reply with the PR URL on the first line.
+
+    - name: implement_cluster_coder_deep
+      knightRef:
+        name: cluster-coder
+      model: deep
+      dependsOn: [plan]
+      when: 'json(steps.plan.output).coder == "cluster-coder" && json(steps.plan.output).model == "deep" && !json(steps.plan.output).split'
+      timeoutSeconds: 3600
+      task: |
+        Implement this GitHub issue. Input (JSON with repo and issue): {{ .Input }}
+        Plan: {{ .Steps.plan.Output }}
+
+        Follow the repo's AGENTS.md / README. Work in a fresh clone on a branch
+        rt/<issue>-<short-slug>, keep the change focused, add tests and run the
+        repo's build, test and lint.
+        One PR per issue: first look for an open PR for it
+        (gh pr list --repo <repo> --state open --search "Closes #<issue> in:body"
+        --json number,url,headRefName, and any open PR whose branch starts with
+        "rt/<issue>-"). If one exists, check out its branch, push your work there
+        and update that PR instead of opening a new one. Otherwise open one PR
+        whose body ends "Closes #<issue>".
+        If the plan's "base" is set, branch from that branch instead of origin/main
+        and open the PR against it. If the plan's "breaking" is true, label the PR
+        `breaking` (create the label if missing) and add a "Migration" section to
+        the body: who must change what, and in which order to roll it out.
+        Never merge. Reply with the PR URL on the first line.
+
+    - name: split_cluster_coder
+      knightRef:
+        name: cluster-coder
+      model: deep
+      dependsOn: [plan]
+      when: 'json(steps.plan.output).coder == "cluster-coder" && json(steps.plan.output).split'
+      timeoutSeconds: 3600
+      forEach:
+        from: steps.plan
+        path: .issues
+        uniqueBy: number
+        maxItems: 10
+      maxParallel: 2
+      failurePolicy: failFast
+      task: |
+        Implement sub-issue #{{ .Item.number }} ({{ .Item.title }}) of {{ .Input }}.
+
+        This task owns sub-issue #{{ .Item.number }} only: do not implement
+        the parent issue or other sub-issues.
+        Follow the repo's AGENTS.md / README. Work in a fresh clone on a branch
+        named after the sub-issue, rt/{{ .Item.number }}-<short-slug> (never the
+        parent issue's number), keep the change focused, add tests and run the
+        repo's build, test and lint.
+        One PR per sub-issue: first look for an open PR for it
+        (gh pr list --repo <repo> --state open --search "Closes #{{ .Item.number }} in:body"
+        --json number,url,headRefName, and any open PR whose branch starts with
+        "rt/{{ .Item.number }}-"). If one exists, check out its branch, push your
+        work there and update that PR instead of opening a new one. Otherwise open
+        one PR whose body ends "Closes #{{ .Item.number }}".
+        Never merge. Reply with the PR URL on the first line.
+
+    - name: review
+      knightRef:
+        name: cluster-lead
+      dependsOn:
+        [
+          implement_cluster_coder_cheap,
+          implement_cluster_coder_fast,
+          implement_cluster_coder_deep,
+          split_cluster_coder,
+        ]
+      when: '["implement_cluster_coder_cheap", "implement_cluster_coder_fast", "implement_cluster_coder_deep", "split_cluster_coder"].exists(s, steps[s].phase == "Succeeded")'
+      timeoutSeconds: 1800
+      task: |
+        Review the pull request(s) for {{ .Input }}.
+        Implementation report:
+        {{ .Steps.implement_cluster_coder_cheap.Output }}
+        {{ .Steps.implement_cluster_coder_fast.Output }}
+        {{ .Steps.implement_cluster_coder_deep.Output }}
+        {{ .Steps.split_cluster_coder.Output }}
+
+        Check correctness, tests, scope and that each PR body ends "Closes #<n>".
+        Start your reply with one line "PRs: <url> [<url> ...]" listing every PR.
+        End it with exactly one line, either
+        "Verdict: ship it" or "Verdict: needs changes".
+
+    - name: fixloop_cluster_coder
+      dependsOn: [review]
+      when: 'steps.review.phase == "Succeeded" && json(steps.plan.output).coder == "cluster-coder"'
+      loop:
+        from: review
+        until: 'last.output.matches("(?mi)^\\W*verdict:\\s*ship it\\W*$")'
+        maxIterations: 3
+        onExhausted: continue
+        steps:
+          - name: fix
+            knightRef:
+              name: cluster-coder
+            model: fast
+            timeoutSeconds: 3600
+            retry:
+              maxAttempts: 1
+              backoffSeconds: 60
+            task: |
+              Fix round {{ .Loop.Iteration }}/{{ .Loop.MaxIterations }} for {{ .Input }}.
+              The reviewer asked for changes:
+
+              {{ .Loop.Last.Output }}
+
+              Address every point on the same branch(es), run the repo's build, test
+              and lint, push, and reply with a short summary of what changed.
+              Do not open new PRs and never merge.
+          - name: review
+            knightRef:
+              name: cluster-lead
+            timeoutSeconds: 1800
+            task: |
+              The author pushed fixes for {{ .Input }}:
+
+              {{ .Loop.Last.Output }}
+
+              Re-review the PR(s) listed in the previous review:
+              {{ .Steps.review.Output }}
+
+              Start your reply with one line "PRs: <url> [<url> ...]" listing every PR.
+              End it with exactly one line, either
+              "Verdict: ship it" or "Verdict: needs changes".
+
+    - name: merge
+      knightRef:
+        name: cluster-lead
+      dependsOn: [fixloop_cluster_coder]
+      when: '["fixloop_cluster_coder"].exists(s, steps[s].outcome == "Converged")'
+      timeoutSeconds: 3600
+      task: |
+        The review of {{ .Input }} passed.
+        {{ with .Steps.fixloop_cluster_coder }}{{ if eq .Outcome "Converged" }}Fix rounds: {{ .Iterations }}
+        Final review:
+        {{ .Output }}{{ end }}{{ end }}
+
+        Queue every PR on the review's "PRs:" line with `gh pr merge --auto --squash`
+        (approve it first if the repo requires an approval). A queued PR is a
+        finished merge: stop as soon as every PR is queued or already merged.
+        Never poll or wait for CI or the merge queue to finish.
+        Reply with one line per PR, "<url> queued", "<url> queued (position <n>)"
+        when the queue position is known, "<url> merged", or
+        "<url> closed|blocked: <reason>" when it could not be queued, and report
+        the same PRs in the structured prs[] with action "queued" or "merged".
+        Then a line "Fix rounds: <n>" and a last line
+        "Tiering: implement=<alias the plan chose> fix=fast review rounds=<n>"
+        (the alias is in the plan: {{ .Steps.plan.Output }}).
+
+    - name: escalate
+      knightRef:
+        name: cluster-lead
+      dependsOn: [fixloop_cluster_coder]
+      when: '["fixloop_cluster_coder"].exists(s, steps[s].outcome == "Exhausted") || !["implement_cluster_coder_cheap", "implement_cluster_coder_fast", "implement_cluster_coder_deep", "split_cluster_coder"].exists(s, steps[s].phase == "Succeeded")'
+      timeoutSeconds: 600
+      task: |
+        Escalate {{ .Input }} to a human.
+        {{ with .Steps.fixloop_cluster_coder }}{{ if eq .Outcome "Exhausted" }}The PR(s) still need changes after {{ .Iterations }} fix rounds. Last review:
+        {{ .Output }}{{ end }}{{ end }}
+        {{ if eq .Steps.review.Phase "Skipped" }}No implementation ran: the plan named no known coder/model. Plan:
+        {{ .Steps.plan.Output }}{{ end }}
+
+        Add the label `needs-human` (create it if missing) to the issue and to
+        every PR on the last review's "PRs:" line, and comment on each with the
+        last review (or the plan) and why it was escalated. Do not merge.
+        Reply with the URLs you labelled.

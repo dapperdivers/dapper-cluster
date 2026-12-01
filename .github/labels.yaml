@@ -41,3 +41,17 @@
   color: "370fb2"
 - name: hold
   color: "ee0701"
+# Round Table: the cluster table picks up rt:ready issues
+# (kubernetes/apps/roundtable/knights/app/roundtable-cluster.yaml)
+- name: rt:ready
+  color: "0e8a16"
+  description: Ready for the Round Table's cluster knights to pick up
+- name: rt:in-progress
+  color: "fbca04"
+  description: A Round Table chain is working on this
+- name: needs-human
+  color: "d93f0b"
+  description: The knights handed this back to the owner
+- name: breaking
+  color: "b60205"
+  description: Holds new knight work in this repository until merged or closed

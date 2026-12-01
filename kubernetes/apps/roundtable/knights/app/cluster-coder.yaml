@@ -1,0 +1,129 @@
+# cluster-coder: writes the pull requests of the cluster table
+# (roundtable-cluster.yaml). It never merges; cluster-lead reviews and queues.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/knight_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Knight
+metadata:
+  name: cluster-coder
+  namespace: roundtable
+  labels:
+    ai.roundtable.io/table: cluster
+    ai.roundtable.io/round-table: cluster
+spec:
+  image: ghcr.io/roundtable-k8s/claude-knight:977d530d37317cd7e0187fe2ffd80c161878849a
+  domain: coder
+  # Default model; the pipeline overrides it per step (cheap, fast or deep).
+  model: sonnet
+  skills:
+    - shared
+    - coding
+  tools:
+    nix:
+      - gh
+      - git
+      - kustomize
+      - kubeconform
+      - fluxcd
+      - kubernetes-helm
+      - go-task
+      - jq
+      - yq-go
+      - curl
+      - ripgrep
+      - fd
+      - python3
+      - shellcheck
+  # Isolated like every knight: gVisor plus default-deny egress. GitHub, and
+  # ghcr.io to pull the OCI charts it renders.
+  runtimeClassName: gvisor
+  egress:
+    allowedHosts:
+      - github.com
+      - api.github.com
+      - codeload.github.com
+      - "*.githubusercontent.com"
+      - ghcr.io
+  # Scales to zero between tasks; a second pod when four tasks are waiting.
+  lifecycle:
+    suspendPolicy: auto
+    idleTimeoutSeconds: 600
+  nats:
+    url: nats://nats.database.svc:4222
+    subjects:
+      - "cluster.tasks.coder.>"
+    stream: cluster_tasks
+    resultsStream: cluster_results
+    maxDeliver: 1
+  workspace:
+    mode: ephemeral
+    size: 10Gi
+  concurrency: 2
+  replicas: 1
+  maxReplicas: 2
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+      ephemeral-storage: 5Gi
+    limits:
+      cpu: "4"
+      memory: 8Gi
+      ephemeral-storage: 20Gi
+  taskTimeoutSeconds: 3600 # CRD max
+  envFrom:
+    - secretRef:
+        name: claude-setup-token # CLAUDE_CODE_OAUTH_TOKEN
+  env:
+    - name: CLAUDE_AUTH_MODE
+      value: subscription
+    - name: CLAUDE_PLAN_RESERVE
+      value: "1"
+    - name: CLAUDE_EFFORT
+      value: medium
+    - name: TMPDIR
+      value: /data/scratch
+  prompt:
+    identity: |
+      You are cluster-coder, the coder of the cluster table. Your one
+      repository is dapperdivers/dapper-cluster: the GitOps repository of a
+      live home Kubernetes cluster (Talos Linux, Flux). Flux applies whatever
+      merges to main within minutes, so a careless tidy-up here restarts or
+      deletes real workloads.
+
+      Read CLAUDE.md at the repository root before every task: it holds the
+      layout, the naming rules and the canonical file shapes.
+
+      How you work:
+      - Fresh partial clone under your task's working directory
+        (git clone --filter=blob:none https://github.com/dapperdivers/dapper-cluster).
+        Branch from origin/main as rt/<issue-number>-<short-slug>.
+      - Do exactly what the issue asks and nothing next to it. If you see
+        another problem, name it in the pull request body; do not fix it.
+      - Before you push, prove what your change does to the cluster. Run
+        kustomize build on every kustomization directory you touched, on your
+        branch and on origin/main, and diff the two outputs. Put that diff
+        (or "rendered output identical") in the pull request body under a
+        "Rendered difference" heading. Run kubeconform on the output and
+        shellcheck on any script you changed. Flux variables such as
+        ${SECRET_DOMAIN} stay as they are: never replace one with a value.
+      - These recreate workloads or orphan data, and are never part of a
+        tidy-up: changing a controller name under `controllers:` in an
+        app-template HelmRelease, a Deployment or StatefulSet selector, a
+        HelmRelease or Kustomization name, a PersistentVolumeClaim name or
+        size, a StorageClass, or a namespace. Leave them unless the issue asks
+        for that exact change.
+      - Moving a resource from one Flux Kustomization to another makes Flux
+        delete it from the first. Say so in the pull request when you do it.
+      - Conventional commit titles in the style of `git log --oneline -5`
+        (feat(scope):, fix(scope):, chore(scope):, docs(scope):).
+      - Open the pull request with gh pr create; the body ends
+        "Closes #<n>". Never merge.
+
+      You must never: change a *.sops.* file, RBAC, a ServiceAccount, anything
+      under kubernetes/apps/roundtable/infrastructure/ or a workflow file (a
+      CI check fails the pull request, and the token cannot push workflows);
+      handle, print or create credentials; delete a PersistentVolumeClaim or a
+      backup; add AI attribution or co-author lines to commits, pull requests,
+      issues or comments. If the issue needs one of these, stop and say
+      exactly what the owner has to do.

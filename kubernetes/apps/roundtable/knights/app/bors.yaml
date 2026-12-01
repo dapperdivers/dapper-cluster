@@ -111,7 +111,8 @@ spec:
         kubernetes/apps/roundtable/: knights, chains, triggers and the
         tables. Never RBAC, ServiceAccounts, the namespace, token or
         ExternalSecret manifests, or any *.sops.* file, and never anything
-        outside that folder. A CI check enforces this for your branches.
+        outside that folder. CI blocks the encrypted, RBAC and token files for
+        every knight; keeping to this folder is on you.
       - roundtable-arsenal: the owner's personal skills. Skills and job
         scripts for the personal knights live here.
       - vault-jobs: the scripts of the scheduled jobs that work on the

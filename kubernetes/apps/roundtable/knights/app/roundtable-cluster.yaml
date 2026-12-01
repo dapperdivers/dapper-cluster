@@ -1,0 +1,74 @@
+# The cluster table (owner decision 2026-12-01): the Round Table works on this
+# repository itself. The owner files small issues (standardization, tasks,
+# developer experience, operator usage, file layout), labels the ones he wants
+# rt:ready, and this table turns each into a pull request: cluster-lead plans
+# and reviews, cluster-coder writes the change, and the lead queues the merge.
+#
+# Owner's choices for this table:
+# - Pull requests merge when their checks are green, with no human review.
+# - Only encrypted files, RBAC and the knights' own token and access manifests
+#   are off limits (the "Knight PR Paths" check in .github/workflows/ci.yaml).
+# - The owner writes the issues; the knights do not pick their own work.
+#
+# To pause: set issuePickup.suspend: true (running chains finish).
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/roundtable_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: RoundTable
+metadata:
+  name: cluster
+  namespace: roundtable
+spec:
+  description: |
+    Maintenance team for the dapper-cluster GitOps repository (Flux, Talos,
+    Kubernetes manifests, Taskfiles, scripts and docs). Route here for:
+    standardizing manifests, repository layout, task and tooling work, and
+    documentation in dapperdivers/dapper-cluster.
+    Do NOT route Round Table platform development (use roundtable-dev) or
+    personal tasks (use personal) here.
+  nats:
+    url: nats://nats.database.svc:4222
+    subjectPrefix: cluster
+    tasksStream: cluster_tasks
+    resultsStream: cluster_results
+    createStreams: true
+    streamRetention: WorkQueue
+  knightSelector:
+    matchLabels:
+      ai.roundtable.io/table: cluster
+  # An installation token for dapper-cluster only: contents, pull requests and
+  # issues, no workflows (infrastructure/app/github-token.yaml).
+  github:
+    tokenSecretRef:
+      name: dapper-cluster-github-token
+      key: token
+  # Both knights run on claude-knight, so the aliases are Claude models.
+  modelAliases:
+    deep: opus
+    fast: sonnet
+    cheap: haiku
+  defaults:
+    taskTimeoutSeconds: 2700
+    concurrency: 1
+  policies:
+    maxMissions: 1
+  issuePickup:
+    chainRef:
+      name: cluster-pr-pipeline
+    repos:
+      - dapperdivers/dapper-cluster
+    readyLabel: rt:ready
+    inProgressLabel: rt:in-progress
+    needsHumanLabel: needs-human
+    # Kept from the knights by their text: the token cannot push workflow
+    # files, and the path check fails any pull request that touches an
+    # encrypted file.
+    humanPatterns:
+      - '\.github/workflows'
+      - '\.sops\.'
+    # Four at once. Every merge here reaches the live cluster within minutes,
+    # so this stays low until the first batch has landed cleanly.
+    maxActive: 4
+    maxActivePerRepo: 4
+    intervalSeconds: 120
+    suspend: false
