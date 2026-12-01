@@ -35,8 +35,13 @@ spec:
       - fd
       - python3
       - shellcheck
+      # Reads image and OCI chart metadata (tags, digests, labels) without
+      # pulling, to review Renovate pull requests.
+      - crane
   # Isolated like every knight: gVisor plus default-deny egress. GitHub, and
-  # ghcr.io to pull the OCI charts it renders.
+  # ghcr.io to pull the OCI charts it renders. The other hosts are the
+  # registries Renovate's image and OCI chart updates come from, with their
+  # token and blob hosts, so crane can read what a Renovate pull request bumps.
   runtimeClassName: gvisor
   egress:
     allowedHosts:
@@ -45,6 +50,27 @@ spec:
       - codeload.github.com
       - "*.githubusercontent.com"
       - ghcr.io
+      # Docker Hub: registry, token and blob hosts (index.docker.io is the
+      # name crane resolves docker.io to).
+      - index.docker.io
+      - registry-1.docker.io
+      - auth.docker.io
+      - production.cloudflare.docker.com
+      # Quay: registry and token host, blobs from its cdn*.quay.io hosts.
+      - quay.io
+      - "*.quay.io"
+      # registry.k8s.io redirects to Google Artifact Registry
+      # (<region>-docker.pkg.dev), which also serves goldilocks.
+      - registry.k8s.io
+      - "*.pkg.dev"
+      # LinuxServer's registry, which redirects to ghcr.io.
+      - lscr.io
+      # NVIDIA NGC (device plugin, dcgm-exporter).
+      - nvcr.io
+      # Giant Swarm's Azure registry (silence-operator chart).
+      - gsoci.azurecr.io
+      # Talos image factory (installer images).
+      - factory.talos.dev
     # Konflate, the in-cluster service that renders every pull request
     # through Flux (see mcpServers below).
     allowedServices:
