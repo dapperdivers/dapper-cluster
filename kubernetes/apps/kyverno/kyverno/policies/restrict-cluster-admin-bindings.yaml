@@ -1,0 +1,118 @@
+---
+# Three audit-only RBAC checks in one file (#5742), adapted from the kyverno/policies
+# library: other-vpol/restrict-binding-clusteradmin, other-vpol/restrict-escalation-verbs-roles
+# and other-vpol/restrict-wildcard-verbs. They are separate policies because they match
+# different kinds, and so each shows up as its own row in the PolicyReports.
+# No exclusions on purpose: Flux, Kyverno and operators legitimately hold these grants,
+# and the reports are the inventory.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-cluster-admin-bindings
+  annotations:
+    policies.kyverno.io/title: Restrict Bindings to cluster-admin
+    policies.kyverno.io/category: Security
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: RoleBinding, ClusterRoleBinding
+    policies.kyverno.io/description: >-
+      Reports RoleBindings and ClusterRoleBindings whose roleRef is the
+      cluster-admin ClusterRole, which allows any action on any resource.
+      Audit-only: it lists who holds cluster-admin and never blocks.
+      failurePolicy Ignore keeps a Kyverno outage from blocking RBAC changes.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [rolebindings, clusterrolebindings]
+  validations:
+    - expression: object.roleRef.name != 'cluster-admin'
+      messageExpression: >-
+        object.kind + ' ' + object.metadata.name +
+        ' binds the cluster-admin ClusterRole, which allows every action on every resource.'
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-escalation-verbs-roles
+  annotations:
+    policies.kyverno.io/title: Restrict Escalation Verbs in Roles
+    policies.kyverno.io/category: Security
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Role, ClusterRole
+    policies.kyverno.io/description: >-
+      Reports Roles and ClusterRoles with a rule that grants the verb bind,
+      escalate or impersonate, on any resource. These verbs let the holder
+      grant itself more than it has (bind, escalate on roles) or act as
+      another user, group or ServiceAccount (impersonate). A wildcard verb
+      ('*') also grants them; that case is reported by
+      restrict-wildcard-verbs, not here. Aggregated ClusterRoles without
+      rules pass (their parts are checked on their own). Audit-only; never
+      blocks. failurePolicy Ignore keeps a Kyverno outage from blocking RBAC
+      changes.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [roles, clusterroles]
+  variables:
+    # rules is optional (an aggregated ClusterRole may have none yet).
+    - name: escalationVerbs
+      expression: >-
+        (has(object.rules) ? object.rules : [])
+          .map(r, r.verbs.filter(v, v in ['bind', 'escalate', 'impersonate']))
+          .filter(vs, size(vs) > 0)
+          .map(vs, vs.join(', '))
+  validations:
+    - expression: size(variables.escalationVerbs) == 0
+      messageExpression: >-
+        object.kind + ' ' + object.metadata.name +
+        ' grants escalation verb(s): ' + variables.escalationVerbs.join('; ') +
+        '. bind, escalate and impersonate can lead to privilege escalation.'
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-wildcard-verbs
+  annotations:
+    policies.kyverno.io/title: Restrict Wildcard in Verbs
+    policies.kyverno.io/category: Security
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Role, ClusterRole
+    policies.kyverno.io/description: >-
+      Reports Roles and ClusterRoles with a rule whose verbs include the
+      wildcard '*', which grants every verb (including bind, escalate and
+      impersonate) on the rule's resources, today's and future ones.
+      Audit-only; never blocks. failurePolicy Ignore keeps a Kyverno outage
+      from blocking RBAC changes.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [rbac.authorization.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [roles, clusterroles]
+  validations:
+    - expression: >-
+        !has(object.rules) || !object.rules.exists(r, '*' in r.verbs)
+      messageExpression: >-
+        object.kind + ' ' + object.metadata.name +
+        ' has a rule with verbs: ["*"]. List the verbs the role needs instead.'
