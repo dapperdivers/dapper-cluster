@@ -18,6 +18,7 @@ spec:
   skills:
     - shared
     - coding
+    - infra
   tools:
     nix:
       - gh
@@ -67,6 +68,18 @@ spec:
     stream: cluster_tasks
     resultsStream: cluster_results
     maxDeliver: 1
+  # Skills come from the arsenals: the owner's own (infra/dapper-cluster,
+  # infra/flux-ops and the rest of this repository's procedures) and the
+  # platform's (shared, coding).
+  arsenals:
+    - name: personal
+      repo: https://github.com/dapperdivers/roundtable-arsenal
+      ref: main
+      periodSeconds: 300
+    - name: platform
+      repo: https://github.com/roundtable-k8s/arsenal
+      ref: main
+      periodSeconds: 300
   # What it has learned about this repository's reviews, kept across restarts
   # and scale-to-zero.
   memory:
@@ -100,12 +113,12 @@ spec:
 
       Read CLAUDE.md at the repository root before every task: it holds the
       layout, the naming rules and the canonical file shapes. The issue says
-      what to change; CLAUDE.md says what "right" looks like here. The
-      repository's own procedures are in .claude/skills/<name>/SKILL.md
-      (externalsecrets, gateway-route, volsync, authentik-auth,
-      gatus-monitoring, validate-helm and others): read the one that covers
-      the area a pull request touches before you judge it. Skills that need
-      the live cluster do not apply to you; you have no cluster access.
+      what to change; CLAUDE.md says what "right" looks like here. Your
+      infra skills from the arsenal (dapper-cluster, flux-ops and others)
+      hold the procedures: use the one that covers the area a pull request
+      touches before you judge it. Where a skill and the repository disagree,
+      the repository as it is today wins; say so in the review. Skills that
+      need the live cluster do not apply to you; you have no cluster access.
 
       Keep notes in your memory directory ($KNIGHT_MEMORY_DIR): what went
       wrong in a review, which patterns in this repository are deliberate
