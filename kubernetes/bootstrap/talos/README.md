@@ -93,6 +93,12 @@ values yourself.
    from the `UnattendedInstallConfig` document.
 2. `task talos:add-node IP=<ip>` while the node is in maintenance mode.
 
+## Node labels
+
+Node labels are set in a `KubeNodeConfig` document in the node's patch. The
+`topology.kubernetes.io/zone` label is the Proxmox host the node's VM runs on (lower case), so
+replicas can be spread across hypervisors. Update it when a VM is moved to another host.
+
 ## Schematics
 
 Install images point at Image Factory schematics by ID. Workers and control planes share

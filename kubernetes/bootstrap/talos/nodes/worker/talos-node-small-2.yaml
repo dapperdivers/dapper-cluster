@@ -9,6 +9,11 @@ provisioning:
   wipe: false
 ---
 apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  topology.kubernetes.io/zone: proxmox-04
+---
+apiVersion: v1alpha1
 kind: HostnameConfig
 auto: "off"
 hostname: talos-node-small-2

@@ -11,6 +11,8 @@ provisioning:
 apiVersion: v1alpha1
 kind: KubeNodeConfig
 labels:
+  topology.kubernetes.io/zone: proxmox-03
+  node.chelonianlabs.com/size: large
   hardware.cluster.io/gpu: "p100"
   nvidia.com/gpu.present: "true"
   nvidia.com/mps.capable: "true"

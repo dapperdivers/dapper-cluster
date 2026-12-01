@@ -21,6 +21,8 @@ provisioning:
 apiVersion: v1alpha1
 kind: KubeNodeConfig
 labels:
+  topology.kubernetes.io/zone: proxmox-03
+  node.chelonianlabs.com/size: large
   workload.cluster.io/agent-sandbox: "true"
 ---
 apiVersion: v1alpha1
