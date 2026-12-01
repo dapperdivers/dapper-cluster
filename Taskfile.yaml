@@ -20,6 +20,7 @@ env:
 includes:
   bootstrap: .taskfiles/bootstrap
   kubernetes: .taskfiles/kubernetes
+  rook: .taskfiles/rook
   talos: .taskfiles/talos
   volsync: .taskfiles/volsync
   yaml: .taskfiles/yaml
