@@ -12,6 +12,7 @@ resources:
   - ./require-probes.yaml
   - ./require-ro-rootfs.yaml
   - ./require-storageclass.yaml
+  - ./restrict-cluster-admin-bindings.yaml
   - ./restrict-latest-tag.yaml
   - ./verify-home-operations-images.yaml
   - ./volsync-repository-mkdir.yaml
