@@ -22,3 +22,5 @@ spec:
     controller:
       replicas: 1
       priorityClassName: system-cluster-critical
+      serviceMonitor:
+        create: true
