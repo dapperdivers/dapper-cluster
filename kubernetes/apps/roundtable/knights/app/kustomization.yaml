@@ -47,6 +47,8 @@ resources:
   - trigger-upstream-watch.yaml
   # Weekly check of the live cluster for unused and mis-sized things (#5680): files issues only
   - trigger-cluster-unused-check.yaml
+  # Every 15 minutes: did what the table merged roll out? Reverts through git if not (#5771)
+  - trigger-rollout-check.yaml
   # The orchestrator knight (roundtable-k8s/roundtable#607)
   - merlin.yaml
   - chain-merlin-check.yaml
