@@ -40,9 +40,16 @@ spec:
         Do one unused and mis-sized check over the live dapper-cluster. Use the
         cluster-unused-check skill.
 
-        1. Run the collector from the cluster-unused-check skill. If it reports
-           that it cannot list something, reply that the run FAILED, quote the
-           message and stop.
+        1. Run the collector from the cluster-unused-check skill with
+           --vpa-memory-floor 100Mi. This cluster's VPA recommender runs with
+           --pod-recommendation-min-memory-mb=100 (check with
+           kubectl get deploy goldilocks-vpa-recommender -n observability -o
+           jsonpath='{.spec.template.spec.containers[0].args}' and use its
+           value if it has changed). The collector's default is 250Mi; with it,
+           about 80 tiny containers whose target is only the floor are flagged
+           as mis-sized.
+           If the collector reports that it cannot list something, reply that
+           the run FAILED, quote the message and stop.
         2. Read cluster-unused-check.md in your memory directory ($KNIGHT_MEMORY_DIR)
            for what you reported in earlier weeks and what the owner decided
            (kept on purpose, declined).
