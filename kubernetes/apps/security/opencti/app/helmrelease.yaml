@@ -46,6 +46,11 @@ spec:
       extraEnv:
         - name: REDIS__TRIMMING
           value: "200000"
+        # OpenSearch here is a single node, so a replica can never be placed.
+        # Read from elasticsearch:number_of_replicas in opencti-graphql
+        # src/database/engine.ts at 7.261119.0 (not in the docs).
+        - name: ELASTICSEARCH__NUMBER_OF_REPLICAS
+          value: "0"
       resources:
         requests:
           cpu: 500m
@@ -128,8 +133,9 @@ spec:
         limits:
           memory: 1Gi
 
-    # Low-volume feeds only. Left out on purpose: AlienVault (needed 8Gi),
-    # MalwareBazaar, URLhaus and ThreatFox (two-hourly).
+    # Low-volume feeds only. AlienVault is included in a narrow form (see
+    # below). Left out on purpose: MalwareBazaar, URLhaus and ThreatFox
+    # (two-hourly).
     connectors:
       cisa-known-exploited-vulnerabilities:
         enabled: true
