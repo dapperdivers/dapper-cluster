@@ -38,7 +38,7 @@ spec:
     # project's own (kedacore.github.io, nats-io.github.io, repos.emqx.io) are
     # allowed as a whole host. To allow a new source, add one line here.
     - name: allowedPrefixes
-      expression: >-
+      expression: |-
         [
           'https://github.com/dapperdivers/',
           'https://github.com/kubernetes-sigs/',
@@ -74,7 +74,7 @@ spec:
         ]
     # A Bucket has an endpoint (host[:port]) and a bucketName instead of a url.
     - name: source
-      expression: >-
+      expression: |-
         object.kind == 'Bucket'
         ? (object.?spec.?insecure.orValue(false) ? 'http://' : 'https://') +
           object.?spec.?endpoint.orValue('') + '/' + object.?spec.?bucketName.orValue('')
