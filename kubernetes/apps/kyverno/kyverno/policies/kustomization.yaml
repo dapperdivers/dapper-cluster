@@ -9,6 +9,7 @@ resources:
   - ./postgres-init
   - ./require-drop-all.yaml
   - ./require-memory-resources.yaml
+  - ./require-probes.yaml
   - ./require-storageclass.yaml
   - ./restrict-latest-tag.yaml
   - ./verify-home-operations-images.yaml

@@ -1,0 +1,67 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-probes
+  annotations:
+    policies.kyverno.io/title: Require Probes
+    policies.kyverno.io/category: Best Practices
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Reports Pods with a container or sidecar container (an initContainer
+      with restartPolicy Always) that has none of livenessProbe,
+      readinessProbe or startupProbe. Without a probe the kubelet cannot tell
+      a hung container from a working one, and a Service sends traffic to it
+      before it is ready. Only Pods whose controller is a ReplicaSet (a
+      Deployment's Pods), StatefulSet or DaemonSet are checked: Jobs and
+      CronJobs run to completion and need no probes, and Pods owned by an
+      operator's own kind are not checked. Plain initContainers and ephemeral
+      containers are skipped because Kubernetes forbids probes on them.
+      Audit-only: it is a check that shows where the gaps are, and vendor
+      charts the repository does not control will appear in the report, so it
+      never blocks. failurePolicy Ignore keeps a Kyverno outage from blocking
+      pod creation. Adapted from kyverno/policies
+      best-practices-vpol/require-probes.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  # A Deployment's Pod is owned by its ReplicaSet, so ReplicaSet stands for
+  # Deployment here. Pods of Jobs, CronJobs (via Job) and bare Pods are skipped.
+  matchConditions:
+    - name: owned-by-long-running-controller
+      expression: >-
+        has(object.metadata.ownerReferences) &&
+        object.metadata.ownerReferences.exists(o,
+          has(o.controller) && o.controller &&
+          o.kind in ['ReplicaSet', 'StatefulSet', 'DaemonSet'])
+  variables:
+    - name: containers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ?
+          object.spec.initContainers.filter(c,
+            has(c.restartPolicy) && c.restartPolicy == 'Always') : [])
+    - name: noProbe
+      expression: >-
+        variables.containers.filter(c,
+          !has(c.livenessProbe) && !has(c.readinessProbe) &&
+          !has(c.startupProbe)).map(c, c.name)
+  validations:
+    - expression: size(variables.noProbe) == 0
+      messageExpression: >-
+        'Container(s) with no liveness, readiness or startup probe: ' +
+        variables.noProbe.join(', ') +
+        '. Add at least one probe.'
