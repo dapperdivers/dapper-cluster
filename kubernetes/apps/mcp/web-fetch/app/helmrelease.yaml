@@ -34,7 +34,7 @@ spec:
             # pure-Python (keeps text and headings, drops link targets).
             image:
               repository: ghcr.io/dapperdivers/mcp-servers
-              tag: 2026.11.25.8@sha256:01cf3f3c00d9c717ff226b3d3e6386f5ac3f4af450be85fd6ddcc8d8e83470c2
+              tag: 2026.12.01.10@sha256:4158d3ec80b21f7c634c59568525e573c4013d6a27500ebf0ba1ee3950cbb6a7
             args: [web-fetch]
             env:
               TZ: ${TIME_ZONE}
