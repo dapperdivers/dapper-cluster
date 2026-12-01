@@ -1,0 +1,54 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-drop-all
+  annotations:
+    policies.kyverno.io/title: Require Drop All Capabilities
+    policies.kyverno.io/category: Best Practices
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Reports Pods with a container, initContainer or ephemeralContainer whose
+      securityContext.capabilities.drop does not include ALL. Capabilities
+      grant privileged actions without full root; dropping ALL and adding back
+      only what is needed keeps a container to what it uses. The match is the
+      exact string ALL, as the container runtime and the Pod Security
+      Standards expect. Adapted from the kyverno/policies
+      best-practices-vpol/require-drop-all library policy. Audit-only: it is a
+      check that shows where the gaps are, and vendor charts the repository
+      does not control will appear in the report, so it never blocks.
+      failurePolicy Ignore keeps a Kyverno outage from blocking pod creation.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: >-
+        object.spec.containers +
+        object.spec.?initContainers.orValue([]) +
+        object.spec.?ephemeralContainers.orValue([])
+    # securityContext, capabilities and drop may each be absent.
+    - name: noDropAll
+      expression: >-
+        variables.containers.filter(c,
+        !c.?securityContext.?capabilities.?drop.orValue([]).exists(d, d == 'ALL')
+        ).map(c, c.name)
+  validations:
+    - expression: size(variables.noDropAll) == 0
+      messageExpression: >-
+        'Container(s) ' + variables.noDropAll.join(', ') +
+        ' do not drop ALL capabilities. Set securityContext.capabilities.drop: ["ALL"]
+        and add back only the capabilities the container needs.'

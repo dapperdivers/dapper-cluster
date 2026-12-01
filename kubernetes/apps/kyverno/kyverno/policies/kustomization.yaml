@@ -3,9 +3,15 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - ./forbid-cpu-limits.yaml
   - ./httproute-authentik-forward-auth.yaml
+  - ./pdb-maxunavailable.yaml
   - ./postgres-init
+  - ./require-drop-all.yaml
   - ./require-memory-resources.yaml
+  - ./require-probes.yaml
+  - ./require-ro-rootfs.yaml
+  - ./require-storageclass.yaml
   - ./restrict-latest-tag.yaml
   - ./verify-flux-sources.yaml
   - ./verify-home-operations-images.yaml

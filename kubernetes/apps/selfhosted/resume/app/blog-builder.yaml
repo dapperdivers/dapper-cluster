@@ -44,7 +44,7 @@ spec:
           concurrencyPolicy: Forbid
           activeDeadlineSeconds: 900
           successfulJobsHistory: 1
-          failedJobsHistory: 2
+          failedJobsHistory: 1
         containers:
           app:
             image:

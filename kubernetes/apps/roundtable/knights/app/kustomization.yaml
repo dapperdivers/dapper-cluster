@@ -45,6 +45,8 @@ resources:
   - trigger-renovate-review.yaml
   # Weekly look at onedr0p/home-ops for changes worth adopting (#5646): proposes issues only
   - trigger-upstream-watch.yaml
+  # Weekly check of the live cluster for unused and mis-sized things (#5680): files issues only
+  - trigger-cluster-unused-check.yaml
   # The orchestrator knight (roundtable-k8s/roundtable#607)
   - merlin.yaml
   - chain-merlin-check.yaml

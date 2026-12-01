@@ -1,0 +1,54 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-ro-rootfs
+  annotations:
+    policies.kyverno.io/title: Require Read-Only Root Filesystem
+    policies.kyverno.io/category: Best Practices
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Reports Pods with a container, initContainer or ephemeralContainer that
+      does not set securityContext.readOnlyRootFilesystem to true. A writable
+      root filesystem lets a compromised process change the binaries and
+      configuration it runs from; mount an emptyDir for paths that need writes.
+      Adapted from the kyverno/policies best-practices-vpol require-ro-rootfs
+      policy. Audit-only: it is a check that shows where the gaps are, and
+      vendor charts the repository does not control will appear in the report,
+      so it never blocks. failurePolicy Ignore keeps a Kyverno outage from
+      blocking pod creation.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
+    # securityContext and readOnlyRootFilesystem may each be absent.
+    - name: writable
+      expression: >-
+        variables.containers.filter(c,
+        !(has(c.securityContext) &&
+        has(c.securityContext.readOnlyRootFilesystem) &&
+        c.securityContext.readOnlyRootFilesystem == true)).map(c, c.name)
+  validations:
+    - expression: size(variables.writable) == 0
+      messageExpression: >-
+        'Container(s) without a read-only root filesystem: ' +
+        variables.writable.join(', ') +
+        '. Set securityContext.readOnlyRootFilesystem: true.'
