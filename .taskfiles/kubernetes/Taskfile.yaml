@@ -29,6 +29,14 @@ tasks:
       - kubectl node-shell --version
       - which kubectl
 
+  vpa-recommendations:
+    desc: Compare Goldilocks/VPA recommendations with HelmRelease resources [OUT=optional dir for raw JSON]
+    cmd: "{{.ROOT_DIR}}/scripts/vpa-recommendations.sh {{.OUT}}"
+    vars:
+      OUT: '{{.OUT | default ""}}'
+    preconditions:
+      - which kubectl jq yq
+
   sync-secrets:
     desc: Sync all ExternalSecrets
     cmds:
