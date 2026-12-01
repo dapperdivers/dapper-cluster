@@ -29,6 +29,31 @@ spec:
       retries: 3
   rollback:
     disableWait: true
+  # The dashboard only reads the vault, but the chart marks just the container's
+  # mount read-only, not the pod's volume. The kubelet applies a pod's fsGroup to
+  # any volume that is not read-only, and the dashboard's is 65532: on
+  # 2026-11-30, when it first mounted the owner's vault, every file in it changed
+  # group (the next vault job changed them back). A read-only volume is left
+  # alone. Drop this once the chart sets it (dashboard.vault has no such value).
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: roundtable-operator-dashboard
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: roundtable-operator-dashboard
+              spec:
+                template:
+                  spec:
+                    volumes:
+                      - name: vault
+                        persistentVolumeClaim:
+                          claimName: obsidian-second-brain
+                          readOnly: true
   values:
     # Images are pinned by full git SHA (immutable tags) from the
     # roundtable-k8s org registry.
