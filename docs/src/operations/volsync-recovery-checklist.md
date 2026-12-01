@@ -1,6 +1,6 @@
 # VolSync Recovery Checklist
 
-A generic checklist for recovering VolSync backups/restores when PVCs are stuck `Pending` or CSI reports operation locks. For the full step-by-step CSI operation-lock fix, see [VolSync CSI Operation Locks](../playbooks/volsync-csi-operation-locks.md).
+A generic checklist for recovering VolSync backups/restores when PVCs are stuck `Pending` or CSI reports operation locks. For the full step-by-step CSI operation-lock fix, see [VolSync CSI Operation Locks](volsync-csi-operation-locks.md).
 
 ## 🚨 Quick fix
 
