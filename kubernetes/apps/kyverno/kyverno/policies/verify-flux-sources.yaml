@@ -1,0 +1,110 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: verify-flux-sources
+  annotations:
+    policies.kyverno.io/title: Verify Flux Sources
+    policies.kyverno.io/category: Flux
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: GitRepository, HelmRepository, OCIRepository, Bucket
+    policies.kyverno.io/description: >-
+      Audit only: reports Flux OCIRepositories, GitRepositories,
+      HelmRepositories and Buckets whose URL is not under an allowed owner
+      prefix (allowedPrefixes below). Adapted from the library's
+      flux-vpol/verify-flux-sources, with one list for all kinds. URLs with
+      a query, fragment, userinfo, percent-escapes or ./.. path segments are
+      reported too, so a prefix cannot be sidestepped. Blocks nothing;
+      failurePolicy Ignore keeps a Kyverno outage from blocking Flux.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [source.toolkit.fluxcd.io]
+        apiVersions: [v1, v1beta2]
+        operations: [CREATE, UPDATE]
+        resources: [gitrepositories, helmrepositories, ocirepositories, buckets]
+  variables:
+    # Allowed source prefixes, by owner (scheme://host/owner/), lowercase, with
+    # a trailing slash. Built from what the repository used when this was added:
+    #   grep -rhoE "oci://[a-z0-9.-]+/[A-Za-z0-9_-]+" kubernetes | sort -u
+    # plus every GitRepository and HelmRepository url (the flux-system
+    # GitRepository comes from flux-operator/instance/helm-values.yaml).
+    # gsoci.azurecr.io is narrowed to charts/giantswarm/. Hosts that are one
+    # project's own (kedacore.github.io, nats-io.github.io, repos.emqx.io) are
+    # allowed as a whole host. To allow a new source, add one line here.
+    - name: allowedPrefixes
+      expression: |-
+        [
+          'https://github.com/dapperdivers/',
+          'https://github.com/kubernetes-sigs/',
+          'https://kedacore.github.io/',
+          'https://nats-io.github.io/',
+          'https://repos.emqx.io/',
+          'oci://docker.io/envoyproxy/',
+          'oci://ghcr.io/actions/',
+          'oci://ghcr.io/bjw-s-labs/',
+          'oci://ghcr.io/cloudnative-pg/',
+          'oci://ghcr.io/controlplaneio-fluxcd/',
+          'oci://ghcr.io/coredns/',
+          'oci://ghcr.io/dapperdivers/',
+          'oci://ghcr.io/external-secrets/',
+          'oci://ghcr.io/fluent/',
+          'oci://ghcr.io/goauthentik/',
+          'oci://ghcr.io/grafana/',
+          'oci://ghcr.io/home-operations/',
+          'oci://ghcr.io/intel/',
+          'oci://ghcr.io/k8s-gateway/',
+          'oci://ghcr.io/kyverno/',
+          'oci://ghcr.io/piraeusdatastore/',
+          'oci://ghcr.io/prometheus-community/',
+          'oci://ghcr.io/rook/',
+          'oci://ghcr.io/roundtable-k8s/',
+          'oci://ghcr.io/spegel-org/',
+          'oci://ghcr.io/stakater/',
+          'oci://ghcr.io/victoriametrics/',
+          'oci://gsoci.azurecr.io/charts/giantswarm/',
+          'oci://quay.io/cilium/',
+          'oci://quay.io/jetstack/',
+          'oci://registry.k8s.io/nfd/'
+        ]
+    # A Bucket has an endpoint (host[:port]) and a bucketName instead of a url.
+    - name: source
+      expression: |-
+        object.kind == 'Bucket'
+        ? (object.?spec.?insecure.orValue(false) ? 'http://' : 'https://') +
+          object.?spec.?endpoint.orValue('') + '/' + object.?spec.?bucketName.orValue('')
+        : object.?spec.?url.orValue('')
+    # Lowercased (GitHub owners are case-insensitive: the flux-system source is
+    # github.com/DapperDivers/...), with a trailing slash so an exact owner
+    # URL still matches its prefix.
+    - name: normalized
+      expression: variables.source.lowerAscii() + '/'
+    - name: schemeSplit
+      expression: variables.normalized.split('://')
+    # Everything after scheme://host, split on '/'.
+    - name: pathSegments
+      expression: >-
+        size(variables.schemeSplit) == 2
+        ? variables.schemeSplit[1].split('/').slice(1, size(variables.schemeSplit[1].split('/')))
+        : []
+    - name: wellFormed
+      expression: >-
+        size(variables.schemeSplit) == 2 &&
+        !variables.schemeSplit[1].split('/')[0].contains('@') &&
+        !variables.normalized.contains('?') &&
+        !variables.normalized.contains('#') &&
+        !variables.normalized.contains('%') &&
+        variables.pathSegments.all(s, s != '.' && s != '..')
+  validations:
+    - expression: >-
+        variables.wellFormed &&
+        variables.allowedPrefixes.exists(p, variables.normalized.startsWith(p))
+      messageExpression: >-
+        object.kind + ' source ' + variables.source + ' is not under an allowed
+        prefix in verify-flux-sources (or uses a query, fragment, userinfo,
+        escape or ./.. segment). Add the owner to allowedPrefixes if it is trusted.'

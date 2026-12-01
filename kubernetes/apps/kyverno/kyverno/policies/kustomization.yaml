@@ -14,6 +14,7 @@ resources:
   - ./require-storageclass.yaml
   - ./restrict-cluster-admin-bindings.yaml
   - ./restrict-latest-tag.yaml
+  - ./verify-flux-sources.yaml
   - ./verify-home-operations-images.yaml
   - ./volsync-repository-mkdir.yaml
   - ./volsync-schedule-stagger.yaml
