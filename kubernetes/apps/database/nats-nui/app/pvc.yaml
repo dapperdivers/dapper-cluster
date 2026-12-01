@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolumeclaim.json
 ---
+# Not backed up on purpose: the UI's saved connections, re-creatable.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

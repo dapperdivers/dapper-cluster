@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolumeclaim.json
 ---
+# Not backed up on purpose: a synced copy of the notes vault; the source is elsewhere.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -11,6 +12,7 @@ spec:
       storage: 10Gi
   storageClassName: cephfs-shared
 ---
+# Not backed up on purpose: Syncthing identity for molt, re-creatable by re-pairing.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
