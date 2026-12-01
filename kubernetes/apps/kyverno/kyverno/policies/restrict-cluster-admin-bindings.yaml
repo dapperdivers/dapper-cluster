@@ -73,9 +73,9 @@ spec:
     - name: escalationVerbs
       expression: >-
         (has(object.rules) ? object.rules : [])
-          .map(r, r.verbs.filter(v, v in ['bind', 'escalate', 'impersonate']))
-          .filter(vs, size(vs) > 0)
-          .map(vs, vs.join(', '))
+        .map(r, r.verbs.filter(v, v in ['bind', 'escalate', 'impersonate']))
+        .filter(vs, size(vs) > 0)
+        .map(vs, vs.join(', '))
   validations:
     - expression: size(variables.escalationVerbs) == 0
       messageExpression: >-
