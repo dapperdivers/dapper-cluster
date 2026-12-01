@@ -123,6 +123,8 @@ spec:
             port: 12321
     route:
       app:
+        annotations:
+          authentik.home.arpa/forward-auth: "true"
         hostnames: ["zigbee-garage.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

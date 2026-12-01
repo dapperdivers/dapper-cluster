@@ -218,6 +218,46 @@ data:
       - model: authentik_core.application
         identifiers: { slug: frigate }
         attrs: { name: Frigate, group: home, provider: !KeyOf frigate-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/frigate.svg", meta_launch_url: "https://frigate.${SECRET_DOMAIN}" }
+      # esphome
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for ESPHome }
+        id: esphome-provider
+        attrs: { <<: *proxy, external_host: "https://esphome.${SECRET_DOMAIN}" }
+      - model: authentik_core.application
+        identifiers: { slug: esphome }
+        attrs: { name: ESPHome, group: home, provider: !KeyOf esphome-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/esphome.svg", meta_launch_url: "https://esphome.${SECRET_DOMAIN}" }
+      # node-red
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for Node-RED }
+        id: nodered-provider
+        attrs: { <<: *proxy, external_host: "https://node-red.${SECRET_DOMAIN}" }
+      - model: authentik_core.application
+        identifiers: { slug: node-red }
+        attrs: { name: Node-RED, group: home, provider: !KeyOf nodered-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/node-red.svg", meta_launch_url: "https://node-red.${SECRET_DOMAIN}" }
+      # zigbee2mqtt
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for Zigbee2MQTT }
+        id: zigbee-provider
+        attrs: { <<: *proxy, external_host: "https://zigbee.${SECRET_DOMAIN}" }
+      - model: authentik_core.application
+        identifiers: { slug: zigbee }
+        attrs: { name: Zigbee2MQTT, group: home, provider: !KeyOf zigbee-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/zigbee2mqtt.svg", meta_launch_url: "https://zigbee.${SECRET_DOMAIN}" }
+      # zigbee2mqtt-garage
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for Zigbee2MQTT Garage }
+        id: zigbeegarage-provider
+        attrs: { <<: *proxy, external_host: "https://zigbee-garage.${SECRET_DOMAIN}" }
+      - model: authentik_core.application
+        identifiers: { slug: zigbee-garage }
+        attrs: { name: Zigbee2MQTT Garage, group: home, provider: !KeyOf zigbeegarage-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/zigbee2mqtt.svg", meta_launch_url: "https://zigbee-garage.${SECRET_DOMAIN}" }
+      # home-assistant code-server — sidecar runs `--auth none` (a shell into the pod)
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for Home Assistant Code }
+        id: hasscode-provider
+        attrs: { <<: *proxy, external_host: "https://hass-code.${SECRET_DOMAIN}" }
+      - model: authentik_core.application
+        identifiers: { slug: hass-code }
+        attrs: { name: Home Assistant Code, group: home, provider: !KeyOf hasscode-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/coder.svg", meta_launch_url: "https://hass-code.${SECRET_DOMAIN}" }
       # Embedded outpost: disables the k8s Ingress AND declaratively owns the assigned-
       # provider list. Adding an app = its 2 entries above (with id:) + one !KeyOf line here.
       - model: authentik_outposts.outpost
@@ -268,3 +308,8 @@ data:
             - !KeyOf zigbeecode-provider
             - !KeyOf zigbeegaragecode-provider
             - !KeyOf natsnui-provider
+            - !KeyOf esphome-provider
+            - !KeyOf nodered-provider
+            - !KeyOf zigbee-provider
+            - !KeyOf zigbeegarage-provider
+            - !KeyOf hasscode-provider
