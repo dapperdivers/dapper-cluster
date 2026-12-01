@@ -4,7 +4,7 @@ Automatic PostgreSQL database and user initialization for HelmReleases using Kyv
 
 ## Overview
 
-This policy set provides a **3-annotation solution** to add postgres-init functionality to any HelmRelease. It automatically:
+This policy set provides a **3-annotation solution** to add postgres-init functionality to any app-template HelmRelease (one that sets `spec.values.controllers`). It automatically:
 
 1. ✅ Injects a postgres-init container
 2. ✅ Generates an ExternalSecret with credentials
@@ -21,7 +21,7 @@ This policy set provides a **3-annotation solution** to add postgres-init functi
 
 ## Usage
 
-Add these 3 annotations to any HelmRelease:
+Add these 3 annotations to any app-template HelmRelease (`spec.values.controllers`). Vendor-chart HelmReleases are not patched: authentik writes its `init-db` container by hand (see below).
 
 ```yaml
 apiVersion: helm.toolkit.fluxcd.io/v2

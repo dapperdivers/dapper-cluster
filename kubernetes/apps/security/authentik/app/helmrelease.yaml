@@ -78,6 +78,12 @@ spec:
       volumeMounts:
         - mountPath: /media
           name: authentik-media
+      # init-db is written by hand on purpose. The Kyverno postgres-init policy
+      # (policies/postgres-init) only patches app-template HelmReleases
+      # (spec.values.controllers), and authentik is a vendor chart. Do not add the
+      # postgres-init.home.arpa/* annotations here: they would generate an unused
+      # authentik-postgres-init ExternalSecret and inject nothing. Its INIT_POSTGRES_*
+      # keys come from the authentik-postgres ExternalSecret.
       initContainers:
         - name: init-db
           image: ghcr.io/home-operations/postgres-init:19.0@sha256:b49e2f1f373d932ab41614633ac89fa506e5d21bb13cc18d9c96ca026e51f502
