@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+set: [pipefail]
+
+tasks:
+  ceph:
+    desc: Run a ceph command in the Rook toolbox [-- <ceph args>, default "status"]
+    interactive: true
+    cmd: kubectl --namespace rook-ceph exec -it deploy/rook-ceph-tools -- ceph {{.CLI_ARGS | default "status"}}
+    preconditions:
+      - kubectl --namespace rook-ceph get deploy rook-ceph-tools
+      - which kubectl
