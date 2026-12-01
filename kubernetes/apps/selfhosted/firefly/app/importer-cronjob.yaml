@@ -11,7 +11,7 @@ metadata:
   name: firefly-importer-cron
 spec:
   schedule: "0 11 * * *" # daily 11:00 (after overnight bank posting + SimpleFIN refresh)
-  timeZone: America/Chicago
+  timeZone: ${TIME_ZONE}
   suspend: false
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 300
@@ -37,7 +37,7 @@ spec:
                 - name: IMPORT_DIR_ALLOWLIST
                   value: "/import"
                 - name: TZ
-                  value: America/Chicago
+                  value: ${TIME_ZONE}
                 # Default is debug, which logs the SimpleFIN access URL
                 # (embedded credentials) on every request.
                 - name: LOG_LEVEL
