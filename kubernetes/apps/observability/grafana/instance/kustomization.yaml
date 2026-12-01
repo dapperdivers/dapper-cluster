@@ -26,11 +26,6 @@ configMapGenerator:
       - flux.json=dashboards/flux.json
     options:
       disableNameSuffixHash: true
-  - name: grafana-dashboard-ingress-nginx
-    files:
-      - ingress-nginx.json=dashboards/ingress-nginx.json
-    options:
-      disableNameSuffixHash: true
   - name: grafana-dashboard-alert-history
     files:
       - alert-history.json=dashboards/alert-history.json
