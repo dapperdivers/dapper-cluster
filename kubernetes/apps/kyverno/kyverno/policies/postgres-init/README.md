@@ -143,7 +143,7 @@ data:
 
 **Renovate automatically:**
 
-- ✅ Detects the image in the ConfigMap
+- ✅ Detects the image in the ConfigMap (the "Track the postgres-init image in the Kyverno ConfigMap" custom manager in `.renovate/customManagers.json5`)
 - ✅ Creates PRs when new versions are available
 - ✅ Updates all apps cluster-wide via single ConfigMap change
 

@@ -28,5 +28,18 @@
       ],
       datasourceTemplate: "docker",
     },
+    {
+      // The postgres-init ConfigMap (Kyverno policy) splits the image into
+      // `image-repository:` and `image-tag:` keys, which the docker manager and
+      // the annotation preset don't read. Untracked, it sat on 17.6 while the
+      // cluster runs PostgreSQL 18.
+      customType: "regex",
+      description: "Track the postgres-init image in the Kyverno ConfigMap",
+      managerFilePatterns: ["/(^|/)kubernetes/.+\\.ya?ml$/"],
+      matchStrings: [
+        "image-repository:\\s+(?<depName>\\S+)\\n\\s*image-tag:\\s+(?<currentValue>[^@\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?",
+      ],
+      datasourceTemplate: "docker",
+    },
   ],
 }
