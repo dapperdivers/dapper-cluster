@@ -85,6 +85,7 @@ spec:
     # Gateway API canary (parallel-run alongside the ingress above). TLS terminates
     # at the external Gateway; rules omitted -> defaults to the primary service.
     route:
+      # Auth: deliberately open, public test endpoint (no forward-auth, see #5662).
       app:
         hostnames:
           - "{{ .Release.Name }}.${SECRET_DOMAIN}"
