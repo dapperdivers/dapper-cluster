@@ -6,5 +6,12 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
     volsync.backube/privileged-movers: "true"
+    # Trial: VPA sets requests at pod creation only (Initial never evicts), within bounds.
+    # Containers are matched by "*"; limits in git stay (RequestsOnly).
+    goldilocks.fairwinds.com/vpa-resource-policy: >
+      { "containerPolicies": [ { "containerName": "*", "minAllowed": {
+      "cpu": "10m", "memory": "32Mi" }, "maxAllowed": { "cpu": "1",
+      "memory": "1Gi" }, "controlledValues": "RequestsOnly" } ] }
   labels:
     goldilocks.fairwinds.com/enabled: "true"
+    goldilocks.fairwinds.com/vpa-update-mode: initial

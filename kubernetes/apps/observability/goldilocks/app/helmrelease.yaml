@@ -37,7 +37,8 @@ spec:
     vpa:
       enabled: true
       recommender:
-        # Advisory-only (all VPAs are updateMode: Off) — no need for minute-fresh
+        # Advisory-only (VPAs are updateMode: Off) except in the `default`
+        # namespace, which runs Initial (trial) — no need for minute-fresh
         # recommendations. An hourly loop alone cuts status + checkpoint writes to
         # ~0.1/s (171 objects/hour), so default checkpoint storage is fine; the
         # Prometheus history backend was dropped (its queries assume the old
