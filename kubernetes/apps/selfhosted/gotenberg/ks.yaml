@@ -12,15 +12,6 @@ spec:
       app.kubernetes.io/name: *app
   components:
     - ../../../../flux/components/common
-  dependsOn:
-    - name: volsync
-      namespace: storage
-    - name: cloudnative-pg
-      namespace: database
-    - name: dragonfly-cluster
-      namespace: database
-    - name: external-secrets-stores
-      namespace: external-secrets
   path: ./kubernetes/apps/selfhosted/gotenberg/app
   prune: true
   sourceRef:
