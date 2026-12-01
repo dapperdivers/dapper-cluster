@@ -50,12 +50,19 @@ spec:
            with <!-- knight-review: <head sha> --> so the next run can tell it
            is done, and end it with exactly one line: "Verdict: merge",
            "Verdict: needs work" or "Verdict: needs owner".
+           The skill words its own verdict as Merge, "Merge, then check" or
+           Hold. Here: only a plain Merge can become "Verdict: merge".
+           "Merge, then check" is "Verdict: needs owner", with the thing to
+           check named. Hold is "Verdict: needs work" when the fix is a change
+           in this repository, otherwise "Verdict: needs owner".
         4. Act on the verdict:
            - merge: gh pr merge --auto --squash. Only when all of these hold:
              the update type is patch, minor or digest; CI is green; Konflate
              rendered it with no failures and no cautions; nothing in the
              release notes between the two versions touches anything this
-             repository sets or depends on.
+             repository sets or depends on. Queue at most two merges per
+             run: the rollout check watches them afterwards, and two is
+             what one check can follow.
            - needs work: open an issue in this repository that says what has
              to change here before the update can merge (which values, which
              file, why, with the upstream source), link it from the pull
