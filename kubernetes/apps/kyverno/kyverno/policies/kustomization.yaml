@@ -5,6 +5,7 @@ kind: Kustomization
 resources:
   - ./forbid-cpu-limits.yaml
   - ./httproute-authentik-forward-auth.yaml
+  - ./pdb-maxunavailable.yaml
   - ./postgres-init
   - ./require-memory-resources.yaml
   - ./restrict-latest-tag.yaml
