@@ -43,6 +43,9 @@ spec:
       # Cap the Redis event stream (stream.opencti). The default of 2,000,000
       # entries at ~3.5 KB each can exceed 5 GB and fill the shared Dragonfly,
       # which then rejects writes for every tenant. 200k entries is ~700 MB.
+      # Data retention is not set here: OpenCTI retention rules exist only in the
+      # application (Settings > Customization > Retention policies), not in
+      # configuration. The rules and their values are recorded in #5767.
       extraEnv:
         - name: REDIS__TRIMMING
           value: "200000"
