@@ -1,0 +1,79 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-image-registries
+  annotations:
+    policies.kyverno.io/title: Restrict Image Registries
+    policies.kyverno.io/category: Best Practices
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Reports Pods whose containers, initContainers or ephemeralContainers
+      pull from a registry host that is not on the allowedRegistries list. An
+      image with no registry host (nginx:1.27, library/nginx) is Docker Hub
+      and counts as docker.io. Adapted from the library's
+      best-practices-vpol/restrict-image-registries. Audit-only (#5688): it
+      blocks nothing; the owner reads the reports and decides later whether
+      it becomes Deny. failurePolicy Ignore keeps a Kyverno outage from
+      blocking pod creation.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    # Registry hosts the cluster pulls from today (#5744). Produced from the
+    # repository, not the live cluster: the host of every image reference in
+    # kubernetes/ (image:, repository: and registry: values), plus the
+    # default images of every chart the repository installs
+    # (helm show values / helm template on each OCIRepository at its pinned
+    # tag). Host-less references count as docker.io. Adding a registry is a
+    # one-line change here.
+    - name: allowedRegistries
+      expression: >-
+        [
+        'cr.fluentbit.io',
+        'docker.io',
+        'ghcr.io',
+        'gsoci.azurecr.io',
+        'lscr.io',
+        'mirror.gcr.io',
+        'nvcr.io',
+        'quay.io',
+        'reg.kyverno.io',
+        'registry.k8s.io',
+        'us-docker.pkg.dev'
+        ]
+    - name: images
+      expression: >-
+        object.spec.containers.map(c, c.image) +
+        object.spec.?initContainers.orValue([]).map(c, c.image) +
+        object.spec.?ephemeralContainers.orValue([]).map(c, c.image)
+    # The registry host is the first path segment when there is more than one
+    # segment and that segment looks like a host (has a dot or a port, or is
+    # localhost). Otherwise the image is on Docker Hub: nginx:1.27,
+    # library/nginx and bitnami/redis are all docker.io.
+    - name: disallowed
+      expression: >-
+        variables.images.filter(i,
+        !((size(i.split('/')) > 1 &&
+        (i.split('/')[0].contains('.') || i.split('/')[0].contains(':') ||
+        i.split('/')[0] == 'localhost') ? i.split('/')[0] : 'docker.io')
+        in variables.allowedRegistries))
+  validations:
+    - expression: size(variables.disallowed) == 0
+      messageExpression: >-
+        'Image(s) ' + variables.disallowed.join(', ') +
+        ' come from a registry that is not on the allowedRegistries list
+        of the restrict-image-registries policy.'
