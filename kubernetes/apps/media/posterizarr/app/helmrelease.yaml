@@ -51,6 +51,12 @@ spec:
               # -ContainerSchedule run at this time. Unset = "disabled" = the
               # watcher-only default, which never backfills the existing library.
               RUN_TIME: "05:00"
+            # No health endpoint: TCP readiness on the web port only. No
+            # liveness or startup probe, so a slow page never restarts the pod.
+            probes:
+              readiness:
+                enabled: true
+                port: 8000
             resources:
               requests:
                 cpu: 100m
