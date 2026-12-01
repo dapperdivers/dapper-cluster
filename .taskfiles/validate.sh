@@ -73,6 +73,8 @@ for d in "${dirs[@]}"; do
   out_base="$tmp/$key.base.yaml"
 
   base_ok=false
+  base_exists=false
+  [[ -f $wt/$d/kustomization.yaml ]] && base_exists=true
   if [[ -f $wt/$d/kustomization.yaml ]] && kustomize build "$wt/$d" >"$out_base" 2>"$tmp/base.err"; then
     base_ok=true
   fi
@@ -83,8 +85,8 @@ for d in "${dirs[@]}"; do
   fi
 
   if ! kustomize build "$root/$d" >"$out_branch" 2>"$tmp/branch.err"; then
-    if $base_ok; then
-      echo "FAIL: kustomize build works on the base but fails on the branch:"
+    if $base_ok || ! $base_exists; then
+      echo "FAIL: kustomize build fails on the branch (it worked on the base, or the directory is new):"
       sed 's/^/  /' "$tmp/branch.err"
       fail=1
     else
@@ -95,11 +97,11 @@ for d in "${dirs[@]}"; do
   fi
 
   # SOPS-encrypted documents carry a top-level `sops` key no schema allows; skip them.
-  if ! yq -N 'select(has("sops") | not)' "$out_branch" >"$out_branch.kc" 2>"$tmp/kc.out"; then
+  if ! yq 'select(has("sops") | not)' "$out_branch" >"$out_branch.filtered" 2>"$tmp/kc.out"; then
     echo "FAIL: could not filter SOPS documents from the rendered output:"
     sed 's/^/  /' "$tmp/kc.out"
     fail=1
-  elif ! kubeconform -strict -ignore-missing-schemas -summary "$out_branch.kc" >"$tmp/kc.out" 2>&1; then
+  elif ! kubeconform -strict -ignore-missing-schemas -summary - <"$out_branch.filtered" >"$tmp/kc.out" 2>&1; then
     echo "FAIL: kubeconform:"
     sed 's/^/  /' "$tmp/kc.out"
     fail=1
