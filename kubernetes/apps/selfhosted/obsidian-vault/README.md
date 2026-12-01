@@ -38,8 +38,10 @@ static PersistentVolume in their own namespace
 (`kubernetes/apps/roundtable/infrastructure/app/vault-hub.yaml`). There is one copy in the
 cluster: a knight sees what the hub has at once. What a knight writes reaches the owner's
 devices when the hub next scans the folder, which can take up to an hour; the CronJobs here
-ask the hub to rescan, the knights do not. If the vault volume is ever re-created (a VolSync
-restore), that PersistentVolume has to be pointed at the new one: the file says how.
+ask the hub to rescan, the knights do not. A restore with `task volsync:restore` writes
+into the existing volume and changes nothing here. Only if the vault's PVC is deleted and
+re-created (a rebuilt cluster) does that PersistentVolume have to be pointed at the new volume:
+the file says how.
 
 ## Jobs
 
