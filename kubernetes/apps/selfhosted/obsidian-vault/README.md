@@ -7,11 +7,11 @@ the vault.
 
 ## What is here
 
-| Folder                 | Flux Kustomization      | What it holds                                                                                                                      |
-| ---------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `vaults/second-brain/` | `obsidian-second-brain` | The vault's volume (`obsidian-second-brain`, CephFS, ReadWriteMany) and its hourly VolSync backup. One folder per vault.           |
-| `app/`                 | `obsidian-vault`        | The Syncthing hub (HelmRelease `obsidian-vault`), its config volume, and the secrets the jobs read.                                |
-| `jobs/`                | `vault-jobs`            | The jobs that run as Kubernetes CronJobs (HelmRelease `vault-jobs`), and the read-only ClusterRole Night Watch uses (`rbac.yaml`). |
+| Folder                 | Flux Kustomization      | What it holds                                                                                                                               |
+| ---------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vaults/second-brain/` | `obsidian-second-brain` | The vault's volume (`obsidian-second-brain`: the CephFS folder `/vaults/second-brain`) and its hourly VolSync backup. One folder per vault. |
+| `app/`                 | `obsidian-vault`        | The Syncthing hub (HelmRelease `obsidian-vault`), its config volume, and the secrets the jobs read.                                         |
+| `jobs/`                | `vault-jobs`            | The jobs that run as Kubernetes CronJobs (HelmRelease `vault-jobs`), and the read-only ClusterRole Night Watch uses (`rbac.yaml`).          |
 
 Related, outside this folder:
 
@@ -33,15 +33,20 @@ SOPS-encrypted Secret `obsidian-vault-secret`, so the jobs' copy of it cannot dr
 Each vault is mounted at `/data/<vault>` in the hub and `/vaults/<vault>` in the CronJobs. A
 vault that has no `.stfolder` marker is not synced yet, and every job skips it.
 
-The Round Table knights and the vault checks mount the same volume, at `/vault`, through a
-static PersistentVolume in their own namespace
+The vault is a folder with a fixed name on CephFS, `/vaults/second-brain`
+(`vaults/second-brain/volume.yaml`), attached by name the same way the VolSync repositories
+are. The Round Table knights and the vault checks mount the same folder, at `/vault`, through
+a PersistentVolume of the same shape in their own namespace
 (`kubernetes/apps/roundtable/infrastructure/app/vault-hub.yaml`). There is one copy in the
 cluster: a knight sees what the hub has at once. What a knight writes reaches the owner's
 devices when the hub next scans the folder, which can take up to an hour; the CronJobs here
-ask the hub to rescan, the knights do not. A restore with `task volsync:restore` writes
-into the existing volume and changes nothing here. Only if the vault's PVC is deleted and
-re-created (a rebuilt cluster) does that PersistentVolume have to be pointed at the new volume:
-the file says how.
+ask the hub to rescan, the knights do not.
+
+Nothing about the volume is generated, so nothing needs repointing. A restore with
+`task volsync:restore` writes into the same folder. On a rebuilt cluster both namespaces
+attach to the files already there, because Ceph runs outside the cluster; a restore is only
+for losing the files themselves. Backups read the live files (`VOLSYNC_COPYMETHOD: Direct`),
+since a volume attached this way cannot be snapshotted.
 
 ## Jobs
 

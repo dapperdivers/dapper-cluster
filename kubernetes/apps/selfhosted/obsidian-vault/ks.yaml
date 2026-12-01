@@ -1,8 +1,11 @@
 ---
-# One Kustomization per vault: each gets its own PVC (named ${APP}) with hourly local +
-# daily R2 restic backups, and restores itself from backup if the PVC is ever recreated.
-# To add a vault: copy this block + ./vaults/<name>/, then mount it in app/helmrelease.yaml
-# (Syncthing) and jobs/helmrelease.yaml (the jobs), and add the folder in the Syncthing UI. Its restic repo dir (/volsync/<name>) is created
+# One Kustomization per vault: each gets its own PVC (named ${APP}) on a named CephFS folder
+# (/vaults/<name>, see vaults/<name>/volume.yaml) with hourly local + daily R2 restic backups.
+# The folder outlives the PVC and the cluster, so nothing restores itself: after a rebuild the
+# PVC attaches to the files already there, and `task volsync:restore` is for losing the files.
+# To add a vault: copy this block + ./vaults/<name>/, create the folder (volume.yaml says how),
+# then mount it in app/helmrelease.yaml (Syncthing) and jobs/helmrelease.yaml (the jobs), and
+# add the folder in the Syncthing UI. Its restic repo dir (/volsync/<name>) is created
 # automatically by the kyverno volsync-repository-mkdir policy when the repository PV appears.
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -12,9 +15,10 @@ metadata:
   namespace: &namespace selfhosted
 spec:
   targetNamespace: *namespace
+  # The repository component only: the backups are listed in the vault's own
+  # kustomization, next to its volume.
   components:
     - ../../../../../flux/components/volsync/repository
-    - ../../../../../flux/components/volsync/operations
   commonMetadata:
     labels:
       app.kubernetes.io/name: *app
@@ -39,8 +43,10 @@ spec:
       VOLSYNC_SCHEDULE: "0 * * * *" # hourly: losing hours of changes here hurts
       VOLSYNC_CAPACITY: 10Gi
       VOLSYNC_CACHE_CAPACITY: 2Gi
-      VOLSYNC_STORAGECLASS: cephfs-shared
-      VOLSYNC_SNAPSHOTCLASS: cephfs-snapshot
+      # Direct: the backup reads the live files. A static CephFS volume cannot be
+      # snapshotted by the CSI driver; a note caught mid-write is right an hour later.
+      VOLSYNC_COPYMETHOD: Direct
+      VOLSYNC_STORAGECLASS: cephfs-static
       VOLSYNC_ACCESSMODES: ReadWriteMany # Syncthing + the vault CronJobs mount it together
       VOLSYNC_PUID: "1000"
       VOLSYNC_PGID: "1000"

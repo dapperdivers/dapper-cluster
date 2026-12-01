@@ -1,10 +1,13 @@
-# The owner's vault, as the knights and the vault checks mount it: the same
-# CephFS volume the Syncthing hub serves (PVC obsidian-second-brain in
-# selfhosted), reached from this namespace through a static PersistentVolume.
+# The owner's vault, as the knights, the dashboard and the vault checks mount
+# it: the folder /vaults/second-brain on CephFS, the same one the Syncthing hub
+# serves from selfhosted
+# (../../../selfhosted/obsidian-vault/vaults/second-brain/volume.yaml). Each
+# namespace attaches to the folder by name with its own PersistentVolume, as the
+# VolSync repositories do, so there is nothing to keep in step: a restore or a
+# rebuilt cluster changes nothing here.
+#
 # One copy: what a phone syncs to the hub, or a vault CronJob writes, a knight
-# sees at once, and the other way round. (Until 2026-11-30 the knights worked on
-# the copy OpenClaw's Syncthing keeps, which reached the hub up to an hour late
-# and collected sync conflicts.)
+# sees at once, and the other way round.
 #
 # Every pod that mounts this must either run with fsGroup 1000, as the hub and
 # the vault jobs do, or mount it read-only at the volume level
@@ -15,42 +18,32 @@
 # scans the folder (hourly): its watcher does not see other pods' writes on
 # CephFS. The owner accepted that delay.
 #
-# rootPath is the subvolume behind that PVC:
-#   kubectl get pv "$(kubectl get pvc -n selfhosted obsidian-second-brain -o jsonpath='{.spec.volumeName}')" \
-#     -o jsonpath='{.spec.csi.volumeAttributes.subvolumePath}'
-# A restore does not change it: `task volsync:restore` writes the backup into the
-# existing PVC, so the subvolume, and this path, stay the same. Only deleting
-# and re-creating that PVC (a rebuilt cluster, where it is populated from the
-# backup as a new volume) gives it a new subvolume. Then this path is stale:
-# update it, and because a PersistentVolume's source cannot be changed in place,
-# delete this PV and PVC so Flux re-creates them. A pod cannot mount a PVC from
-# another namespace, which is why this is a static PV and not the PVC itself.
-# persistentVolumeReclaimPolicy is Retain and the volume is static, so deleting
-# these objects never deletes the vault.
+# Retain plus a static volume: deleting these objects never deletes the vault.
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolume.json
 ---
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: roundtable-obsidian-second-brain
+  name: obsidian-second-brain-roundtable
 spec:
   capacity:
     storage: 10Gi
   accessModes:
     - ReadWriteMany
   persistentVolumeReclaimPolicy: Retain
-  storageClassName: cephfs-shared
+  storageClassName: cephfs-static
   csi:
     driver: rook-ceph.cephfs.csi.ceph.com
-    volumeHandle: roundtable-obsidian-second-brain-static
+    volumeHandle: obsidian-second-brain-roundtable
     volumeAttributes:
       clusterID: rook-ceph
       fsName: cephfs
-      mounter: kernel
       staticVolume: "true"
-      rootPath: /volumes/csi/csi-vol-5dc8aa8f-9f62-4c67-84d2-54fabf7ca228/e10b9d6a-c733-4d89-aecd-0c4c23d373b1
+      rootPath: /vaults/second-brain
+      pool: cephfs_data
+      mounter: kernel
     nodeStageSecretRef:
-      name: rook-csi-cephfs-node
+      name: rook-csi-cephfs-static
       namespace: rook-ceph
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolumeclaim.json
 ---
@@ -62,8 +55,8 @@ metadata:
 spec:
   accessModes:
     - ReadWriteMany
+  storageClassName: cephfs-static
   resources:
     requests:
       storage: 10Gi
-  storageClassName: cephfs-shared
-  volumeName: roundtable-obsidian-second-brain
+  volumeName: obsidian-second-brain-roundtable

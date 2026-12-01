@@ -1,7 +1,12 @@
 ---
-# Intentionally empty: the Flux Kustomization injects the volsync components, which
-# create the vault PVC (obsidian-second-brain) and its backup/restore resources.
+# The vault's volume is its own (volume.yaml: a named folder on CephFS). From the
+# shared VolSync component it takes only the two backups; the component's PVC and
+# its restore-on-create are left out, because this volume is never re-created
+# from a backup. The Flux Kustomization still injects the repository component.
 # yaml-language-server: $schema=https://json.schemastore.org/kustomization
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-resources: []
+resources:
+  - ./volume.yaml
+  - ../../../../../flux/components/volsync/operations/local
+  - ../../../../../flux/components/volsync/operations/remote
