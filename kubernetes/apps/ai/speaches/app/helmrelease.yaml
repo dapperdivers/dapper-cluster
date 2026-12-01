@@ -107,6 +107,7 @@ spec:
           http:
             port: *port
     route:
+      # Open on purpose: API called by other programs; a login page would break them.
       app:
         hostnames: ["speaches.${SECRET_DOMAIN}"]
         parentRefs:

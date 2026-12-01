@@ -238,6 +238,7 @@ spec:
             port: 22000
             protocol: TCP
     route:
+      # Open on purpose: has its own gateway token; clients connect by program.
       app:
         hostnames: ["molt.${SECRET_DOMAIN}"]
         parentRefs:
@@ -248,6 +249,8 @@ spec:
               - identifier: app
                 port: http
       syncthing:
+        annotations:
+          authentik.home.arpa/forward-auth: "true"
         hostnames: ["molt-syncthing.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal
