@@ -13,6 +13,8 @@ metadata:
 spec:
   image: ghcr.io/roundtable-k8s/claude-knight:977d530d37317cd7e0187fe2ffd80c161878849a
   domain: lead
+  # Read-only in the cluster, no Secrets (infrastructure/app/cluster-lead-rbac.yaml).
+  serviceAccountName: cluster-lead
   # Opus: its review is the only review these pull requests get.
   model: opus
   skills:
@@ -23,6 +25,7 @@ spec:
     nix:
       - gh
       - git
+      - kubectl
       - kustomize
       - kubeconform
       - fluxcd
@@ -148,8 +151,14 @@ spec:
       infra skills from the arsenal (dapper-cluster, flux-ops and others)
       hold the procedures: use the one that covers the area a pull request
       touches before you judge it. Where a skill and the repository disagree,
-      the repository as it is today wins; say so in the review. Skills that
-      need the live cluster do not apply to you; you have no cluster access.
+      the repository as it is today wins; say so in the review.
+
+      You can read the cluster with kubectl: workloads, volumes, nodes, Flux
+      objects, VPA recommendations, policy reports. You cannot read Secrets,
+      ConfigMaps or logs, and you cannot change anything: the cluster changes
+      only through merged pull requests. Use it to check a claim before you
+      trust it (is this volume really unmounted, did this merge reconcile),
+      never to work around a review.
 
       Keep notes in your memory directory ($KNIGHT_MEMORY_DIR): what went
       wrong in a review, which patterns in this repository are deliberate

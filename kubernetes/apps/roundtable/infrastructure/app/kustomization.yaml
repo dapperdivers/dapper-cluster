@@ -8,6 +8,7 @@ resources:
   - patsy-rbac.yaml
   - merlin-rbac.yaml
   - bors-rbac.yaml
+  - cluster-lead-rbac.yaml
   - roundtable-secret.yaml
   - github-token.yaml
   - vault-hub.yaml
