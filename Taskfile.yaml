@@ -23,8 +23,6 @@ includes:
   rook: .taskfiles/rook
   talos: .taskfiles/talos
   volsync: .taskfiles/volsync
-  yaml: .taskfiles/yaml
-  pod-logs: .taskfiles/pod-logs
 
 tasks:
   default: task --list

@@ -37,17 +37,6 @@ tasks:
     preconditions:
       - which kubectl jq yq
 
-  sync-secrets:
-    desc: Sync all ExternalSecrets
-    cmds:
-      - for: { var: SECRETS, split: "\n" }
-        cmd: kubectl --namespace {{splitList "," .ITEM | first}} annotate externalsecret {{splitList "," .ITEM | last}} force-sync="{{now | unixEpoch}}" --overwrite
-    vars:
-      SECRETS:
-        sh: kubectl get externalsecret --all-namespaces --no-headers --output=jsonpath='{range .items[*]}{.metadata.namespace},{.metadata.name}{"\n"}{end}'
-    preconditions:
-      - which kubectl
-
   sync:
     desc: Force-reconcile every resource of a kind [RESOURCE=hr|ks|gitrepo|ocirepo|es]
     cmds:
@@ -92,6 +81,40 @@ tasks:
       vars: [NS, KS]
     preconditions:
       - which flux kubectl
+
+  download-file:
+    desc: Download a file from a running pod [NS=default] [APP=required] [FILE_PATH=required] [OUTPUT_FILE=optional]
+    summary: |
+      Download a file from a running Kubernetes pod (found via the
+      app.kubernetes.io/name label).
+
+      Usage:
+        task kubernetes:download-file APP=kometa NS=media FILE_PATH=/config/logs/meta.log
+        task kubernetes:download-file APP=sonarr NS=media FILE_PATH=/config/logs/sonarr.txt OUTPUT_FILE=./sonarr.log
+    cmd: |
+      POD=$(kubectl get pods --namespace {{.NS}} -l app.kubernetes.io/name={{.APP}} -o jsonpath='{.items[0].metadata.name}' 2>/dev/null)
+
+      if [ -z "$POD" ]; then
+        echo "❌ No running pod found for app '{{.APP}}' in namespace '{{.NS}}'"
+        echo "Available pods in namespace {{.NS}}:"
+        kubectl get pods --namespace {{.NS}}
+        exit 1
+      fi
+
+      echo "📥 Downloading {{.FILE_PATH}} from pod $POD ({{.APP}}) in namespace {{.NS}}"
+      echo "💾 Saving to {{.OUTPUT_FILE}}"
+
+      kubectl cp {{.NS}}/$POD:{{.FILE_PATH}} {{.OUTPUT_FILE}}
+      echo "✅ File downloaded to {{.OUTPUT_FILE}} ($(du -h {{.OUTPUT_FILE}} | cut -f1))"
+    vars:
+      NS: '{{.NS | default "default"}}'
+      OUTPUT_FILE: '{{.OUTPUT_FILE | default (printf "./%s-log.txt" .APP)}}'
+    requires:
+      vars: [APP, FILE_PATH]
+    preconditions:
+      - sh: kubectl auth can-i get pods --namespace {{.NS}}
+        msg: No permissions to access pods in namespace {{.NS}}
+      - which kubectl
 
   view-secret:
     desc: Decode a Secret to plaintext [NS=default] [SECRET=required] [KEY=optional]
