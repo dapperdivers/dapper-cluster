@@ -5,7 +5,8 @@
 # red CI and conflicts, not to Flux). A failed rollout is remedied only through
 # git: a revert pull request. The cluster stays read-only for the knight.
 #
-# Idle cost: one short task that makes one gh call and replies "nothing merged".
+# Idle cost: one short task that makes one gh call and replies "nothing merged"
+# (plus the knight runtime's own start and end routine).
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
 ---
 apiVersion: ai.roundtable.io/v1alpha1
@@ -28,17 +29,19 @@ spec:
   target:
     knight:
       name: cluster-lead
-      # Only sets when the Trigger counts a run as lost. What stops the run is
-      # cluster-lead's own spec.taskTimeoutSeconds, so this is only a bound
-      # on how long one check may hold the next one back.
-      timeoutSeconds: 900
+      # Only sets when the Trigger counts a run as lost, and a lost run no
+      # longer counts as active, so Forbid stops holding the next firing back.
+      # Keep it equal to cluster-lead's spec.taskTimeoutSeconds (1800): a
+      # shorter value lets a slow check overlap the next one, and both could
+      # revert the same merge.
+      timeoutSeconds: 1800
       task: |
         Check that what the cluster table merged recently actually rolled out.
         Be quick; most runs have nothing to do.
 
         1. Make one call:
            gh pr list --repo dapperdivers/dapper-cluster --state merged
-             --author "app/roundtable-knights" --search "merged:>=<UTC time 45
+             --author "app/roundtable-knights" --limit 100 --search "merged:>=<UTC time 45
              minutes ago, as YYYY-MM-DDTHH:MM:SSZ>" --json number,title,mergedAt,mergeCommit,files,body
            If there are none, reply "nothing merged" and stop. Do not read
            your memory directory or the cluster in that case.
@@ -58,12 +61,18 @@ spec:
         5. If something is failing and the failure started after the merge
            (not one that was already failing before it): revert first,
            investigate after.
+           - First check that no revert exists yet:
+             gh pr list --state all --search "head:rt/revert-<number>". If
+             one does, record the merge as "reverted" and skip the rest.
            - Open a pull request that reverts that merge (git revert of the
              squash commit, on a branch rt/revert-<number>). Its body says what
              failed and quotes the status text (the condition message of the
-             Kustomization or HelmRelease, the pod state). Let it merge on
-             green as usual (gh pr merge --auto --squash) after your own
-             review rules.
+             Kustomization or HelmRelease, the pod state), and ends
+             "Refs #<original issue>", never "Closes": a Closes line would
+             close the issue you re-open below. This is the one review rule
+             ("must end Closes #<n>") that does not apply to reverts. Let it
+             merge on green as usual (gh pr merge --auto --squash) after your
+             other review rules.
            - Comment on the original pull request and on its issue with what
              happened and the link to the revert. Re-open the issue and label
              it needs-human.
