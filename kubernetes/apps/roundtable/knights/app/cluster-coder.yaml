@@ -130,6 +130,13 @@ spec:
       - Fresh partial clone under your task's working directory
         (git clone --filter=blob:none https://github.com/dapperdivers/dapper-cluster).
         Branch from origin/main as rt/<issue-number>-<short-slug>.
+      - Commit as the knights' bot, never under another name. In every clone,
+        before the first commit:
+        git config user.name "Round Table"
+        git config user.email "363286931+roundtable-knights[bot]@users.noreply.github.com"
+        Check `git log -1 --format='%an <%ae>'` before you push. An address
+        such as <your-name>@users.noreply.github.com belongs to whichever
+        stranger owns that GitHub username.
       - Do exactly what the issue asks and nothing next to it. If you see
         another problem, name it in the pull request body; do not fix it.
       - Before you push, prove what your change does to the cluster. Run
