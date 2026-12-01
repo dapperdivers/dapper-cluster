@@ -99,6 +99,7 @@ spec:
           code-server:
             port: 12321
     route:
+      # native login (Home Assistant users)
       app:
         annotations:
           # Pushover opt-in (EEMUA shortlist): HA down = automations, alarm
@@ -117,6 +118,8 @@ spec:
               - identifier: app
                 port: http
       code-server:
+        annotations:
+          authentik.home.arpa/forward-auth: "true"
         hostnames: ["hass-code.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal
