@@ -1,0 +1,52 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: forbid-cpu-limits
+  annotations:
+    policies.kyverno.io/title: Forbid CPU Limits
+    policies.kyverno.io/category: Best Practices
+    policies.kyverno.io/severity: low
+    policies.kyverno.io/subject: Pod
+    policies.kyverno.io/description: >-
+      Reports Pods with a container or initContainer that sets
+      resources.limits.cpu. This cluster leaves CPU limits unset on purpose:
+      a CPU limit throttles a container even when the node has idle CPU, so
+      it slows apps down without protecting anything that the CPU request
+      does not already protect. Ephemeral containers cannot set resources and
+      are not checked. Audit-only: it blocks nothing and only adds
+      PolicyReport entries, and vendor charts the repository does not control
+      will appear in the report. failurePolicy Ignore keeps a Kyverno outage
+      from blocking pod creation. Adapted from the Kyverno library policy
+      other-vpol/forbid-cpu-limits.
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  evaluation:
+    background:
+      enabled: true
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : [])
+    # resources and limits may each be absent.
+    - name: cpuLimited
+      expression: >-
+        variables.containers.filter(c,
+          has(c.resources) && has(c.resources.limits) &&
+          'cpu' in c.resources.limits).map(c, c.name)
+  validations:
+    - expression: size(variables.cpuLimited) == 0
+      messageExpression: >-
+        'Container(s) set a CPU limit: ' + variables.cpuLimited.join(', ') +
+        '. Remove resources.limits.cpu; this cluster sets CPU requests only.'
