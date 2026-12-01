@@ -16,8 +16,8 @@ spec:
     # connection buffers and snapshot/replication fork overhead on top of the
     # dataset, so setting maxmemory == the cgroup limit causes OOMKills under
     # bursts before eviction can kick in.
-    # Sized for OpenCTI's event stream, which is back in use and capped at
-    # 200,000 entries (about 700 MB); it is the largest tenant.
+    # Originally sized for OpenCTI's event stream (OpenCTI retired 2026-11);
+    # could be shrunk now that only small shared-cache tenants remain.
     - --maxmemory=2560Mi
     - --proactor_threads=2
     - --cluster_mode=emulated
@@ -32,11 +32,13 @@ spec:
       requiredDuringSchedulingIgnoredDuringExecution:
         nodeSelectorTerms:
           - matchExpressions:
-              - key: node-role.kubernetes.io/control-plane
-                operator: DoesNotExist
+              - key: node.kubernetes.io/instance-type
+                operator: In
+                values:
+                  - mayastor-storage
   topologySpreadConstraints:
     - maxSkew: 1
-      topologyKey: "topology.kubernetes.io/zone"
+      topologyKey: "kubernetes.io/hostname"
       whenUnsatisfiable: "DoNotSchedule"
       labelSelector:
         matchLabels:
