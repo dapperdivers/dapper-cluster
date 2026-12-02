@@ -8,14 +8,9 @@ metadata:
   name: keda
 spec:
   interval: 30m
-  chart:
-    spec:
-      chart: keda
-      version: 2.21.1
-      sourceRef:
-        kind: HelmRepository
-        name: kedacore
-        namespace: flux-system
+  chartRef:
+    kind: OCIRepository
+    name: keda
   install:
     crds: CreateReplace
     remediation:
