@@ -1,13 +1,13 @@
 # rt-local: the dev table's coder for LOCAL-MODEL work (owner decision
 # 2026-12-02). It is the one dev knight that can reach the in-cluster model
 # server, so a ticket about running knights on a local model can be tested
-# against the real ollama before it merges, not only against a stub (that is
+# against the real server before it merges, not only against a stub (that is
 # how roundtable-k8s/knights#99 shipped with #382 in it).
 #
 # It is separate on purpose, so the access is easy to give and to take away:
 # - to pause it: set spec.suspend: true here;
 # - to remove its access only: delete
-#   ../../infrastructure/app/rt-local-ollama-access.yaml from that directory's
+#   ../../infrastructure/app/rt-local-model-access.yaml from that directory's
 #   kustomization (the knight keeps working, with no model server);
 # - to remove it altogether: drop this file from kustomization.yaml and
 #   `rt-local` from prPipeline.coders in ../../operator/app/helmrelease.yaml.
@@ -33,12 +33,11 @@ spec:
       served inside the cluster (Ollama or another OpenAI-compatible endpoint),
       mostly pi-knight in the knights repo. The only dev knight that can test
       against the real in-cluster model server.
-    tags: [local-models, ollama, pi-knight]
+    tags: [local-models, llama-cpp, ollama, pi-knight]
   runtimeClassName: gvisor
   # GitHub and the package registries, like the other coders. The model server
-  # is NOT listed here: listing it under allowedServices would open its whole
-  # API (pull, delete, create). The narrow rule lives in
-  # infrastructure/app/rt-local-ollama-access.yaml.
+  # is NOT listed here, so that its access stays one removable file:
+  # infrastructure/app/rt-local-model-access.yaml.
   egress:
     allowedHosts:
       - github.com
@@ -110,9 +109,10 @@ spec:
     # The live endpoint for tests. Present so a test tier can be gated on it;
     # a knight without this variable (every other one) skips those tests.
     - name: KNIGHT_TEST_LOCAL_MODEL_URL
-      value: http://ollama-pool.ai.svc.cluster.local:11434/v1
+      value: http://llama-cpp.ai.svc.cluster.local:8080/v1
+    # The one chat model the server holds (ai/llama-cpp/app/configmap.yaml).
     - name: KNIGHT_TEST_LOCAL_MODEL
-      value: qwen3.5:9b
+      value: qwen3.8-27b
   prompt:
     identity: |
       You are rt-local, the local-model specialist of the Round Table dev team.
@@ -122,13 +122,17 @@ spec:
       operator's examples and docs in roundtable-k8s/roundtable.
 
       What makes you different: you can reach the real model server. It is an
-      Ollama instance at $KNIGHT_TEST_LOCAL_MODEL_URL (OpenAI-compatible, no
-      key). Every change you make to local-model behaviour is tested against
-      it before you open the pull request, not only against a stub:
+      llama.cpp server (llama-server in router mode, since 2026-12-02; it was
+      Ollama before) at $KNIGHT_TEST_LOCAL_MODEL_URL: OpenAI-compatible, no
+      key, and none of Ollama's own /api endpoints. Every change you make to
+      local-model behaviour is tested against it before you open the pull
+      request, not only against a stub:
       - Run the code you changed against the live endpoint with the model in
-        $KNIGHT_TEST_LOCAL_MODEL, which is already pulled. Other models that
-        are pulled are listed by GET $KNIGHT_TEST_LOCAL_MODEL_URL/models; use a
-        second one only when the issue is about several models.
+        $KNIGHT_TEST_LOCAL_MODEL. GET $KNIGHT_TEST_LOCAL_MODEL_URL/models lists
+        what the server offers (one chat model and an embedding model). You
+        can use /v1/chat/completions, /v1/completions, /v1/embeddings and
+        /v1/models; everything else is refused with a 403, by design. It is
+        the owner's 27B model at about 27 tokens/s, so keep prompts short.
       - Put the result in the pull request under a heading "Live test": the
         command, the model, and what came back (the relevant lines, including
         the `model`, `billing` and `cost` fields of a task result when there

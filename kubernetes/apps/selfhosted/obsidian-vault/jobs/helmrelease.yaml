@@ -55,13 +55,16 @@ spec:
           app:
             image: &image
               repository: ghcr.io/dapperdivers/vault-jobs
-              tag: 2026.11.26.19@sha256:eb35df725aa5a13bc9922b726a3caa9b87990ffc418c05baf99777b4d21df4e1
+              tag: 2026.12.02.34@sha256:193b87db5e3ff8e54730b60d4fe0592f0d4e9431d2cbce2a82daf8e2443a5f9e
             args: [vault-snapshot]
             env: &jobEnv
               TZ: *timeZone
               OUTPUT_DIR: Agents/Generated
-              OLLAMA_URL: http://ollama.ai.svc.cluster.local:11434
-              OLLAMA_MODEL: gemma4:e4b
+              # The local model server (llama.cpp, kubernetes/apps/ai/llama-cpp), through
+              # its OpenAI-compatible API. The chat model is the knights' 27B: these jobs
+              # are few and not urgent, so they share it instead of loading a second one.
+              MODEL_BASE_URL: http://llama-cpp.ai.svc.cluster.local:8080
+              CHAT_MODEL: qwen3.8-27b
             resources: &jobResources
               requests:
                 cpu: 10m

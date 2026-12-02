@@ -1,0 +1,47 @@
+# rt-local's access to the in-cluster model server (owner decision 2026-12-02).
+#
+# This file IS the access. Remove it from kustomization.yaml and rt-local can
+# no longer reach the model server at all; nothing else has to change.
+#
+# The server is llama.cpp (kubernetes/apps/ai/llama-cpp) since 2026-12-02. It
+# has no access control of its own, and its own network policy already refuses
+# model management for every caller. This policy repeats the allow-list on
+# rt-local's side, so the knight's access is still narrow if that one changes.
+#
+# Cilium policies add up: if rt-local ever also listed llama-cpp under
+# allowedServices, that plain port rule would make this list mean nothing.
+# Keep the two apart.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: rt-local-model-inference-only
+  namespace: roundtable
+spec:
+  description: rt-local may run inference on, and list the models of, the in-cluster model server; nothing else
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: knight
+      app.kubernetes.io/instance: rt-local
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: llama-cpp
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: /health
+              - method: GET
+                path: /v1/models
+              - method: POST
+                path: /v1/chat/completions
+              - method: POST
+                path: /v1/completions
+              - method: POST
+                path: /v1/embeddings

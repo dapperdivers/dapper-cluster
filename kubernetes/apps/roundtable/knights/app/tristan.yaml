@@ -99,7 +99,7 @@ spec:
     # Used by nightwatch (roundtable-k8s/roundtable#570).
     - name: vault-jobs
       oci:
-        reference: ghcr.io/dapperdivers/vault-jobs:2026.12.01.30@sha256:46221f2854b453363077dcddc134a62a0dabb5d7c0eadadfe452051625a17545
+        reference: ghcr.io/dapperdivers/vault-jobs:2026.12.02.34@sha256:193b87db5e3ff8e54730b60d4fe0592f0d4e9431d2cbce2a82daf8e2443a5f9e
         pullPolicy: IfNotPresent
   workspace:
     size: "10Gi"
