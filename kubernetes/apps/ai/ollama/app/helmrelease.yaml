@@ -49,18 +49,22 @@ spec:
               OLLAMA_MODELS: /models
               # Listen on all interfaces
               OLLAMA_HOST: 0.0.0.0:11434
-              # Keep models loaded — single-user homelab, minimize cold starts
-              OLLAMA_KEEP_ALIVE: 24h
+              # Since 2026-12-02 the knights and the vault jobs use llama.cpp
+              # (../../llama-cpp), which holds about 22 GB of the two cards. ollama
+              # stays only for molt, whose configuration is not in git yet
+              # (dapper-cluster#5845). So it must give memory back quickly: with the
+              # old 24h a model molt touched would sit beside llama.cpp's and push
+              # one of them onto the CPU.
+              OLLAMA_KEEP_ALIVE: 5m
               # Flash attention for faster inference (KV cache optimization)
               OLLAMA_FLASH_ATTENTION: "1"
               # KV cache quantization — Q8_0 saves ~50% KV VRAM with minimal quality loss
               OLLAMA_KV_CACHE_TYPE: q8_0
               # Parallel request handling — 1 concurrent
               OLLAMA_NUM_PARALLEL: "1"
-              # Max loaded models: the primary chat model plus molt's memory
-              # embedding model (embeddinggemma, ~690MB VRAM), so vault
-              # indexing doesn't evict the chat model on every call.
-              OLLAMA_MAX_LOADED_MODELS: "2"
+              # One model at a time while llama.cpp holds most of both cards
+              # (molt's memory embedding model, embeddinggemma, is ~690MB).
+              OLLAMA_MAX_LOADED_MODELS: "1"
               # Default context window for requests that do not set their own.
               # 64k since the two cards were combined (owner: larger context for
               # long-running tasks). The context is not free: its KV cache is GPU

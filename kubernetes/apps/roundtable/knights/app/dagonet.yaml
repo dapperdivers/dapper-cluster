@@ -1,17 +1,18 @@
 # Dagonet: the personal table's trial knight for LOCAL models (owner decision
-# 2026-12-01). It runs pi-knight against the in-cluster ollama, to find out
+# 2026-12-01). It runs pi-knight against the in-cluster model server, to find out
 # whether a local model can do real knight work (tool calls, multi-step tasks)
 # on this hardware, before any working knight is moved off a hosted model.
 #
-# Since 2026-12-01 ollama is one instance holding both P100s (about 29 GiB of
-# GPU memory, 64k default context; kubernetes/apps/ai/ollama). The local path
-# in pi-knight was built in roundtable-k8s/knights#99 and had not been run
-# against the real ollama until this knight.
+# Since 2026-12-02 the model server is llama.cpp's own server holding both
+# P100s (kubernetes/apps/ai/llama-cpp, dapper-cluster#5846); before that it was
+# ollama. The local path in pi-knight was built in roundtable-k8s/knights#99
+# and made server-neutral in knights#390.
 #
-# To try another model: change spec.model to ollama/<tag> (the tag must already
-# be pulled on the ollama instance; the knight checks at start-up and will not
-# become Ready otherwise). Nothing routes work here on its own: it only gets
-# tasks sent to its own subject.
+# To try another model: add a section for it to the server's preset file
+# (ai/llama-cpp/app/configmap.yaml), put its file on the llm-models volume, and
+# set spec.model to ollama/<section name>. The knight checks at start-up that
+# the server lists the model and will not become Ready otherwise. Nothing
+# routes work here on its own: it only gets tasks sent to its own subject.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/knight_v1alpha1.json
 ---
 apiVersion: ai.roundtable.io/v1alpha1
@@ -24,17 +25,20 @@ metadata:
     # legacy label: shared-workspace mount and the mission planner still read only this one
     ai.roundtable.io/table: personal
 spec:
-  # No image: the operator's default runtime (pi-knight). claude-knight cannot
-  # run a local model, it drives the Claude Code CLI.
+  # pi-knight (claude-knight cannot run a local model, it drives the Claude
+  # Code CLI), pinned to the build with knights#390: older builds probe the
+  # server through ollama's own API, which llama.cpp does not have. Drop this
+  # line once the operator's default runtime is at least that build.
+  image: ghcr.io/roundtable-k8s/pi-knight:69e73b85125fe1ed512f228beffcb6b73ec04c90
   domain: trial
-  # qwen3.8:27b since 2026-12-02: the quality winner of the November bake-off,
-  # which only became usable when the two P100s were combined (19 GB at 64k
-  # context, 100% GPU, about 16 to 23 tokens/s; it reads a prompt at about 128
-  # tokens/s, so long prompts are slow). The wiring was proven first on
-  # qwen3.5:9b: a tool-use task and a 5-part data task, both correct.
-  # A per-task model override does not work for local models yet
-  # (roundtable-k8s/knights#382), so changing model means changing this line.
-  model: ollama/qwen3.8:27b
+  # Qwen3.8 27B since 2026-12-02: the quality winner of the November bake-off,
+  # which only became usable when the two P100s were combined. On llama.cpp
+  # with the two-card tensor split it generates at about 27 tokens/s and reads
+  # a prompt at about 210 (15 and 135 on ollama).
+  # The prefix "ollama/" only means "a local OpenAI-compatible server" to
+  # pi-knight; what follows it is the model's name on that server, which is the
+  # section name in ai/llama-cpp/app/configmap.yaml.
+  model: ollama/qwen3.8-27b
   skills:
     - shared
   tools:
@@ -47,9 +51,12 @@ spec:
   runtimeClassName: gvisor
   egress:
     allowedServices:
-      - name: ollama-pool
+      # The server itself refuses everything but inference and model listing
+      # (ai/llama-cpp/app/ciliumnetworkpolicy.yaml), so the whole port is safe
+      # to open here.
+      - name: llama-cpp
         namespace: ai
-        ports: [11434]
+        ports: [8080]
   # Scales to zero between tasks.
   lifecycle:
     suspendPolicy: auto
@@ -69,14 +76,14 @@ spec:
   workspace:
     mode: ephemeral
     size: 5Gi
-  # One task at a time: ollama serves one request at a time (OLLAMA_NUM_PARALLEL=1).
+  # One task at a time: the server runs one request per model at a time (parallel = 1).
   concurrency: 1
   taskTimeoutSeconds: 1800
   env:
     - name: KNIGHT_MODEL_BASE_URL
-      value: http://ollama-pool.ai.svc.cluster.local:11434/v1
-    # Must not exceed the server's OLLAMA_CONTEXT_LENGTH (65536), or prompts
-    # are silently cut off.
+      value: http://llama-cpp.ai.svc.cluster.local:8080/v1
+    # Must not exceed the model's context on the server (c = 65536 in its
+    # preset), or prompts are cut off.
     - name: MODEL_CONTEXT_WINDOW
       value: "65536"
     - name: MODEL_MAX_TOKENS
