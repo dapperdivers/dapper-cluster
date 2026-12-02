@@ -1,0 +1,15 @@
+---
+# Model files for llama.cpp, as ordinary GGUF files under readable names
+# (see configmap.yaml for the layout). The server mounts this read-only;
+# files are put here by hand, in a throwaway pod (dapper-cluster#5845).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: llm-models
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 60Gi
+  storageClassName: ceph-rbd

@@ -15,3 +15,4 @@ resources:
 
   # LLM Inference Stack
   - ./ollama/ks.yaml
+  - ./llama-cpp/ks.yaml

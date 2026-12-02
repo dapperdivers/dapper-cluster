@@ -1,0 +1,34 @@
+---
+# llama-server has no access control, and in router mode its API can also
+# download, delete, load and unload models. Callers inside the cluster get
+# inference and read-only calls only; everything else is refused by the proxy
+# with a 403. The kubelet's /health probe comes from the node.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: llama-cpp-inference-only
+spec:
+  description: Callers may run inference on llama.cpp and list its models; model management is refused
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: llama-cpp
+  ingress:
+    - fromEntities:
+        - cluster
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: /health
+              - method: GET
+                path: /v1/models
+              - method: POST
+                path: /v1/chat/completions
+              - method: POST
+                path: /v1/completions
+              - method: POST
+                path: /v1/embeddings
