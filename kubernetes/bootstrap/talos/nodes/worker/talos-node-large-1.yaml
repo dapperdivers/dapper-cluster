@@ -1,14 +1,15 @@
 # talos-node-large-1 (10.100.0.54). Its role comes from the directory this file is in.
 # gVisor node for sandboxed agents, labelled workload.cluster.io/agent-sandbox:
-# - Agent Substrate gVisor workers (kagent, #4777) run their own runsc inside an
-#   unprivileged worker pod, which needs to create user namespaces. Talos
-#   defaults this to 0 as hardening ("fork/exec ...: no space left on device"),
-#   so only nodes with this label raise it.
 # - Round Table knights run under the `gvisor` RuntimeClass (handler runsc,
 #   kubernetes/apps/roundtable/infrastructure/app/runtimeclass-gvisor.yaml),
 #   which needs the siderolabs/gvisor extension in the install image.
 #   Schematic 36c18967... = qemu-guest-agent + nfsrahead + gvisor
 #   (roundtable-k8s/roundtable#212). large-2 and large-3 run it too.
+# - gVisor puts each sandbox (runsc-sandbox and runsc-gofer) in its own user
+#   namespace. Talos defaults user.max_user_namespaces to 0 as hardening, which
+#   forbids that ("fork/exec ...: no space left on device"), so only the nodes
+#   with this label raise it. First raised for kagent's Agent Substrate (#4777,
+#   since removed); checked on 2026-12-01 that the knights' sandboxes need it too.
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 installer:
