@@ -8,6 +8,8 @@ resources:
   - patsy-rbac.yaml
   - merlin-rbac.yaml
   - bors-rbac.yaml
+  # rt-local's inference-only access to ollama: remove this line to take it away
+  - rt-local-ollama-access.yaml
   - cluster-lead-rbac.yaml
   - roundtable-secret.yaml
   - github-token.yaml

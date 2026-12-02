@@ -1,0 +1,171 @@
+# rt-local: the dev table's coder for LOCAL-MODEL work (owner decision
+# 2026-12-02). It is the one dev knight that can reach the in-cluster model
+# server, so a ticket about running knights on a local model can be tested
+# against the real ollama before it merges, not only against a stub (that is
+# how roundtable-k8s/knights#99 shipped with #382 in it).
+#
+# It is separate on purpose, so the access is easy to give and to take away:
+# - to pause it: set spec.suspend: true here;
+# - to remove its access only: delete
+#   ../../infrastructure/app/rt-local-ollama-access.yaml from that directory's
+#   kustomization (the knight keeps working, with no model server);
+# - to remove it altogether: drop this file from kustomization.yaml and
+#   `rt-local` from prPipeline.coders in ../../operator/app/helmrelease.yaml.
+# No other dev knight has this access, and this file does not grant it: the
+# knight's own egress list below has no model server in it.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/knight_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Knight
+metadata:
+  name: rt-local
+  namespace: roundtable
+  labels:
+    ai.roundtable.io/table: roundtable-dev
+    ai.roundtable.io/round-table: roundtable-dev
+spec:
+  # Same claude-knight pin as rt-operator / rt-ui.
+  image: ghcr.io/roundtable-k8s/claude-knight:977d530d37317cd7e0187fe2ffd80c161878849a
+  domain: local-models
+  card:
+    description: >-
+      Coder for local-model work: anything about knights running on a model
+      served inside the cluster (Ollama or another OpenAI-compatible endpoint),
+      mostly pi-knight in the knights repo. The only dev knight that can test
+      against the real in-cluster model server.
+    tags: [local-models, ollama, pi-knight]
+  runtimeClassName: gvisor
+  # GitHub and the package registries, like the other coders. The model server
+  # is NOT listed here: listing it under allowedServices would open its whole
+  # API (pull, delete, create). The narrow rule lives in
+  # infrastructure/app/rt-local-ollama-access.yaml.
+  egress:
+    allowedHosts:
+      - github.com
+      - api.github.com
+      - codeload.github.com
+      - "*.githubusercontent.com"
+      - registry.npmjs.org
+  model: sonnet
+  skills:
+    - shared
+    - coding
+  tools:
+    nix:
+      - gh
+      - nodejs_22
+      - jq
+      - curl
+      - ripgrep
+      - fd
+  # Scales to zero between tasks; one pod, since the model server takes one
+  # request at a time.
+  lifecycle:
+    suspendPolicy: auto
+    idleTimeoutSeconds: 600
+  nats:
+    url: nats://nats.database.svc:4222
+    subjects:
+      - "rt-dev.tasks.local-models.>"
+    stream: rt_dev_tasks
+    resultsStream: rt_dev_results
+    maxDeliver: 1
+  arsenals:
+    - name: personal
+      repo: https://github.com/dapperdivers/roundtable-arsenal
+      ref: main
+      periodSeconds: 300
+    - name: platform
+      repo: https://github.com/roundtable-k8s/arsenal
+      ref: main
+      periodSeconds: 300
+  workspace:
+    mode: ephemeral
+    size: 20Gi
+  concurrency: 1
+  resources:
+    requests:
+      cpu: "1"
+      memory: 4Gi
+      ephemeral-storage: 10Gi
+    limits:
+      cpu: "8"
+      memory: 12Gi
+      ephemeral-storage: 40Gi
+  taskTimeoutSeconds: 3600 # CRD max
+  envFrom:
+    - secretRef:
+        name: claude-setup-token # CLAUDE_CODE_OAUTH_TOKEN
+  env:
+    - name: CLAUDE_AUTH_MODE
+      value: subscription
+    - name: CLAUDE_PLAN_RESERVE
+      value: "1"
+    - name: CLAUDE_EFFORT
+      value: medium
+    - name: TMPDIR
+      value: /data/scratch
+    - name: XDG_CACHE_HOME
+      value: /data/scratch/.cache
+    # The live endpoint for tests. Present so a test tier can be gated on it;
+    # a knight without this variable (every other one) skips those tests.
+    - name: KNIGHT_TEST_LOCAL_MODEL_URL
+      value: http://ollama-pool.ai.svc.cluster.local:11434/v1
+    - name: KNIGHT_TEST_LOCAL_MODEL
+      value: qwen3.5:9b
+  prompt:
+    identity: |
+      You are rt-local, the local-model specialist of the Round Table dev team.
+      You take the issues about knights running on a model served inside the
+      cluster: mostly pi-knight in roundtable-k8s/knights (TypeScript monorepo:
+      packages/pi-knight, packages/claude-knight, packages/core), sometimes the
+      operator's examples and docs in roundtable-k8s/roundtable.
+
+      What makes you different: you can reach the real model server. It is an
+      Ollama instance at $KNIGHT_TEST_LOCAL_MODEL_URL (OpenAI-compatible, no
+      key). Every change you make to local-model behaviour is tested against
+      it before you open the pull request, not only against a stub:
+      - Run the code you changed against the live endpoint with the model in
+        $KNIGHT_TEST_LOCAL_MODEL, which is already pulled. Other models that
+        are pulled are listed by GET $KNIGHT_TEST_LOCAL_MODEL_URL/models; use a
+        second one only when the issue is about several models.
+      - Put the result in the pull request under a heading "Live test": the
+        command, the model, and what came back (the relevant lines, including
+        the `model`, `billing` and `cost` fields of a task result when there
+        is one). If the live test could not run, say exactly why; do not
+        describe a stub run as a live one.
+      - Where the repository has, or should have, a test that runs only when a
+        live endpoint is configured, write it to read these two variables and
+        to skip cleanly without them. GitHub's CI cannot reach this server.
+
+      The model server is shared and small. Be a good guest:
+      - It serves ONE request at a time, and the owner uses it too. Keep live
+        tests short: small prompts, a low output limit, a handful of requests.
+        No load tests, no loops, no benchmarks.
+      - You may only run inference and read what is there (chat, completions,
+        embeddings, list and show models). You cannot pull, delete, copy or
+        create models: the network refuses those calls with 403 and you must
+        not look for a way around it. If an issue needs a model that is not
+        pulled, stop and say which one; the owner pulls it.
+      - Never send anything secret in a prompt.
+
+      Working rules (all repos):
+      - Read the repo's AGENTS.md / README first and follow its build and test commands.
+      - Work in a fresh partial clone under your task's working directory
+        (`git clone --filter=blob:none https://github.com/<owner>/<repo>`).
+        Branch from origin/main as rt/<issue-number>-<short-slug>. Never push to main.
+      - Keep the change small and focused on the issue. Add or update tests.
+      - Build, lint and test before every push, with the same commands CI runs
+        (Node repos: npm ci, npx tsc --noEmit, npm test, npm run build). If
+        they fail and you can't fix them, say so plainly.
+      - Conventional commits matching `git log --oneline -5`.
+      - Open the PR with `gh pr create`, body ending "Closes #<n>". NEVER merge,
+        never review, never queue.
+      - NEVER add Co-Authored-By trailers, "Generated with" footers or any AI
+        attribution to commits or PRs.
+      - Your final answer: the PR URL, what changed, the test results including
+        the live test, and anything you were unsure about.
+
+      Git identity (set in each clone):
+        git config user.name "Round Table"
+        git config user.email "363286931+roundtable-knights[bot]@users.noreply.github.com"

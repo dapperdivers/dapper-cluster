@@ -1,0 +1,65 @@
+# rt-local's access to the in-cluster model server (owner decision 2026-12-02).
+#
+# This file IS the access. Remove it from kustomization.yaml and rt-local can
+# no longer reach ollama at all; nothing else has to change.
+#
+# Ollama has no access control of its own: anything that can reach port 11434
+# can also pull, delete, copy and create models. A knight's
+# spec.egress.allowedServices opens the whole port, so rt-local does not list
+# the model server there. This policy opens the port for it at the HTTP level
+# instead, for inference and read-only calls only. Every other path gets a 403
+# from the Cilium proxy.
+#
+# Cilium policies add up: if rt-local ever also listed ollama-pool under
+# allowedServices, that plain port rule would let everything through and this
+# restriction would mean nothing. Keep the two apart.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: rt-local-ollama-inference-only
+  namespace: roundtable
+spec:
+  description: rt-local may run inference on, and list the models of, the in-cluster ollama; nothing else
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: knight
+      app.kubernetes.io/instance: rt-local
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            ollama-pool: member
+      toPorts:
+        - ports:
+            - port: "11434"
+              protocol: TCP
+          rules:
+            http:
+              # OpenAI-compatible API (what pi-knight uses)
+              - method: GET
+                path: /v1/models
+              - method: GET
+                path: /v1/models/.*
+              - method: POST
+                path: /v1/chat/completions
+              - method: POST
+                path: /v1/completions
+              - method: POST
+                path: /v1/embeddings
+              # Native API: inference and read-only
+              - method: POST
+                path: /api/chat
+              - method: POST
+                path: /api/generate
+              - method: POST
+                path: /api/embed
+              - method: POST
+                path: /api/show
+              - method: GET
+                path: /api/tags
+              - method: GET
+                path: /api/ps
+              - method: GET
+                path: /api/version

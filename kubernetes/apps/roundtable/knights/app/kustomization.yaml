@@ -37,6 +37,8 @@ resources:
   - rt-ui.yaml
   - rt-operator.yaml
   - rt-coder.yaml
+  # The dev table's coder for local-model work; the only one that reaches ollama
+  - rt-local.yaml
   # The cluster table: knights that work on this repository (2026-12-01)
   - roundtable-cluster.yaml
   - cluster-lead.yaml
