@@ -103,13 +103,27 @@ spec:
             severity: warning
     - name: roundtable.scaling
       rules:
+        # Fires on a sustained failure only. One or two errors are normal and
+        # harmless: KEDA cancels a poll that is in flight whenever a ScaledObject
+        # is reconciled ("context canceled"), about eight times a day across the
+        # knights, at most 3 errors in 15m. The earlier rule (any error, for 5m)
+        # fired on every one of those: 64 times in the week to 2026-12-02.
+        # A real outage of the NATS monitoring endpoint KEDA reads gives 10 to 30
+        # errors per knight in 15m. A NATS restart also crosses the line for the
+        # knights that are polling at the time and clears by itself in minutes.
         - alert: RoundtableKedaScalerErrors
           annotations:
             summary: >-
-              KEDA ScaledObject {{ $labels.scaledObject }} reported {{ $value }} scaler errors in 15m.
+              KEDA cannot read the queue for knight {{ $labels.scaledObject }}
+            description: >-
+              {{ $value | printf "%.0f" }} scaler errors in 15m for ScaledObject
+              {{ $labels.scaledObject }}. KEDA is failing to read NATS
+              (nats-headless.database.svc:8222), so this knight will not scale up
+              for queued work or wake from zero. Check that nats-0 in database is
+              Ready, then `kubectl -n kube-system logs deploy/keda-operator | grep ERROR`.
           expr: |
-            sum by (exported_namespace, scaledObject) (increase(keda_scaled_object_errors_total{exported_namespace="roundtable"}[15m])) > 0
-          for: 5m
+            sum by (exported_namespace, scaledObject) (increase(keda_scaled_object_errors_total{exported_namespace="roundtable"}[15m])) > 10
+          for: 10m
           labels:
             severity: warning
         - alert: RoundtableHPAScalingInactive

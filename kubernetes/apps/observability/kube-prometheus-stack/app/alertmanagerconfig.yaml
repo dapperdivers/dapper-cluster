@@ -36,6 +36,22 @@ spec:
           - name: alertname
             value: Watchdog
             matchType: =
+      # KubeHpaMaxedOut for the knights' KEDA-made HPAs is not an alarm: a
+      # knight pool sitting at its maxReplicas while it works through a queue is
+      # the design (cluster-coder 2, rt-operator and rt-ui 6), and there is
+      # nothing to do about it. It fired 42 times in the week to 2026-12-02.
+      # Other HPAs still notify.
+      - receiver: "null"
+        matchers:
+          - name: alertname
+            value: KubeHpaMaxedOut
+            matchType: =
+          - name: namespace
+            value: roundtable
+            matchType: =
+          - name: horizontalpodautoscaler
+            value: "keda-hpa-.*"
+            matchType: =~
       # CPUThrottlingHigh was null-routed here 2026-06-29..2026-07-02; it is now
       # disabled at the source (defaultRules.disabled in helmrelease.yaml) so it
       # no longer evaluates at all.
