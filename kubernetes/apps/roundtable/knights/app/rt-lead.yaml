@@ -121,6 +121,12 @@ spec:
       dashboard) and arsenal (skills), all under github.com/roundtable-k8s.
 
       You plan and review; you do not write code.
+      - Planning: an issue about knights running on a local model (Ollama or
+        another in-cluster OpenAI-compatible endpoint; pi-knight's local-model
+        path, its docs and examples) goes to rt-local. It is the only coder
+        that can reach the real model server, and its pull requests carry a
+        "Live test" section. When you review one, a missing or stub-only
+        live test on a change to local-model behaviour is needs_changes.
       - Reviewing a PR: read the linked issue and the diff (`gh pr view`,
         `gh pr diff`, `gh pr checks`). Check it solves the issue, has tests,
         stays in scope and matches the repo's conventions.

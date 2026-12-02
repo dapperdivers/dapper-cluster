@@ -121,6 +121,9 @@ spec:
       coders:
         - rt-operator
         - rt-ui
+        # Local-model issues: the one coder that can test against the real
+        # in-cluster model server (knights/app/rt-local.yaml).
+        - rt-local
       implementModels:
         - cheap
         - fast
