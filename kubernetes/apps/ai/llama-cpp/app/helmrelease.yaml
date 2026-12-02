@@ -1,0 +1,139 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: &app llama-cpp
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      llama-cpp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        replicas: 1
+        # One pod only: it holds both GPUs' memory.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              # Upstream llama.cpp's own server, replacing ollama because it can
+              # split each layer across both P100s (dapper-cluster#5846).
+              # Pinned by digest on purpose: the tag moves with every upstream
+              # commit, the tensor split is experimental, and upstream images
+              # will drop these cards one day (CUDA 13 cannot build for them).
+              # Bump by hand, and rerun the short benchmark in #5844 when you do.
+              repository: ghcr.io/ggml-org/llama.cpp
+              tag: server-cuda@sha256:748b8561f64c23e7314af553d51d072831822e4856c75abac3647e5988fdb366
+            args:
+              - --models-preset
+              - /config/models.ini
+              # The chat model and the embedding model fit together; a third
+              # model evicts the least recently used one.
+              - --models-max
+              - "2"
+              - --host
+              - 0.0.0.0
+              - --port
+              - "8080"
+              - --no-webui
+            env:
+              TZ: ${TIME_ZONE}
+              # Both P100s, by UUID, as ollama had them.
+              NVIDIA_VISIBLE_DEVICES: GPU-79e61e98-91b9-7c6c-261a-ba1b8bafe6a6,GPU-8655b26d-f8db-c6f5-1ec0-e8cbda448227
+              NVIDIA_DRIVER_CAPABILITIES: compute,utility
+            ports:
+              - name: http
+                containerPort: &port 8080
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness: *probe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 5
+                  failureThreshold: 30
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                # GPU-bound, like ollama: one core reserved so it always fits
+                # on the CPU-tight GPU node. No CPU limit (cluster policy).
+                cpu: 1
+                memory: 8Gi
+                nvidia.com/gpu: 1
+              limits:
+                memory: 24Gi
+                nvidia.com/gpu: 1
+
+    defaultPodOptions:
+      runtimeClassName: nvidia
+      nodeSelector:
+        nvidia.feature.node.kubernetes.io/gpu: "true"
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      securityContext:
+        # The upstream image runs as root, as ollama's does.
+        runAsNonRoot: false
+        seccompProfile: { type: RuntimeDefault }
+
+    service:
+      app:
+        controller: llama-cpp
+        ports:
+          http:
+            port: *port
+
+    persistence:
+      models:
+        existingClaim: llm-models
+        globalMounts:
+          - path: /models
+            readOnly: true
+      config:
+        type: configMap
+        name: llama-cpp-models
+        globalMounts:
+          - path: /config
+            readOnly: true
+      # The tensor split with drafts exchanges data between the cards through
+      # shared memory; the container default of 64 MB makes it abort at load
+      # ("NCCL WARN Error while creating shared memory segment"). About 74 MB
+      # was in use in testing.
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 1Gi
+        globalMounts:
+          - path: /dev/shm
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
