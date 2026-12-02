@@ -39,6 +39,24 @@ spec:
             memory: 128Mi
           limits:
             memory: 512Mi
+    promExporter:
+      enabled: true
+      image:
+        repository: natsio/prometheus-nats-exporter
+        tag: 0.20.3
+        digest: sha256:4b8ddc1c86fec360b5cd3d5e1fbc6fb52bdafd5805bba3901cc52926538af255
+      merge:
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+          limits:
+            memory: 64Mi
+      podMonitor:
+        enabled: true
     podTemplate:
       merge:
         metadata:
