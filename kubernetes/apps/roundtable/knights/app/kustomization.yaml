@@ -29,6 +29,8 @@ resources:
   - trigger-feed-sync.yaml
   # The personal table's builder, working in the owner's own repositories
   - bors.yaml
+  # The personal table's trial knight for local models (ollama)
+  - dagonet.yaml
   # Round Table dev team (roundtable-k8s/roundtable#187)
   - roundtable-dev.yaml
   - rt-lead.yaml
