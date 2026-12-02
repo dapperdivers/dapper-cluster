@@ -10,5 +10,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 0.37.2
+    tag: 0.37.3
+    digest: sha256:26ecbc786959eb0de8f969f09dda1a3fcd2f00e1bb594e3f6953298a1a62cf8f
   url: oci://ghcr.io/intel/helm-charts/intel-device-plugins-gpu
