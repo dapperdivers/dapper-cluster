@@ -76,7 +76,10 @@ jobs:
         # catches LLM model IDs such as openrouter/moonshotai/kimi-k2.6:exacto
         # (Round Table Knight spec.model). Drop refs that cannot exist: three or more
         # path segments with no registry host would resolve to Docker Hub, which only
-        # has namespace/name repositories.
+        # has namespace/name repositories. A two-segment model ID looks like a real
+        # Docker Hub image (ollama/qwen3.5:9b, a Knight on a local model), so refs
+        # whose first segment is a model provider are dropped by name as well; the
+        # real ollama server image is docker.io/ollama/ollama, which has a host.
         run: |
           rc=0
           flate diff images -p ./kubernetes/flux/cluster -o json --no-progress > images.json || rc=$?
@@ -85,7 +88,7 @@ jobs:
             exit 1
           fi
           [ "$rc" -eq 0 ] || echo "::warning::flate exited ${rc} (some renders failed, see log); using the image list it produced"
-          jq -c '[.[] | select((split("@")[0] | split("/") | length) < 3 or (split("/")[0] | test("[.:]|^localhost$")))]' images.json > images.filtered.json
+          jq -c '[.[] | select((split("@")[0] | split("/") | length) < 3 or (split("/")[0] | test("[.:]|^localhost$"))) | select(split("/")[0] | test("^(ollama|openrouter|anthropic|openai)$") | not)]' images.json > images.filtered.json
           jq -r --slurpfile kept images.filtered.json '.[] | select(. as $i | $kept[0] | index($i) | not) | "::notice::skipping non-image reference \(.)"' images.json
           {
             echo 'images<<EOF'

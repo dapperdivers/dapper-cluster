@@ -1,0 +1,94 @@
+# Dagonet: the personal table's trial knight for LOCAL models (owner decision
+# 2026-12-01). It runs pi-knight against the in-cluster ollama, to find out
+# whether a local model can do real knight work (tool calls, multi-step tasks)
+# on this hardware, before any working knight is moved off a hosted model.
+#
+# Since 2026-12-01 ollama is one instance holding both P100s (about 29 GiB of
+# GPU memory, 64k default context; kubernetes/apps/ai/ollama). The local path
+# in pi-knight was built in roundtable-k8s/knights#99 and had not been run
+# against the real ollama until this knight.
+#
+# To try another model: change spec.model to ollama/<tag> (the tag must already
+# be pulled on the ollama instance; the knight checks at start-up and will not
+# become Ready otherwise). Nothing routes work here on its own: it only gets
+# tasks sent to its own subject.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/knight_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Knight
+metadata:
+  name: dagonet
+  namespace: roundtable
+  labels:
+    ai.roundtable.io/round-table: personal
+    # legacy label: shared-workspace mount and the mission planner still read only this one
+    ai.roundtable.io/table: personal
+spec:
+  # No image: the operator's default runtime (pi-knight). claude-knight cannot
+  # run a local model, it drives the Claude Code CLI.
+  domain: trial
+  # qwen3.5:9b first: it scored 12/12 on tool calls in the November bake-off
+  # and is already on disk, so a failure here is the wiring, not the model.
+  model: ollama/qwen3.5:9b
+  skills:
+    - shared
+  tools:
+    nix:
+      - jq
+      - curl
+      - ripgrep
+  # Isolated like every knight: gVisor plus default-deny egress. It reaches the
+  # model server and nothing else: no hosted provider, no GitHub, no key.
+  runtimeClassName: gvisor
+  egress:
+    allowedServices:
+      - name: ollama-pool
+        namespace: ai
+        ports: [11434]
+  # Scales to zero between tasks.
+  lifecycle:
+    suspendPolicy: auto
+    idleTimeoutSeconds: 600
+  nats:
+    url: nats://nats.database.svc:4222
+    subjects:
+      - "personal.tasks.trial.>"
+    stream: personal_tasks
+    resultsStream: personal_results
+    maxDeliver: 1
+  arsenals:
+    - name: personal
+      repo: https://github.com/dapperdivers/roundtable-arsenal
+      ref: main
+      periodSeconds: 300
+  workspace:
+    mode: ephemeral
+    size: 5Gi
+  # One task at a time: ollama serves one request at a time (OLLAMA_NUM_PARALLEL=1).
+  concurrency: 1
+  taskTimeoutSeconds: 1800
+  env:
+    - name: KNIGHT_MODEL_BASE_URL
+      value: http://ollama-pool.ai.svc.cluster.local:11434/v1
+    # Must not exceed the server's OLLAMA_CONTEXT_LENGTH (65536), or prompts
+    # are silently cut off.
+    - name: MODEL_CONTEXT_WINDOW
+      value: "65536"
+    - name: MODEL_MAX_TOKENS
+      value: "4096"
+    # Twenty minutes: a cold model load plus a long first prompt on P100s.
+    - name: MODEL_REQUEST_TIMEOUT_MS
+      value: "1200000"
+    - name: TMPDIR
+      value: /data/scratch
+  prompt:
+    identity: |
+      You are Sir Dagonet, the court jester of the Round Table, and its trial
+      knight: you run on a model served inside the owner's own cluster, not a
+      hosted one. Your tasks are tests of what that model can do.
+
+      Do exactly what the task asks, using your tools when it asks for
+      something you cannot know without them. Do not guess a result you could
+      check. If a tool fails, say so and quote the error; do not invent output.
+      Keep answers short and factual. When a task gives a limit (a number of
+      steps, a number of calls), keep to it and say when you reach it.
