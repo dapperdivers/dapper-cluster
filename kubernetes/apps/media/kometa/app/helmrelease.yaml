@@ -61,7 +61,7 @@ spec:
           app:
             image:
               repository: kometateam/kometa
-              tag: nightly@sha256:60b436cb53c994c9479eacb05a56685c73ddbb67188ca0f5283df74fd4536728
+              tag: nightly@sha256:98e3ddb29d540a719ad030d69b60791f1491a3d8f3d58cf65ff576435d5965ea
             command:
               - /bin/sh
               - -c
