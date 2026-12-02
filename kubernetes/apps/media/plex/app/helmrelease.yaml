@@ -31,10 +31,13 @@ spec:
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
-          # The P100 (GP100) has no NVENC encoder, so hardware transcoding is
-          # impossible on the GPU node — Plex was stalling on a dead NVENC path.
-          # Pin Plex to the high-CPU large nodes (16 cores each) for software
-          # transcoding instead.
+          # Plex runs on CPU. It was moved off the P100 on 2026-06-29 (#3454) when
+          # it stalled on hardware transcoding, on the belief that the P100 has no
+          # NVENC encoder. That belief was wrong: on 2026-12-02 ffmpeg h264_nvenc
+          # and hevc_nvenc both ran on a P100 from the Frigate pod, and NVIDIA's
+          # support matrix lists the card with three encoders. What stalled Plex
+          # then (nvidia-smi hung inside the pod) was never found. Moving Plex back
+          # to the GPU is untested; these large nodes do software transcoding.
           affinity:
             nodeAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:
