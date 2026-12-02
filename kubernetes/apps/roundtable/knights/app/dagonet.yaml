@@ -27,9 +27,14 @@ spec:
   # No image: the operator's default runtime (pi-knight). claude-knight cannot
   # run a local model, it drives the Claude Code CLI.
   domain: trial
-  # qwen3.5:9b first: it scored 12/12 on tool calls in the November bake-off
-  # and is already on disk, so a failure here is the wiring, not the model.
-  model: ollama/qwen3.5:9b
+  # qwen3.8:27b since 2026-12-02: the quality winner of the November bake-off,
+  # which only became usable when the two P100s were combined (19 GB at 64k
+  # context, 100% GPU, about 16 to 23 tokens/s; it reads a prompt at about 128
+  # tokens/s, so long prompts are slow). The wiring was proven first on
+  # qwen3.5:9b: a tool-use task and a 5-part data task, both correct.
+  # A per-task model override does not work for local models yet
+  # (roundtable-k8s/knights#382), so changing model means changing this line.
+  model: ollama/qwen3.8:27b
   skills:
     - shared
   tools:
