@@ -14,6 +14,13 @@ spec:
     infrastructure monitoring, knowledge management, and general research.
     Route here for: anything about Derek's life, homelab, career, finances, health, or security work.
     Do NOT route Round Table platform development here — use the roundtable-dev table instead.
+  # No tracing for this table yet (owner decision 2026-12-02): its prompts hold
+  # notes, feeds and finance, and traces keep prompt text. The dev and cluster
+  # tables are traced first (operator/app/helmrelease.yaml, `telemetry`).
+  # Removing this block switches it on with the chart's settings; to trace
+  # without prompt text, replace it with `captureContent: false`.
+  telemetry:
+    disabled: true
   nats:
     url: nats://nats.database.svc:4222
     # Own names since 2026-11-25 (decision 23); the table creates its streams.

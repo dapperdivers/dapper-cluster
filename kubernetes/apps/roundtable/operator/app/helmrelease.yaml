@@ -94,6 +94,44 @@ spec:
         cpu: 200m
         memory: 512Mi
 
+    # Tracing (roundtable-k8s/roundtable#153; owner decisions 2026-12-02 on
+    # #385). The chart's collector takes OTLP from the operator, gateway,
+    # dashboard and every knight, masks credential patterns, and exports to
+    # VictoriaTraces (kubernetes/apps/observability/victoria-traces), which
+    # keeps 14 days. The operator opens each knight's egress to the collector.
+    # Traces carry prompt and response text, so:
+    # - the personal table is switched off in its RoundTable
+    #   (knights/app/roundtable-personal.yaml); only the dev and cluster tables
+    #   are traced for now;
+    # - the only way to read a trace is Grafana, behind Authentik.
+    telemetry:
+      enabled: true
+      # "View trace" links in the dashboard: Grafana Explore on the Jaeger
+      # datasource (uid victoria-traces), looking back 14 days. The panes
+      # value is URL-encoded JSON:
+      # {"a":{"datasource":"victoria-traces","queries":[{"refId":"A","query":"<trace id>"}],"range":{"from":"now-14d","to":"now"}}}
+      traceUrlTemplate: "https://grafana.${SECRET_DOMAIN}/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%7B%22datasource%22%3A%22victoria-traces%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22query%22%3A%22{traceId}%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-14d%22%2C%22to%22%3A%22now%22%7D%7D%7D"
+      collector:
+        enabled: true
+        image:
+          repository: otel/opentelemetry-collector-contrib
+          tag: 0.120.0@sha256:85ac41c2db88d0df9bd6145e608a3cb023f5d8443868adbfbbf66efb51087917
+        resources:
+          requests:
+            cpu: 20m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+        exporters:
+          # Helm merges maps, so the chart's default exporter is removed with null.
+          debug: null
+          otlphttp/victoriatraces:
+            traces_endpoint: http://victoria-traces-server.observability.svc.cluster.local:10428/insert/opentelemetry/v1/traces
+        pipelines:
+          traces: [otlphttp/victoriatraces]
+          metrics: []
+          logs: []
+
     # Completion webhooks (spec.notify) stay disabled: the OpenClaw (molt)
     # receiver was dropped in #4736. An empty list rejects every notify URL.
     notify:

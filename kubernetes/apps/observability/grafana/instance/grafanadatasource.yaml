@@ -32,6 +32,42 @@ spec:
     access: proxy
     url: http://victoria-logs-server.observability.svc.cluster.local:9428
 ---
+# Round Table traces (../../victoria-traces). VictoriaTraces serves two query
+# APIs; both are registered. Jaeger is the long-standing one and is what the
+# Round Table dashboard's "View trace" links open. Tempo adds TraceQL, for
+# example { .roundtable.table = "cluster" }.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: victoria-traces
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasource:
+    name: VictoriaTraces
+    uid: victoria-traces
+    type: jaeger
+    access: proxy
+    url: http://victoria-traces-server.observability.svc.cluster.local:10428/select/jaeger
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: victoria-traces-traceql
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasource:
+    name: VictoriaTraces (TraceQL)
+    uid: victoria-traces-traceql
+    type: tempo
+    access: proxy
+    url: http://victoria-traces-server.observability.svc.cluster.local:10428/select/tempo
+---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDatasource
