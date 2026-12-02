@@ -14,6 +14,7 @@
     "github>DapperDivers/dapper-cluster//.renovate/customManagers.json5",
     "github>DapperDivers/dapper-cluster//.renovate/groups.json5",
     "github>DapperDivers/dapper-cluster//.renovate/labels.json5",
+    "github>DapperDivers/dapper-cluster//.renovate/pinDigests.json5",
     ":semanticCommits",
     ":timezone(America/New_York)",
   ],

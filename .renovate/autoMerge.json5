@@ -281,6 +281,14 @@
       automerge: false,
     },
     {
+      description: "Disable automerge for first-time digest pins",
+      // pinDigest is its own update type: none of the allow rules above list it,
+      // so it is already manual. This keeps it so if one is ever widened. Each
+      // merge rolls the pod, so a person reviews the first pin of every image.
+      matchUpdateTypes: ["pinDigest"],
+      automerge: false,
+    },
+    {
       description: "Disable automerge for OpenClaw",
       // Every bump migrates the state DB one way, so there is no rollback
       // (see #4126). The ghcr.io catch-all merged #4595 without anyone watching.

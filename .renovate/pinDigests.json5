@@ -1,0 +1,11 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  packageRules: [
+    {
+      description: "Pin container images in kubernetes/ to a digest",
+      matchDatasources: ["docker"],
+      matchFileNames: ["kubernetes/**"],
+      pinDigests: true,
+    },
+  ],
+}
