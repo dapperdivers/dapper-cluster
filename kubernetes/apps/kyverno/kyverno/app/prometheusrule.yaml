@@ -34,25 +34,32 @@ spec:
         # SLSA provenance attestation from the expected workflow. Low urgency.
         # Only `fail` is matched. `error` means Kyverno could not reach ghcr.io
         # (any egress outage), not that an image is bad, so it is deliberately
-        # not alerted on. The counter is recorded both when a pod is admitted
-        # (execution_cause=admission_request) and by the 24h background scan
-        # (execution_cause=background_scan), so a bad image that keeps running
-        # re-notifies once per scan: the alert fires about 5m after the scan and
-        # clears an hour later. The second branch catches a series that first
-        # appears with its first failure, which increase() misses.
+        # not alerted on.
+        # Only the 24h background scan is matched (execution_cause=background_scan).
+        # The same counter is also recorded when a pod is admitted, but that
+        # result is not reliable: over the two-week trial it reported about one
+        # `fail` a day (most days the plex-off-deck CronJob pod at 06:00 UTC, on
+        # an image that carries a valid attestation), and the background scan
+        # passed the same pod and digest every time. Alerting on it would push a
+        # false notice most nights. The cost is that a bad image is reported
+        # within a day instead of at once, which fits an Audit policy.
+        # A bad image that keeps running re-notifies once per scan: the alert
+        # fires about 5m after the scan and clears an hour later. The second
+        # branch catches a series that first appears with its first failure,
+        # which increase() misses.
         - alert: KyvernoImageVerificationFailed
           expr: |
             sum by (policy_name, resource_namespace, execution_cause) (
-              increase(kyverno_image_validating_policy_results_total{policy_name="verify-home-operations-images", result="fail"}[1h])
+              increase(kyverno_image_validating_policy_results_total{policy_name="verify-home-operations-images", execution_cause="background_scan", result="fail"}[1h])
             ) > 0
             or
             (
               sum by (policy_name, resource_namespace, execution_cause) (
-                kyverno_image_validating_policy_results_total{policy_name="verify-home-operations-images", result="fail"}
+                kyverno_image_validating_policy_results_total{policy_name="verify-home-operations-images", execution_cause="background_scan", result="fail"}
               )
               unless
               sum by (policy_name, resource_namespace, execution_cause) (
-                kyverno_image_validating_policy_results_total{policy_name="verify-home-operations-images", result="fail"} offset 1h
+                kyverno_image_validating_policy_results_total{policy_name="verify-home-operations-images", execution_cause="background_scan", result="fail"} offset 1h
               )
             )
           for: 5m
@@ -63,7 +70,7 @@ spec:
               Image provenance check failed for a pod in {{ $labels.resource_namespace }}
             description: >-
               verify-home-operations-images (Audit) reported a failed result in
-              {{ $labels.resource_namespace }} ({{ $labels.execution_cause }}): an image under ghcr.io/home-operations/
+              {{ $labels.resource_namespace }} (daily background scan): an image under ghcr.io/home-operations/
               is unsigned or signed by a different workflow. Find it with
               `kubectl get policyreport -A -o json` (results where
               policy=verify-home-operations-images and result=fail).
