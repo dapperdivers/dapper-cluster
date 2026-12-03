@@ -77,6 +77,31 @@ spec:
                       pod restarts if a supervisor swallows it). Inspect the
                       namespace's pod logs in VictoriaLogs.
                       Logs: https://grafana.${SECRET_DOMAIN}/explore?schemaVersion=1&panes=%7B%22vl%22%3A%7B%22datasource%22%3A%22victoria-logs%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%28%5C%22panic%3A%5C%22%20OR%20%5C%22segfault%5C%22%20OR%20%5C%22SIGSEGV%5C%22%29%22%2C%22datasource%22%3A%7B%22type%22%3A%22victoriametrics-logs-datasource%22%2C%22uid%22%3A%22victoria-logs%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-30m%22%2C%22to%22%3A%22now%22%7D%7D%7D
+                # llama.cpp (kubernetes/apps/ai/llama-cpp) answers /health with 200
+                # even when every request fails (a model that will not load, inputs
+                # over the batch size, an NCCL/CUDA error), so the stock pod alerts
+                # do not see it. Baseline 0 such lines in normal use; the one real
+                # incident (2026-12-03, embedding inputs over 512 tokens) logged 325
+                # in 15m. A server that is down or crash-looping is the stock
+                # KubePodCrashLooping/KubePodNotReady alerts' job, not this one.
+                - alert: LlamaCppRequestsFailing
+                  expr: '_time:15m k_namespace_name:ai k_labels_app.kubernetes.io/controller:llama-cpp ("send_error" OR "failed to load model" OR "CUDA error") | stats count() as errors | filter errors:>3'
+                  labels:
+                    severity: warning
+                  annotations:
+                    summary: "llama.cpp is refusing requests — {{ $labels.errors }} errors in 15m"
+                    description: >-
+                      The local model server is up but failing requests, so the
+                      knights' local model, molt's memory search and the vault jobs'
+                      summaries and feed sorting are failing (nothing is lost: the
+                      feed sorter and molt's indexing catch up once it is fixed).
+                      Read the error lines: "too large to process" means a client
+                      sends inputs over the model's batch size (raise batch-size in
+                      the preset, up to the model's context, or chunk smaller);
+                      "failed to load model" means a preset or a file on the
+                      llm-models volume is wrong; "CUDA error" or NCCL lines usually
+                      mean /dev/shm or GPU memory (see ai/llama-cpp/app comments).
+                      Logs: https://grafana.${SECRET_DOMAIN}/explore?schemaVersion=1&panes=%7B%22vl%22%3A%7B%22datasource%22%3A%22victoria-logs%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22k_namespace_name%3Aai%20k_labels_app.kubernetes.io%2Fcontroller%3Allama-cpp%20%28%5C%22send_error%5C%22%20OR%20%5C%22failed%20to%20load%20model%5C%22%20OR%20%5C%22CUDA%20error%5C%22%29%22%2C%22datasource%22%3A%7B%22type%22%3A%22victoriametrics-logs-datasource%22%2C%22uid%22%3A%22victoria-logs%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D
                 # Baseline is ~5 failed logins per WEEK — >20 in 15m is a
                 # credential-stuffing/brute-force signature, not fat fingers.
                 - alert: AuthentikLoginFailureSpike
