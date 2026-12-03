@@ -68,6 +68,9 @@ spec:
       - name: web-fetch
         namespace: mcp
         ports: [8000]
+      - name: web-search
+        namespace: mcp
+        ports: [8000]
       - name: deals-mcp
         namespace: mcp
         ports: [8000]
@@ -91,6 +94,15 @@ spec:
     - name: web-fetch
       transport: streamable-http
       url: http://web-fetch.mcp.svc.cluster.local:8000/mcp
+      headersFrom:
+        - name: Authorization
+          valueFrom:
+            secretKeyRef:
+              name: mcp-servers-auth
+              key: Authorization
+    - name: web-search
+      transport: streamable-http
+      url: http://web-search.mcp.svc.cluster.local:8000/mcp
       headersFrom:
         - name: Authorization
           valueFrom:
@@ -210,6 +222,5 @@ spec:
       - `curl` — HTTP requests to the allowed hosts
       - `wget` — download files
       - `lynx` — text-mode web browser
-      - SearXNG search: `bash /skills/shared/web-search/scripts/search.sh "query" 5`
+      - Web search: the `web-search` MCP tool (use it for every search; do not call SearXNG directly)
       - RSS/news: `python3 /skills/intel/news-aggregator/scripts/fetch-news.py --hours 24`
-      - Direct SearXNG API: `curl -s "http://searxng.selfhosted.svc.cluster.local:8080/search?q=QUERY&format=json"`
