@@ -1,0 +1,37 @@
+---
+# Claude Code on the desktop, calling /mcp through the internal gateway
+# (httproute.yaml). A gateway client of its own (label below,
+# roundtable-k8s/roundtable#1186), limited to the personal table:
+# roundtable-dev and cluster return 404 to it.
+#
+# The value comes from Infisical so the desktop's registered MCP header keeps
+# working. Rotate: change ROUNDTABLE_GATEWAY_DESKTOP_TOKEN in Infisical, wait
+# for the refresh, then re-register the MCP server on the desktop. Revoke:
+# delete this file (or the Secret) and the token stops working within seconds.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: gateway-client-desktop
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: infisical
+  target:
+    name: gateway-client-desktop
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      metadata:
+        labels:
+          ai.roundtable.io/gateway-token: "true"
+        annotations:
+          ai.roundtable.io/caller-name: desktop
+          ai.roundtable.io/tables: personal
+      data:
+        token: "{{ .ROUNDTABLE_GATEWAY_DESKTOP_TOKEN }}"
+  dataFrom:
+    - find:
+        name:
+          regexp: ^ROUNDTABLE_GATEWAY_DESKTOP_TOKEN$

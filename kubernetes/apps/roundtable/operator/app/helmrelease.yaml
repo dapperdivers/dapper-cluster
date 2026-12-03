@@ -228,15 +228,15 @@ spec:
     gateway:
       knightSnapshots:
         enabled: false
-      # Token file from Infisical (gateway-token.yaml): the dashboard's token,
-      # then the desktop's, limited to the personal table.
+      # Token file from Infisical (gateway-token.yaml): the dashboard's token
+      # only. Other clients are labelled Secrets (gateway-client-*.yaml).
       auth:
         existingSecret: roundtable-gateway-token
       # Who may reach the gateway. An accepted ServiceAccount token opens the
       # whole gateway API, so this list is the real gate: pods in this
       # namespace, plus the internal Envoy Gateway's proxies, which carry the
-      # desktop's /mcp requests (httproute.yaml). Those arrive with a static
-      # token scoped by tables=, never a ServiceAccount token.
+      # desktop's /mcp requests (httproute.yaml). Those arrive with a client
+      # Secret's token scoped to a table, never a ServiceAccount token.
       networkPolicy:
         from:
           - podSelector: {}
