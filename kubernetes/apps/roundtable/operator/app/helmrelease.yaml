@@ -67,7 +67,7 @@ spec:
     # served. Earlier builds crashloop without agent-sandbox v1alpha1 (#186).
     image:
       repository: ghcr.io/roundtable-k8s/roundtable
-      tag: dc364d8cfb96ea9073d0aaa68e02141daa0500cb
+      tag: ad3a2f8b309a9d7e3f1b8c003c28f99f6c063582
       pullPolicy: IfNotPresent
     # agent-sandbox is not installed here (returns in M2, #163): run
     # Deployment-only and skip discovery.
