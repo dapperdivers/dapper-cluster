@@ -328,11 +328,12 @@ resumes from its own ledger or high-water mark.
 Nothing is lost by a missed run: `reading-process` and `voice-inbox` pick the same notes and
 recordings up next time.
 
-### Ollama is unavailable
+### The model server is unavailable
 
-`feed-sorter` needs it for embeddings (`OLLAMA_URL`). The run fails before anything is marked
-read, so nothing is lost: entries pile up unread. Check that the Ollama instance is up and
-still has the `EMBED_MODEL` model. `nightly` and `weekly-review` use the local model too.
+`feed-sorter` needs it for embeddings (`MODEL_BASE_URL`, `EMBED_MODEL`). The run fails before
+anything is marked read, so nothing is lost: entries pile up unread. The server is llama.cpp
+(`kubernetes/apps/ai/llama-cpp`): check that its pod is up and that `GET /v1/models` lists
+`EMBED_MODEL` and `CHAT_MODEL`. `nightly` and `weekly-review` use the chat model too.
 
 ### The sorter is catching up after an outage
 

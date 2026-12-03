@@ -29,7 +29,7 @@ resources:
   - trigger-feed-sync.yaml
   # The personal table's builder, working in the owner's own repositories
   - bors.yaml
-  # The personal table's trial knight for local models (ollama)
+  # The personal table's trial knight for local models (the in-cluster llama.cpp server)
   - dagonet.yaml
   # Round Table dev team (roundtable-k8s/roundtable#187)
   - roundtable-dev.yaml
@@ -37,7 +37,7 @@ resources:
   - rt-ui.yaml
   - rt-operator.yaml
   - rt-coder.yaml
-  # The dev table's coder for local-model work; the only one that reaches ollama
+  # The dev table's coder for local-model work; the only one that reaches the model server
   - rt-local.yaml
   # The cluster table: knights that work on this repository (2026-12-01)
   - roundtable-cluster.yaml

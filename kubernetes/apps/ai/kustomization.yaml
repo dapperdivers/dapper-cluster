@@ -14,5 +14,4 @@ resources:
   - ./speaches/ks.yaml
 
   # LLM Inference Stack
-  - ./ollama/ks.yaml
   - ./llama-cpp/ks.yaml

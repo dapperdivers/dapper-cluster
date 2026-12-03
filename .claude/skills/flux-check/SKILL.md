@@ -79,7 +79,7 @@ uninstalls and reconciles it cleanly.
 - sourceRef in ks.yaml is `name: flux-system, namespace: flux-system`
 - `prune: false` is intentional on: cilium, coredns, flux-operator
 - `healthChecks` are intentional on: goldilocks, system-upgrade-controller
-- `substituteFrom` is intentional on: system-upgrade-controller-plans, vllm, wazuh, litellm, ollama
+- `substituteFrom` is intentional on: system-upgrade-controller-plans, vllm, wazuh, litellm
 - `retries: -1` is intentional on: system-upgrade-controller, barman-cloud
 - ks.yaml field order: `targetNamespace -> components -> commonMetadata -> dependsOn -> path -> prune -> sourceRef -> wait -> interval -> retryInterval -> timeout -> postBuild`
 
