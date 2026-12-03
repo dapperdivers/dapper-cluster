@@ -10,6 +10,9 @@ kind: Chain
 metadata:
   name: morning-briefing-phase1
   namespace: roundtable
+  labels:
+    # Lets the desktop roundtable MCP server re-run this brief on demand (run_chain).
+    ai.roundtable.io/invokable: "true"
 spec:
   roundTableRef:
     name: personal
