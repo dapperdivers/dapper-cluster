@@ -1,0 +1,53 @@
+---
+# Trace store for the Round Table (owner decision 2026-12-02,
+# roundtable-k8s/roundtable#385): the chart's OpenTelemetry Collector in the
+# roundtable namespace exports here over OTLP/HTTP, and Grafana reads it through
+# the Jaeger and Tempo query APIs (grafana/instance/grafanadatasource.yaml).
+#
+# Traces hold prompt and response text (credentials redacted by the collector),
+# so nothing here is exposed on a gateway: the only way in is Grafana, behind
+# Authentik. Retention is 14 days, one global setting.
+#
+# Not backed up on purpose: traces are disposable, like the logs next door.
+# VictoriaTraces is a v0.x line and says its on-disk format may change; if an
+# upgrade cannot read the old data, delete the volume and start again.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-traces
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: victoria-traces
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  dependsOn:
+    - name: rook-ceph-operator
+      namespace: rook-ceph
+  values:
+    fullnameOverride: victoria-traces
+    server:
+      persistentVolume:
+        enabled: true
+        storageClassName: ceph-rbd
+        size: 20Gi
+      retentionPeriod: 14d
+      # Belt and braces for a new, unsized workload: start dropping the oldest
+      # data before the volume fills, whatever the retention period says.
+      retentionDiskSpaceUsage: 16GiB
+      resources:
+        requests:
+          cpu: 20m
+          memory: 128Mi
+        limits:
+          memory: 1Gi
+      serviceMonitor:
+        enabled: true

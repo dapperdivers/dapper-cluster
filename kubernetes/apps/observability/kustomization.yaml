@@ -21,4 +21,5 @@ resources:
   - ./fluent-bit/ks.yaml
   - ./silence-operator/ks.yaml
   - ./victoria-logs/ks.yaml
+  - ./victoria-traces/ks.yaml
   - ./vmalert/ks.yaml
