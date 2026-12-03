@@ -31,6 +31,17 @@ spec:
     type: victoriametrics-logs-datasource
     access: proxy
     url: http://victoria-logs-server.observability.svc.cluster.local:9428
+    # Logs to trace: a log entry with a `trace_id` field (the knights' prompt,
+    # reply and tool events have one) gets a "View trace" link into the Jaeger
+    # datasource below. `$$` keeps Flux from substituting Grafana's variable.
+    jsonData:
+      derivedFields:
+        - name: trace_id
+          matcherType: label
+          matcherRegex: trace_id
+          url: "$${__value.raw}"
+          urlDisplayLabel: View trace
+          datasourceUid: victoria-traces
 ---
 # Round Table traces (../../victoria-traces). VictoriaTraces serves two query
 # APIs; both are registered. Jaeger is the long-standing one and is what the
@@ -53,6 +64,19 @@ spec:
     type: jaeger
     access: proxy
     url: http://victoria-traces-server.observability.svc.cluster.local:10428/select/jaeger
+    # Trace to logs: the "Logs for this span" button on any span opens
+    # VictoriaLogs with every event of that trace: the prompt (user_prompt),
+    # each reply (assistant_response), tool results and API requests. Claude
+    # Code sends those as log events, not on spans. The query is by trace, not
+    # by span, and the window is wide, because the prompt is logged at the
+    # start of the task, well before most spans.
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: victoria-logs
+        customQuery: true
+        query: 'trace_id:="$${__trace.traceId}"'
+        spanStartTimeShift: "-1h"
+        spanEndTimeShift: "1h"
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
@@ -69,6 +93,13 @@ spec:
     type: tempo
     access: proxy
     url: http://victoria-traces-server.observability.svc.cluster.local:10428/select/tempo
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: victoria-logs
+        customQuery: true
+        query: 'trace_id:="$${__trace.traceId}"'
+        spanStartTimeShift: "-1h"
+        spanEndTimeShift: "1h"
 ---
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
