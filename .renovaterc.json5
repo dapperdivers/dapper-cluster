@@ -30,8 +30,8 @@
   flux: {
     managerFilePatterns: ["/(^|/)kubernetes/.+\\.ya?ml$/"],
   },
-  // Broader than the preset's helmrelease.yaml/values.yaml scope: ollama ships
-  // helmrelease-1.yaml / helmrelease-2.yaml, which would otherwise go untracked.
+  // Broader than the preset's helmrelease.yaml/values.yaml scope, so values in
+  // any YAML file under kubernetes/ are tracked, whatever the file is called.
   "helm-values": {
     managerFilePatterns: ["/(^|/)kubernetes/.+\\.ya?ml$/"],
   },

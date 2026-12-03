@@ -96,7 +96,6 @@
         "/atuin/",
         "/searxng/",
         // AI apps
-        "/ollama/",
         "/open-webui/",
         "/n8n/",
         // Database

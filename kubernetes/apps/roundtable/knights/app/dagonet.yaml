@@ -4,8 +4,8 @@
 # on this hardware, before any working knight is moved off a hosted model.
 #
 # Since 2026-12-02 the model server is llama.cpp's own server holding both
-# P100s (kubernetes/apps/ai/llama-cpp, dapper-cluster#5846); before that it was
-# ollama. The local path in pi-knight was built in roundtable-k8s/knights#99
+# P100s (kubernetes/apps/ai/llama-cpp, dapper-cluster#5846); ollama before
+# that, removed the same day. The local path in pi-knight was built in roundtable-k8s/knights#99
 # and made server-neutral in knights#390.
 #
 # To try another model: add a section for it to the server's preset file

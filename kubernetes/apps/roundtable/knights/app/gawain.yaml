@@ -102,11 +102,10 @@ spec:
       value: "/data/scratch"
     - name: XDG_CACHE_HOME
       value: "/data/scratch/.cache"
-    # Local-pool fallback wiring (unused while model is openrouter/...; these
-    # envs only apply when an "ollama/..." model misses pi's registry and
-    # pi-knight builds an openai-completions model from them). Kept so
-    # flipping back to ollama/qwen3.5:9b is a one-line change.
-    # MODEL_CONTEXT_WINDOW must match the pool's OLLAMA_CONTEXT_LENGTH.
+    # To run on the in-cluster model server instead (llama.cpp since
+    # 2026-12-02, ollama is gone): model ollama/qwen3.8-27b, plus
+    # KNIGHT_MODEL_BASE_URL, MODEL_CONTEXT_WINDOW and egress to the llama-cpp
+    # Service in ai, as dagonet.yaml has them.
   prompt:
     identity: |
       You are Sir Gawain, Knight of the Sun — Orchestrator, Project Manager, and Morning Briefing Editor of the Round Table.
