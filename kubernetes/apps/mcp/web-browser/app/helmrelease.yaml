@@ -1,0 +1,108 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: web-browser
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    controllers:
+      web-browser:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            # Reads pages that web-fetch cannot (403s, robots.txt refusals, pages that need
+            # JavaScript) with headless Camoufox (Firefox). Same image as web-fetch
+            # (github.com/dapperdivers/mcp-servers); the argument picks the server. Serves
+            # MCP Streamable HTTP at /mcp (bearer token required) and /healthz. The server
+            # refuses private addresses through its own proxy (first guard); the network
+            # policy is the second.
+            #
+            # No runtimeClassName: Camoufox does not start under gVisor (#5854). The owner
+            # chose to rely on the other layers (read-only root filesystem, dropped
+            # capabilities, seccomp, non-root user, network policy).
+            image:
+              repository: ghcr.io/dapperdivers/mcp-servers
+              tag: 2026.12.03.41@sha256:ec1d4802bac28c8f8e142912b6a0734ba5a956e98d8d453aa00c7479f7fd625d
+            args: [web-browser]
+            env:
+              TZ: ${TIME_ZONE}
+              MCP_AUTH_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: web-browser-secret
+                    key: MCP_PROXY_AUTH_TOKEN
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8000
+                  initialDelaySeconds: 30
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            resources:
+              requests:
+                cpu: 100m
+                memory: 1Gi
+              limits:
+                # First guess: the feasibility test used about 2.9 GiB across seven pages;
+                # the server opens one page at a time. Adjust after real use.
+                memory: 3Gi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+    persistence:
+      tmp:
+        type: emptyDir
+        sizeLimit: 1Gi
+        globalMounts:
+          - path: /tmp
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 512Mi
+        globalMounts:
+          - path: /dev/shm
+    service:
+      app:
+        controller: web-browser
+        ports:
+          http:
+            port: *port
