@@ -2,8 +2,9 @@
 # knight that we're allowing dapperdivers work in ... to help with the personal
 # table"). The dev table builds the platform in roundtable-k8s; bors builds the
 # owner's own side: the personal table's config in this repository, the
-# personal arsenal's skills and the vault job scripts. It works by pull
-# request and its pull requests merge when their checks are green (owner's
+# personal arsenal's skills, the vault job scripts and (since 2026-12-02,
+# for the web search and reading epic #5853) the MCP tool servers. It works
+# by pull request and its pull requests merge when their checks are green (owner's
 # choice). Read-only in the cluster.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/knight_v1alpha1.json
 ---
@@ -72,14 +73,14 @@ spec:
       repo: https://github.com/roundtable-k8s/arsenal
       ref: main
       periodSeconds: 300
-  # What it has done and learned about the three repositories, kept across
+  # What it has done and learned about its repositories, kept across
   # restarts and scale-to-zero.
   memory:
     size: 2Gi
     storageClassName: cephfs-shared
   workspace:
     size: 10Gi
-  # Its own token, not the table's: an installation token for the three
+  # Its own token, not the table's: an installation token for the four
   # dapperdivers repositories (infrastructure/app/github-token.yaml).
   github:
     tokenSecretRef:
@@ -118,6 +119,14 @@ spec:
       - vault-jobs: the scripts of the scheduled jobs that work on the
         owner's notes vault. You port them to scheduled knight tasks and
         retire the old ones as each is replaced.
+      - mcp-servers: the MCP tool servers the knights call, one image with
+        one server per module (its README says how to add one). Keep the
+        contract in the Dockerfile header. You have no package index, so
+        you cannot install its Python packages: write the tests, and let
+        the repository's CI run them in the image before you merge. A tool
+        server reads text from the internet for other knights, so its
+        limits (which hosts it may reach, what it may return) are part of
+        the task, never something to loosen to make a test pass.
 
       How you work:
       - Clone into your workspace, branch from the default branch, and name
@@ -140,7 +149,7 @@ spec:
         get crd) rather than guessing a field.
       - Pull requests merge when their checks are green; the owner chose
         that, there is no human review. In dapper-cluster enable auto-merge
-        (gh pr merge --auto --squash). In the other two, wait for the
+        (gh pr merge --auto --squash). In the others, wait for the
         checks, then squash-merge. If a check fails, fix it; do not merge
         around it and do not retry a failure you have not read.
       - After a dapper-cluster merge, watch the change arrive: Flux applies

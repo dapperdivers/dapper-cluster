@@ -107,8 +107,9 @@ spec:
 ---
 # Token for bors, the personal table's own builder (owner decision 2026-11-26:
 # "create a knight that we're allowing dapperdivers work in"). Same app and
-# installation as roundtable-knights-dapper-cluster, for the three repositories the
-# owner named: the cluster repo, the personal arsenal and the vault jobs.
+# installation as roundtable-knights-dapper-cluster, for the repositories the
+# owner named: the cluster repo, the personal arsenal, the vault jobs and
+# (2026-12-02, #5853) the MCP tool servers.
 # Contents and pull requests only: no `workflows`, no `issues`.
 # Only the Knight bors mounts it (spec.github.tokenSecretRef on the knight).
 apiVersion: generators.external-secrets.io/v1alpha1
@@ -123,6 +124,7 @@ spec:
     - dapper-cluster
     - roundtable-arsenal
     - vault-jobs
+    - mcp-servers
   permissions:
     contents: write
     pull_requests: write
