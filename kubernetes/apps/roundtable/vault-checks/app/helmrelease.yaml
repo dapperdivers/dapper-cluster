@@ -71,7 +71,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/dapperdivers/vault-jobs
-              tag: 2026.12.01.32@sha256:e9fbdcb6cedc5f4a76778eec775772f1edd714078f83d11f4745b683962950e0
+              tag: 2026.12.02.34@sha256:193b87db5e3ff8e54730b60d4fe0592f0d4e9431d2cbce2a82daf8e2443a5f9e
             # The image's entrypoint runs the named job for each vault under
             # /vaults and passes on what follows `--`.
             args: [reading-process, --, --pending]
