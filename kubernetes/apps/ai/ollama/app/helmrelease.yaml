@@ -22,7 +22,11 @@ spec:
       ollama:
         annotations:
           reloader.stakater.com/auto: "true"
-        replicas: 1
+        # Scaled to zero on 2026-12-02: every client moved to llama.cpp
+        # (../../llama-cpp; dapper-cluster#5846), molt last. Kept, with its
+        # volume, as the rollback for a week; then this app, the ollama-models
+        # volume and the ollama-pool Service are removed (#5845).
+        replicas: 0
         containers:
           app:
             image:
@@ -49,12 +53,8 @@ spec:
               OLLAMA_MODELS: /models
               # Listen on all interfaces
               OLLAMA_HOST: 0.0.0.0:11434
-              # Since 2026-12-02 the knights and the vault jobs use llama.cpp
-              # (../../llama-cpp), which holds about 22 GB of the two cards. ollama
-              # stays only for molt, whose configuration is not in git yet
-              # (dapper-cluster#5845). So it must give memory back quickly: with the
-              # old 24h a model molt touched would sit beside llama.cpp's and push
-              # one of them onto the CPU.
+              # If this is ever scaled back up next to llama.cpp, it must give
+              # memory back quickly: llama.cpp holds about 24 GB of the two cards.
               OLLAMA_KEEP_ALIVE: 5m
               # Flash attention for faster inference (KV cache optimization)
               OLLAMA_FLASH_ATTENTION: "1"
