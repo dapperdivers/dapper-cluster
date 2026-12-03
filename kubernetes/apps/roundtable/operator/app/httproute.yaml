@@ -13,7 +13,7 @@ spec:
   rules:
     # The gateway's MCP endpoint, for Claude Code on the LAN. Only /mcp: the
     # /v1 API stays in-cluster. Every call needs a bearer token; the desktop's is
-    # limited to the personal table (gateway-token.yaml). invoke_knight and
+    # limited to the personal table (gateway-client-desktop.yaml). invoke_knight and
     # run_chain hold the request open while a knight works, hence the timeout.
     - matches:
         - path:
