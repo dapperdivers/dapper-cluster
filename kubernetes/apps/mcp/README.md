@@ -9,12 +9,14 @@ do not depend on any one agent platform. Round Table knights are the callers tod
 | `deals-mcp/`    | `deals-mcp.mcp.svc:8000`    | Hardware prices: eBay Browse and GSA Auctions searches                                   |
 | `weather-mcp/`  | `weather-mcp.mcp.svc:8000`  | US forecast, weather alerts and tonight's sky for a point                                |
 | `web-fetch/`    | `web-fetch.mcp.svc:8000`    | A public web page as Markdown                                                            |
+| `web-search/`   | `web-search.mcp.svc:8000`   | Web search through the cluster SearXNG                                                   |
 | `miniflux-mcp/` | `miniflux-mcp.mcp.svc:8080` | The owner's Miniflux feed reader                                                         |
 
-The first four run from one image, `ghcr.io/dapperdivers/mcp-servers` (code in
+The first five run from one image, `ghcr.io/dapperdivers/mcp-servers` (code in
 `dapperdivers/mcp-servers`; the container argument picks the server). They serve public
-data only, reach the public internet on 443 and nothing in the cluster or on the LAN, and
-share one bearer token, `MCP_SERVERS_TOKEN` in Infisical. `miniflux-mcp` holds the owner's
+data only, reach nothing on the LAN, and share one bearer token, `MCP_SERVERS_TOKEN` in Infisical. Four of them reach the public internet on 443 and nothing
+in the cluster; `web-search` is the exception: it reaches the SearXNG pods in `selfhosted`
+on 8080 and has no internet access. `miniflux-mcp` holds the owner's
 reader key, reaches Miniflux only, and has its own token, `MINIFLUX_MCP_TOKEN`.
 
 ## Who may call them
