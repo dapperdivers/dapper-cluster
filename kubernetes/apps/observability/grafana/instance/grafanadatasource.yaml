@@ -35,7 +35,9 @@ spec:
 # Round Table traces (../../victoria-traces). VictoriaTraces serves two query
 # APIs; both are registered. Jaeger is the long-standing one and is what the
 # Round Table dashboard's "View trace" links open. Tempo adds TraceQL, for
-# example { .roundtable.table = "cluster" }.
+# example { resource.roundtable.table = "cluster" }. Write the scope out
+# (resource. or span.): the unscoped form { .roundtable.table = ... } returns
+# nothing on VictoriaTraces 0.13 (checked 2026-12-03).
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/grafana.integreatly.org/grafanadatasource_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDatasource
