@@ -228,13 +228,24 @@ spec:
     gateway:
       knightSnapshots:
         enabled: false
+      # Token file from Infisical (gateway-token.yaml): the dashboard's token,
+      # then the desktop's, limited to the personal table.
+      auth:
+        existingSecret: roundtable-gateway-token
       # Who may reach the gateway. An accepted ServiceAccount token opens the
       # whole gateway API, so this list is the real gate: pods in this
-      # namespace only (the chart default). Jobs are started by Triggers, not by
-      # outside callers.
+      # namespace, plus the internal Envoy Gateway's proxies, which carry the
+      # desktop's /mcp requests (httproute.yaml). Those arrive with a static
+      # token scoped by tables=, never a ServiceAccount token.
       networkPolicy:
         from:
           - podSelector: {}
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: network
+            podSelector:
+              matchLabels:
+                gateway.envoyproxy.io/owning-gateway-name: internal
       # 512Mi since 2026-11-27: at the chart's 128Mi the gateway was OOM-killed
       # a few seconds after start, on its first GET /v1/schedules, once this
       # namespace held about 800 Chain runs. Every gateway-backed dashboard

@@ -1,0 +1,35 @@
+---
+# The gateway's static token file (gateway.auth.existingSecret in
+# helmrelease.yaml), one token per line:
+#   1. the dashboard's token: unnamed and unrestricted. It must stay the FIRST
+#      line, because the dashboard sends the file's first line. Its value is the
+#      one the chart generated, copied to Infisical, so the switch changed
+#      nothing for the dashboard.
+#   2. the desktop's token (Claude Code over /mcp, httproute.yaml), limited to
+#      the personal table: roundtable-dev and cluster return 404 to it
+#      (roundtable-k8s/roundtable#1179).
+# Rotate by adding the new value on its own line, switching the caller, then
+# dropping the old line (the gateway re-reads the file within a minute).
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: roundtable-gateway-token
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: infisical
+  target:
+    name: roundtable-gateway-token
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        token: |
+          {{ .ROUNDTABLE_GATEWAY_DASHBOARD_TOKEN }}
+          desktop {{ .ROUNDTABLE_GATEWAY_DESKTOP_TOKEN }} tables=personal
+  dataFrom:
+    - find:
+        name:
+          regexp: ^ROUNDTABLE_GATEWAY_(DASHBOARD|DESKTOP)_TOKEN$

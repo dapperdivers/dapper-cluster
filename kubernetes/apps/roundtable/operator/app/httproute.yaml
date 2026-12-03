@@ -11,6 +11,20 @@ spec:
       namespace: network
   hostnames: ["roundtable.${SECRET_DOMAIN}"]
   rules:
+    # The gateway's MCP endpoint, for Claude Code on the LAN. Only /mcp: the
+    # /v1 API stays in-cluster. Every call needs a bearer token; the desktop's is
+    # limited to the personal table (gateway-token.yaml). invoke_knight and
+    # run_chain hold the request open while a knight works, hence the timeout.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /mcp
+      backendRefs:
+        - name: roundtable-operator-gateway
+          port: 80
+      timeouts:
+        request: 300s
+        backendRequest: 300s
     - backendRefs:
         - name: roundtable-operator-dashboard
           port: 80
