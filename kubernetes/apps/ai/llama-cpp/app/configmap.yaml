@@ -39,7 +39,13 @@ data:
 
     ; Embeddings (the feed sorter; 768 dimensions; vectors match ollama's
     ; copy of the same model to cosine 0.9996).
+    ; An embedding input has to fit in one physical batch, and the default is
+    ; 512 tokens: longer texts were refused with "input (524 tokens) is too
+    ; large to process" (molt's memory chunks, 2026-12-02). So both batch
+    ; sizes are set to the model's full 2048-token context.
     [embeddinggemma]
     model = /models/embeddinggemma-300m.gguf
     embedding = true
     c = 2048
+    batch-size = 2048
+    ubatch-size = 2048
