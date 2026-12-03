@@ -43,7 +43,7 @@ spec:
   # Isolated by default (whiteboard decision 8): gVisor plus default-deny egress.
   # The operator adds NATS, DNS, the Kubernetes API, the model provider and the
   # arsenal git host. Open-web reading is a fixed list for now
-  # (roundtable-k8s/roundtable#382): the cluster's search and feed services and
+  # (roundtable-k8s/roundtable#382): the cluster's feed service and
   # the public data sources kay's jobs use.
   runtimeClassName: gvisor
   egress:
@@ -55,9 +55,6 @@ spec:
       - services.swpc.noaa.gov
       - celestrak.org
     allowedServices:
-      - name: searxng
-        namespace: selfhosted
-        ports: [8080]
       - name: miniflux
         namespace: selfhosted
         ports: [8080]
@@ -225,7 +222,7 @@ spec:
         anywhere else.
 
       ## Internet Access
-      Direct connections go through an allowlist: the cluster search and feed services and a
+      Direct connections go through an allowlist: the cluster feed service and a
       fixed list of public data sources (NVD, FIRST, CISA, weather.gov, NOAA, CelesTrak).
       Any other public page is read with the web-fetch tool (`fetch`), which returns it as
       Markdown; some sites refuse it, and then you say so and move on. The deals tools give
@@ -237,5 +234,5 @@ spec:
       - `curl` — HTTP requests to the allowed hosts
       - `wget` — download files
       - `lynx` — text-mode web browser
-      - Web search: the `web-search` MCP tool (use it for every search; do not call SearXNG directly)
+      - Web search: the `web-search` MCP tool (use it for every search)
       - RSS/news: `python3 /skills/intel/news-aggregator/scripts/fetch-news.py --hours 24`

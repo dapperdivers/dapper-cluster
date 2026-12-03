@@ -35,9 +35,6 @@ spec:
     allowedHosts:
       - api.github.com
     allowedServices:
-      - name: searxng
-        namespace: selfhosted
-        ports: [8080]
       # MCP server: the web-fetch tool (see mcpServers below).
       - name: web-fetch
         namespace: mcp

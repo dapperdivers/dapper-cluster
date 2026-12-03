@@ -39,9 +39,6 @@ spec:
       # Exposure counts for the threat brief (SHODAN_API_KEY).
       - api.shodan.io
     allowedServices:
-      - name: searxng
-        namespace: selfhosted
-        ports: [8080]
       # MCP server: the web-fetch tool (see mcpServers below).
       - name: web-fetch
         namespace: mcp
