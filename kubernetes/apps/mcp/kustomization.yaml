@@ -11,5 +11,6 @@ resources:
   - ./deals-mcp/ks.yaml
   - ./miniflux-mcp/ks.yaml
   - ./weather-mcp/ks.yaml
+  - ./web-browser/ks.yaml
   - ./web-fetch/ks.yaml
   - ./web-search/ks.yaml

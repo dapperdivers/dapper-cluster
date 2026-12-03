@@ -8,6 +8,7 @@ do not depend on any one agent platform. Round Table knights are the callers tod
 | `cve-mcp/`      | `cve-mcp.mcp.svc:8000`      | CVE lookups: NVD severity, CISA known-exploited status, EPSS score, recent KEV additions |
 | `deals-mcp/`    | `deals-mcp.mcp.svc:8000`    | Hardware prices: eBay Browse and GSA Auctions searches                                   |
 | `weather-mcp/`  | `weather-mcp.mcp.svc:8000`  | US forecast, weather alerts and tonight's sky for a point                                |
+| `web-browser/`  | `web-browser.mcp.svc:8000`  | A public web page read in a real browser (for pages `web-fetch` cannot read)             |
 | `web-fetch/`    | `web-fetch.mcp.svc:8000`    | A public web page as Markdown                                                            |
 | `web-search/`   | `web-search.mcp.svc:8000`   | Web search through the cluster SearXNG                                                   |
 | `miniflux-mcp/` | `miniflux-mcp.mcp.svc:8080` | The owner's Miniflux feed reader                                                         |
