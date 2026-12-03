@@ -51,6 +51,15 @@ enabled_plugins:
   - Tracker URL remover
   - Unit converter plugin
 
+# Brave and Bing are switched on for general search. DuckDuckGo hits CAPTCHA
+# errors, and qwant and google were tried and refused this instance on
+# 2026-12-02, so they stay off. Brave and Bing answered with results on that date.
+engines:
+  - name: brave
+    disabled: false
+  - name: bing
+    disabled: false
+
 hostnames:
   high_priority:
     - (.*)\/blog\/(.*)
