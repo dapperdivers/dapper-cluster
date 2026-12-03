@@ -136,10 +136,21 @@ spec:
           debug: null
           otlphttp/victoriatraces:
             traces_endpoint: http://victoria-traces-server.observability.svc.cluster.local:10428/insert/opentelemetry/v1/traces
+          # Claude Code sends the prompt and each reply as log events, not on
+          # spans (tool calls and their output are on the spans). Without a
+          # logs pipeline they are dropped, and a trace shows what a knight ran
+          # but not what it was told or said. They go to the VictoriaLogs the
+          # cluster already runs (14 days there too), through the same
+          # redaction. The header keeps the log streams few: without it every
+          # resource attribute, pod name included, becomes a stream field.
+          otlphttp/victorialogs:
+            logs_endpoint: http://victoria-logs-server.observability.svc.cluster.local:9428/insert/opentelemetry/v1/logs
+            headers:
+              VL-Stream-Fields: service.name,roundtable.table,roundtable.knight
         pipelines:
           traces: [otlphttp/victoriatraces]
           metrics: []
-          logs: []
+          logs: [otlphttp/victorialogs]
 
     # Completion webhooks (spec.notify) stay disabled: the OpenClaw (molt)
     # receiver was dropped in #4736. An empty list rejects every notify URL.
