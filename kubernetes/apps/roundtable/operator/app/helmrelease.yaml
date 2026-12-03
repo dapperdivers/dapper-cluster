@@ -124,7 +124,7 @@ spec:
         enabled: true
         image:
           repository: otel/opentelemetry-collector-contrib
-          tag: 0.120.0@sha256:85ac41c2db88d0df9bd6145e608a3cb023f5d8443868adbfbbf66efb51087917
+          tag: 0.166.0@sha256:3e18fe04181de50bdd72e23ad4a4d6214b54351e63d496f1c58127cc4541ad7f
         resources:
           requests:
             cpu: 20m
