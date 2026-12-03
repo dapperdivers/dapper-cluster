@@ -106,6 +106,15 @@ spec:
     # - the only way to read a trace is Grafana, behind Authentik.
     telemetry:
       enabled: true
+      # The chart collector's Service, spelled with `.svc.cluster.local` on
+      # purpose. Left empty, the chart uses `<service>.roundtable`, which the
+      # operator does not recognise as in-cluster: it then writes each knight's
+      # egress rule as a Cilium toFQDNs match, which never matches a Service,
+      # and the knights' exports time out (seen 2026-12-03; operator and gateway
+      # spans arrived, knight spans did not). With the full name it writes a
+      # toEndpoints rule for the roundtable namespace on 4317.
+      otlp:
+        endpoint: http://roundtable-operator-otel-collector.roundtable.svc.cluster.local:4317
       # "View trace" links in the dashboard: Grafana Explore on the Jaeger
       # datasource (uid victoria-traces), looking back 14 days. The panes
       # value is URL-encoded JSON:
