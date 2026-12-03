@@ -42,6 +42,9 @@ spec:
       - name: web-fetch
         namespace: mcp
         ports: [8000]
+      - name: web-search
+        namespace: mcp
+        ports: [8000]
   # Scales to zero when idle and back up when a task arrives (KEDA on the
   # knight's JetStream consumer); the pod stays 15 minutes after its last task.
   lifecycle:
@@ -52,6 +55,15 @@ spec:
     - name: web-fetch
       transport: streamable-http
       url: http://web-fetch.mcp.svc.cluster.local:8000/mcp
+      headersFrom:
+        - name: Authorization
+          valueFrom:
+            secretKeyRef:
+              name: mcp-servers-auth
+              key: Authorization
+    - name: web-search
+      transport: streamable-http
+      url: http://web-search.mcp.svc.cluster.local:8000/mcp
       headersFrom:
         - name: Authorization
           valueFrom:
