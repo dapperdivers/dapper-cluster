@@ -25,7 +25,7 @@ Multiple Claude Code sessions often run against this repo at once. To avoid bran
 
 - **`actions-runner-system/`** - GitHub Actions self-hosted runners
 - **`agent-sandbox-system/`** - agent-sandbox controller (sandboxed agent pods)
-- **`ai/`** - AI/ML workloads (Ollama, OpenClaw, Speaches, voice ingest)
+- **`ai/`** - AI/ML workloads (llama.cpp model server, OpenClaw, Speaches, voice ingest)
 - **`cert-manager/`** - TLS certificate management
 - **`database/`** - Database services (CloudNative-PG, Dragonfly Redis, EMQX, NATS)
 - **`default/`** - Default namespace applications
@@ -279,7 +279,7 @@ Comprehensive home automation using Home Assistant, ESPHome, Node-RED, and Zigbe
 
 ### AI/ML Services
 
-Local AI inference with Ollama (2x Tesla P100), speech services (Speaches), and the OpenClaw assistant (molt).
+Local AI inference with upstream llama.cpp's server across both Tesla P100s (tensor split; `ai/llama-cpp`, models as GGUF files on the `llm-models` volume), speech services (Speaches), and the OpenClaw assistant (molt).
 
 ### Observability
 
