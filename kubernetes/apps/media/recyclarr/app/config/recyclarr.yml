@@ -1,5 +1,5 @@
 ---
-# yaml-language-server: $schema=https://schemas.recyclarr.dev/latest/config-schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/recyclarr/recyclarr/refs/tags/v8.8.1/schemas/config-schema.json
 sonarr:
   sonarr:
     base_url: http://sonarr.media.svc.cluster.local
@@ -49,10 +49,13 @@ sonarr:
       type: series
     quality_profiles:
       - trash_id: d1498e7d189fbe6c7110ceaabb7473e6 # WEB-2160p
+        name: WEB-2160p
         reset_unmatched_scores:
           enabled: true
-      # Additional custom profile with Blu-ray + WEB
-      - name: Bluray + WEB 2160p
+      # Variant of the guide's WEB-2160p that also allows Bluray-2160p. As a variant it
+      # inherits the guide's default CF groups (Unwanted, tiers, streaming services).
+      - trash_id: d1498e7d189fbe6c7110ceaabb7473e6 # WEB-2160p
+        name: Bluray + WEB 2160p
         reset_unmatched_scores:
           enabled: true
         upgrade:
@@ -70,7 +73,7 @@ sonarr:
     custom_formats:
       # HDR Formats
       - trash_ids:
-          - 9b27ab6498ec0f31a3353992e19434ca # DV (WEBDL)
+          - 9b27ab6498ec0f31a3353992e19434ca # DV (w/o HDR fallback): guide score -10000, a block
           - 0c4b99df9206d2cfac3c05ab897dd62a # HDR10+ Boost
           - 7c3a61a9c6cb04f52f1544be6d44a026 # DV Boost
         assign_scores_to:
@@ -120,10 +123,13 @@ radarr:
       type: movie
     quality_profiles:
       - trash_id: d1d67249d3890e49bc12e275d989a7e9 # HD Bluray + WEB
+        name: HD Bluray + WEB
         reset_unmatched_scores:
           enabled: true
-      # Additional custom profile
-      - name: Bluray + WEB 1080p
+      # Variant of the guide's HD Bluray + WEB without Bluray-720p. As a variant it
+      # inherits the guide's default CF groups (Unwanted, tiers, streaming services).
+      - trash_id: d1d67249d3890e49bc12e275d989a7e9 # HD Bluray + WEB
+        name: Bluray + WEB 1080p
         reset_unmatched_scores:
           enabled: true
         upgrade:
@@ -165,10 +171,13 @@ radarr:
       type: movie
     quality_profiles:
       - trash_id: 64fb5f9858489bdac2af690e27c8f42f # UHD Bluray + WEB
+        name: UHD Bluray + WEB
         reset_unmatched_scores:
           enabled: true
-      # Additional custom profile
-      - name: Bluray + WEB 2160p
+      # Variant of the guide's UHD Bluray + WEB (same qualities today), kept so the
+      # movies already on it stay put. As a variant it inherits the guide's default CF groups.
+      - trash_id: 64fb5f9858489bdac2af690e27c8f42f # UHD Bluray + WEB
+        name: Bluray + WEB 2160p
         reset_unmatched_scores:
           enabled: true
         upgrade:
