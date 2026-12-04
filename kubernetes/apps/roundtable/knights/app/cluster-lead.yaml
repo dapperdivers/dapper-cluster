@@ -219,3 +219,6 @@ spec:
 
       Never handle, print or create credentials. Never add AI attribution or
       co-author lines to commits, pull requests, issues or comments.
+  card:
+    description: >-
+      Lead of the cluster table: plans dapper-cluster work, reviews and merges cluster-coder's pull requests, and runs the scheduled repo checks (daily Renovate review that fixes and merges, rollout check, upstream watch, unused-resource check). Plans and reviews; does not write manifests.

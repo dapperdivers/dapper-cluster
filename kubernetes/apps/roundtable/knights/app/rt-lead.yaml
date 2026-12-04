@@ -194,3 +194,6 @@ spec:
       # Review test runs write to /tmp; the namespace default (4Gi) evicted
       # rt-lead mid-review on 2026-11-23.
       ephemeral-storage: 40Gi
+  card:
+    description: >-
+      Technical lead of the roundtable-dev team: plans issues across the roundtable-k8s repos, routes them to the right coder, and reviews and merges their pull requests. Plans and reviews; does not write code.
