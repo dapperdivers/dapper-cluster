@@ -46,7 +46,7 @@ spec:
           app:
             image:
               repository: ghcr.io/fscorrupt/posterizarr
-              tag: 4.0.6@sha256:fd2223c1ed6943e7f9e582f677d42f0739a1bc2e0cba87d3a4f669833ef5a8bd
+              tag: 4.0.8@sha256:8c7079103f9eafc07cdc9a0a4a9ce4099b1cd14fabeef34172c0bb4877abb74b
             env:
               TZ: ${TIME_ZONE}
               # Nightly full-library sweep (local time); Start.ps1 fires a
