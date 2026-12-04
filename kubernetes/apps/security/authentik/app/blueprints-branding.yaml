@@ -111,6 +111,12 @@ data:
               border-radius: 12px;
               backdrop-filter: blur(10px);
             }
+            /* Cap the logo so the form stays near the top. Matched by src: brand CSS is
+               injected into every shadow root, so this finds the img wherever it sits. */
+            img[src*="/assets/custom/logo.png"] {
+              max-height: 120px;
+              width: auto;
+            }
             /* Navy text on bright teal; white on teal is too low-contrast. */
             .pf-c-button.pf-m-primary {
               color: #0a192f;
