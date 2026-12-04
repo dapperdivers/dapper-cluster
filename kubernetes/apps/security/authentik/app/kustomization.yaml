@@ -7,7 +7,18 @@ resources:
   - ./pvc.yaml
   - ./blueprints.yaml
   - ./blueprints-oidc.yaml
+  - ./blueprints-branding.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
   - ./httproute.yaml
   - ./referencegrant-kube-system.yaml
+configMapGenerator:
+  # Login-page images, mounted on the server and served at /static/dist/assets/custom/
+  # (see blueprints-branding.yaml).
+  - name: authentik-branding
+    files:
+      - ./branding/logo.png
+      - ./branding/favicon.png
+      - ./branding/background.svg
+generatorOptions:
+  disableNameSuffixHash: true

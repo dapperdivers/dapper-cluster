@@ -24,6 +24,7 @@ spec:
       configMaps:
         - authentik-blueprints # forward-auth proxy providers + apps + outpost
         - authentik-oidc # native-OIDC providers + apps
+        - authentik-branding-blueprint # sso brand look + Chelonian Labs login flow
     global:
       podAnnotations:
         reloader.stakater.com/auto: "true"
@@ -38,6 +39,9 @@ spec:
         - name: authentik-media
           persistentVolumeClaim:
             claimName: authentik-media-cephfs
+        - name: authentik-branding
+          configMap:
+            name: authentik-branding
     geoip:
       enabled: false
       existingSecret:
@@ -86,6 +90,9 @@ spec:
       volumeMounts:
         - mountPath: /media
           name: authentik-media
+        - mountPath: /web/dist/assets/custom
+          name: authentik-branding
+          readOnly: true
       # init-db is written by hand on purpose. The Kyverno postgres-init policy
       # (policies/postgres-init) only patches app-template HelmReleases
       # (spec.values.controllers), and authentik is a vendor chart. Do not add the

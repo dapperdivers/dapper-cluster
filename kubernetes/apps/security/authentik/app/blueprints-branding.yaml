@@ -1,0 +1,114 @@
+---
+# Chelonian Labs look for the sso brand: logo, favicon, background, title and CSS.
+# Separate ConfigMap, added to the chart's blueprints.configMaps list.
+#
+# The image files live in ./branding, packed into the authentik-branding ConfigMap
+# (kustomization.yaml) and mounted on the server at /web/dist/assets/custom, which
+# Authentik serves as /static/dist/assets/custom/.
+#
+# Why a separate flow: Authentik re-applies its built-in "Default - Authentication
+# flow" blueprint, which resets that flow's title to "Welcome to authentik!". This flow
+# binds the SAME four default stages and the same two skip policies (by name), so login
+# behaves exactly as before; only the title and the brand pointing at it differ. The
+# default flow stays reachable at /if/flow/default-authentication-flow/ as a fallback.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authentik-branding-blueprint
+  namespace: security
+data:
+  branding.yaml: |
+    version: 1
+    metadata:
+      name: chelonian-branding
+    entries:
+      # The default stages and policies below must exist first.
+      - model: authentik_blueprints.metaapplyblueprint
+        attrs:
+          identifiers:
+            name: Default - Authentication flow
+          required: true
+
+      - model: authentik_flows.flow
+        id: flow
+        identifiers:
+          slug: chelonian-authentication
+        attrs:
+          name: Chelonian Labs
+          title: Chelonian Labs
+          designation: authentication
+          authentication: none
+          layout: stacked
+
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 10
+          target: !KeyOf flow
+          stage: !Find [authentik_stages_identification.identificationstage, [name, default-authentication-identification]]
+      - model: authentik_flows.flowstagebinding
+        id: password-binding
+        identifiers:
+          order: 20
+          target: !KeyOf flow
+          stage: !Find [authentik_stages_password.passwordstage, [name, default-authentication-password]]
+        attrs:
+          re_evaluate_policies: true
+      - model: authentik_flows.flowstagebinding
+        id: mfa-binding
+        identifiers:
+          order: 30
+          target: !KeyOf flow
+          stage: !Find [authentik_stages_authenticator_validate.authenticatorvalidatestage, [name, default-authentication-mfa-validation]]
+      - model: authentik_flows.flowstagebinding
+        identifiers:
+          order: 100
+          target: !KeyOf flow
+          stage: !Find [authentik_stages_user_login.userloginstage, [name, default-authentication-login]]
+
+      # Skip the password after a passwordless login, and skip MFA after a passkey login
+      # (the default flow's own policies).
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 10
+          target: !KeyOf password-binding
+          policy: !Find [authentik_policies_expression.expressionpolicy, [name, default-authentication-flow-password-stage]]
+        attrs:
+          failure_result: true
+      - model: authentik_policies.policybinding
+        identifiers:
+          order: 10
+          target: !KeyOf mfa-binding
+          policy: !Find [authentik_policies_expression.expressionpolicy, [name, default-authentication-flow-authenticator-validate-stage]]
+        attrs:
+          failure_result: true
+
+      - model: authentik_brands.brand
+        identifiers:
+          domain: sso.${SECRET_DOMAIN}
+        attrs:
+          branding_title: Chelonian Labs
+          branding_logo: /static/dist/assets/custom/logo.png
+          branding_favicon: /static/dist/assets/custom/favicon.png
+          branding_default_flow_background: /static/dist/assets/custom/background.svg
+          flow_authentication: !KeyOf flow
+          attributes:
+            settings:
+              theme:
+                base: dark
+          branding_custom_css: |
+            :root, :host {
+              --ak-accent: #1fb6e6;
+              --pf-global--primary-color--100: #1fb6e6;
+              --pf-global--primary-color--200: #168fb5;
+              --pf-global--link--Color: #4cc9f0;
+              --pf-global--link--Color--hover: #8be0f7;
+              --ak-c-login__main--BackgroundColor: rgba(10, 24, 37, 0.78);
+            }
+            .pf-c-login__main {
+              border: 1px solid rgba(76, 201, 240, 0.18);
+              border-radius: 12px;
+              backdrop-filter: blur(10px);
+            }
+            .pf-c-button.pf-m-primary {
+              border-radius: 6px;
+            }

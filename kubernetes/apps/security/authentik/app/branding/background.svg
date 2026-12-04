@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="depth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12324a"/>
+      <stop offset="0.45" stop-color="#0b1f30"/>
+      <stop offset="1" stop-color="#050b12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="-0.1" r="0.75">
+      <stop offset="0" stop-color="#4cc9f0" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#4cc9f0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9be7ff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#9be7ff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#depth)"/>
+  <rect width="1920" height="1080" fill="url(#glow)"/>
+  <g fill="url(#ray)">
+    <polygon points="760,0 880,0 620,1080 420,1080"/>
+    <polygon points="1010,0 1080,0 1180,1080 1030,1080"/>
+    <polygon points="1240,0 1330,0 1700,1080 1520,1080"/>
+  </g>
+  <g fill="none" stroke="#4cc9f0" stroke-linecap="round">
+    <path stroke-opacity="0.10" stroke-width="2" d="M0 760 C 240 720 420 800 660 770 S 1100 700 1340 750 S 1720 820 1920 770"/>
+    <path stroke-opacity="0.08" stroke-width="2" d="M0 830 C 260 790 460 880 700 845 S 1120 770 1380 825 S 1740 890 1920 845"/>
+    <path stroke-opacity="0.06" stroke-width="2" d="M0 900 C 280 865 480 950 740 915 S 1160 845 1420 900 S 1760 960 1920 920"/>
+    <path stroke-opacity="0.05" stroke-width="2" d="M0 970 C 300 935 520 1015 780 985 S 1200 920 1460 970 S 1780 1030 1920 995"/>
+  </g>
+</svg>
