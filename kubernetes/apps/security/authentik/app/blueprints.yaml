@@ -22,6 +22,10 @@ data:
     context:
       proxy_defaults: &proxy
         mode: forward_single
+        # null = use the brand's login flow (chelonian-authentication, see
+        # blueprints-branding.yaml). A provider-level flow set in the UI overrides the
+        # brand and shows the stock "Welcome to authentik!" page; this clears it.
+        authentication_flow: null
         authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
         invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
         access_token_validity: hours=24
