@@ -4,6 +4,9 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: opencti
+  labels:
+    helm.flux.home.arpa/timeout: custom
+    helm.flux.home.arpa/upgrade-strategy: retry
 spec:
   interval: 30m
   chartRef:
@@ -15,9 +18,6 @@ spec:
       retries: 3
   upgrade:
     cleanupOnFail: true
-    remediation:
-      strategy: rollback
-      retries: 3
   values:
     fullnameOverride: opencti
 
