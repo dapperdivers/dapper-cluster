@@ -88,7 +88,11 @@ spec:
                 memory: 8Gi
                 nvidia.com/gpu: 1
               limits:
-                memory: 24Gi
+                # The limit also caps the page cache of the model files. The
+                # chat model's file is 37 GB (its 20B n-gram table is read from
+                # it in system RAM); at 24Gi the cache was evicted and a reload
+                # re-read it from Ceph (#5917).
+                memory: 40Gi
                 nvidia.com/gpu: 1
 
     defaultPodOptions:
@@ -126,7 +130,8 @@ spec:
       # The tensor split with drafts exchanges data between the cards through
       # shared memory; the container default of 64 MB makes it abort at load
       # ("NCCL WARN Error while creating shared memory segment"). About 74 MB
-      # was in use in testing.
+      # was in use in testing. The current chat model uses the layer split and
+      # does not need it; kept so the 27B preset can come back (#5917).
       shm:
         type: emptyDir
         medium: Memory

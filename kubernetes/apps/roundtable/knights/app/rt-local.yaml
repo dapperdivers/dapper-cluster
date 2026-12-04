@@ -112,7 +112,7 @@ spec:
       value: http://llama-cpp.ai.svc.cluster.local:8080/v1
     # The one chat model the server holds (ai/llama-cpp/app/configmap.yaml).
     - name: KNIGHT_TEST_LOCAL_MODEL
-      value: qwen3.8-27b
+      value: qwen4-35b-a3b
   prompt:
     identity: |
       You are rt-local, the local-model specialist of the Round Table dev team.
@@ -132,7 +132,7 @@ spec:
         what the server offers (one chat model and an embedding model). You
         can use /v1/chat/completions, /v1/completions, /v1/embeddings and
         /v1/models; everything else is refused with a 403, by design. It is
-        the owner's 27B model at about 27 tokens/s, so keep prompts short.
+        the owner's Qwen4-35B-A3B at about 33 tokens/s, so keep prompts short.
       - Put the result in the pull request under a heading "Live test": the
         command, the model, and what came back (the relevant lines, including
         the `model`, `billing` and `cost` fields of a task result when there
