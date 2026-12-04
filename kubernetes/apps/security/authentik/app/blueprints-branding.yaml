@@ -2,11 +2,9 @@
 # Chelonian Labs look for the sso brand: logo, favicon, background, title and CSS.
 # Separate ConfigMap, added to the chart's blueprints.configMaps list.
 #
-# The image files live in ./branding: logo.png and favicon.png are the circuit-turtle
-# mark (Chelonian_labs_1.jpg in the chelonianlabs/email_signatures repo, cut to the
-# ring with a transparent outside); background.svg is drawn for this page. They are
-# packed into the authentik-branding ConfigMap (kustomization.yaml) and mounted on the
-# server at /web/dist/assets/custom, which Authentik serves as /static/dist/assets/custom/.
+# The images are in the authentik-branding ConfigMap (configmap-branding.yaml), mounted
+# on the server at /web/dist/assets/custom, which Authentik serves as
+# /static/dist/assets/custom/.
 #
 # Why a separate flow: Authentik re-applies its built-in "Default - Authentication
 # flow" blueprint, which resets that flow's title to "Welcome to authentik!". This flow
