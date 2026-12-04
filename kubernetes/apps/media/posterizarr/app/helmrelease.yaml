@@ -126,13 +126,6 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /config/UILogs
-      # Start.ps1's file watcher polls $APP_DATA/watcher (= /config/watcher) —
-      # it's hardcoded, so the shared Tautulli-trigger PVC MUST mount there, not
-      # at /watcher (that mismatch silently broke recently-added runs, #9f31486d0)
-      posterizarr-watcher:
-        existingClaim: posterizarr-watcher
-        globalMounts:
-          - path: /config/watcher
       config-file:
         type: configMap
         defaultMode: 511
