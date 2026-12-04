@@ -70,6 +70,14 @@ spec:
                 kind: ConfigMap
               - name: cluster-secrets
                 kind: Secret
+          # HelmRelease defaults. These patches run after the build, so a value set
+          # here overrides the same field in an app's helmrelease.yaml. Fields an
+          # app may need to set itself are in separate patches that the app opts
+          # out of with a label on its HelmRelease:
+          #   helm.flux.home.arpa/timeout: custom            keep the app's own spec.timeout
+          #   helm.flux.home.arpa/upgrade-strategy: retry    retry a failed upgrade, never
+          #                                                  roll back (apps that migrate a
+          #                                                  database on startup)
           patches:
             - patch: |-
                 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -84,12 +92,51 @@ spec:
                   upgrade:
                     cleanupOnFail: true
                     crds: CreateReplace
+              target:
+                group: helm.toolkit.fluxcd.io
+                kind: HelmRelease
+            - # Slow image pulls and migrations must not fail an upgrade at Helm's 5m default
+              patch: |-
+                apiVersion: helm.toolkit.fluxcd.io/v2
+                kind: HelmRelease
+                metadata:
+                  name: not-used
+                spec:
+                  timeout: 15m
+              target:
+                group: helm.toolkit.fluxcd.io
+                kind: HelmRelease
+                labelSelector: helm.flux.home.arpa/timeout notin (custom)
+            - patch: |-
+                apiVersion: helm.toolkit.fluxcd.io/v2
+                kind: HelmRelease
+                metadata:
+                  name: not-used
+                spec:
+                  upgrade:
                     remediation:
                       strategy: rollback
                       retries: 3
               target:
                 group: helm.toolkit.fluxcd.io
                 kind: HelmRelease
+                labelSelector: helm.flux.home.arpa/upgrade-strategy notin (retry)
+            - # Rolling back after a schema migration leaves the old version unable to
+              # start, so these apps retry the upgrade going forward instead
+              patch: |-
+                apiVersion: helm.toolkit.fluxcd.io/v2
+                kind: HelmRelease
+                metadata:
+                  name: not-used
+                spec:
+                  upgrade:
+                    strategy:
+                      name: RetryOnFailure
+                      retryInterval: 5m
+              target:
+                group: helm.toolkit.fluxcd.io
+                kind: HelmRelease
+                labelSelector: helm.flux.home.arpa/upgrade-strategy in (retry)
       target:
         group: kustomize.toolkit.fluxcd.io
         kind: Kustomization

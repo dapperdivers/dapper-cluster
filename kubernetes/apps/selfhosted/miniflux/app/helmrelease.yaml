@@ -6,6 +6,8 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: &app miniflux
+  labels:
+    helm.flux.home.arpa/upgrade-strategy: retry
   annotations:
     # Postgres-init automation: Kyverno generates the init secret and injects the
     # init container that creates the DB/role. Creds come from Infisical.
@@ -24,9 +26,6 @@ spec:
       retries: 3
   upgrade:
     cleanupOnFail: true
-    remediation:
-      strategy: rollback
-      retries: 3
   values:
     controllers:
       miniflux:
