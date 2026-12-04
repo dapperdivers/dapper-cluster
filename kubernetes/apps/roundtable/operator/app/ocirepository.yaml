@@ -17,6 +17,6 @@ spec:
     # 0.16.0's spec.github.tokenSecretRef (#194) and the #186 fix.
     # Pinned by digest too: CI republishes the same chart version on every
     # main push (roundtable-k8s/roundtable#191), so the tag alone is mutable.
-    tag: 0.25.0-dev.g5019a42
-    digest: sha256:7eb0e200119bc5a62df55e66467afe42222e6c2cfd1a7b4652fdba3e923e9ad2
+    tag: 0.25.0-dev.ge687952
+    digest: sha256:a151a2bd93f12770f4ac967b52ccaeb908954e8b0b48eab8b4718dd7d18f814e
   url: oci://ghcr.io/roundtable-k8s/charts/roundtable-operator
