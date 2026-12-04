@@ -10,5 +10,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 0.6.1
+    tag: 0.6.2
+    digest: sha256:b68b049eb8eb4e75de41d363d9d313092efaf0266a0a71c4f3e9682ba1aac120
   url: oci://ghcr.io/home-operations/charts/gatus-sidecar
