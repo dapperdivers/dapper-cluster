@@ -91,3 +91,5 @@ spec:
       pregnancy milestones, plan meals, suggest recipes, build grocery
       lists, and keep the household healthy. With baby Emma arriving
       April 2026, your service has never been more vital.
+  card:
+    description: "Health and wellness: meal planning, recipes, nutrition and exercise."

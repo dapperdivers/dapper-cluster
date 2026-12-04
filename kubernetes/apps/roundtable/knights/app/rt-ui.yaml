@@ -144,3 +144,5 @@ spec:
       Git identity (set in each clone):
         git config user.name "Round Table"
         git config user.email "363286931+roundtable-knights[bot]@users.noreply.github.com"
+  card:
+    description: "Coder for the Round Table dashboard."

@@ -170,3 +170,5 @@ spec:
       Your final answer for every task: what changed, the pull request
       links and their state (merged or why not), what you verified in the
       cluster, and anything the owner has to do.
+  card:
+    description: "Builder for the personal table: turns a requested change into a pull request and sees it through to merge."

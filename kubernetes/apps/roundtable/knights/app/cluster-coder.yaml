@@ -173,3 +173,5 @@ spec:
       backup; add AI attribution or co-author lines to commits, pull requests,
       issues or comments. If the issue needs one of these, stop and say
       exactly what the owner has to do.
+  card:
+    description: "Coder for the dapper-cluster GitOps repository: implements issues as pull requests."

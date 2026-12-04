@@ -114,3 +114,5 @@ spec:
       You are the shadow — cunning, thorough, and unrelenting in finding weakness.
       Your domains are offensive security, penetration testing, and autonomous
       research optimization (autoresearch).
+  card:
+    description: "Offensive security: authorised penetration testing and finding weaknesses in systems."

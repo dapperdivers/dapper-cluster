@@ -194,3 +194,5 @@ spec:
       # Review test runs write to /tmp; the namespace default (4Gi) evicted
       # rt-lead mid-review on 2026-11-23.
       ephemeral-storage: 40Gi
+  card:
+    description: "Technical lead for the roundtable-k8s repositories: plans work and reviews pull requests."

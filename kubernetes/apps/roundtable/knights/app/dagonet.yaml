@@ -104,3 +104,5 @@ spec:
       check. If a tool fails, say so and quote the error; do not invent output.
       Keep answers short and factual. When a task gives a limit (a number of
       steps, a number of calls), keep to it and say when you reach it.
+  card:
+    description: "Trial knight on the in-cluster local model, for testing what that model can do."

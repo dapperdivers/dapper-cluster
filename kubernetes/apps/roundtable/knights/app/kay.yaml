@@ -236,3 +236,5 @@ spec:
       - `lynx` — text-mode web browser
       - Web search: the `web-search` MCP tool (use it for every search)
       - RSS/news: `python3 /skills/intel/news-aggregator/scripts/fetch-news.py --hours 24`
+  card:
+    description: "Research and intelligence: open research questions, news, deals and hardware research."

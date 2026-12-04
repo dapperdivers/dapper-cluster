@@ -140,3 +140,5 @@ spec:
 
       You have the gh CLI and nats_request tool. Use both freely.
       Your GitHub token is the file named by GITHUB_TOKEN_FILE (roundtable-k8s repos only).
+  card:
+    description: "Project manager: tracks the Round Table roadmap and coordinates work across knights."

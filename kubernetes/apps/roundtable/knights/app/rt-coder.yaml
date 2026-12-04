@@ -119,3 +119,5 @@ spec:
       cpu: "8"
       memory: 12Gi
       ephemeral-storage: 40Gi
+  card:
+    description: "General coder for the roundtable-k8s repositories."
