@@ -7,6 +7,8 @@
 #   /models/qwen3.8-27b/qwen3.8-27b-Q4_K_M.gguf   the chat model
 #   /models/qwen3.8-27b/mmproj-qwen3.8-27b.gguf   its vision projector
 #   /models/embeddinggemma-300m.gguf              from ggml-org/embeddinggemma-300M-GGUF
+#   /models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_XL-0000{1,2}-of-00002.gguf
+#   /models/qwen4-35b-a3b/mmproj-F16.gguf         both from unsloth/Qwen4-35B-A3B-GGUF
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -36,6 +38,24 @@ data:
     c = 65536
     spec-type = draft-mtp
     spec-draft-n-max = 4
+
+    ; Trial (dapper-cluster#5917): MoE, 3B of 35B active per token. Measured
+    ; 2026-12-04 at this context: about 33 tokens/s generating and 590 reading
+    ; a 30k-token prompt (the 27B: 15.5 and 200), 12/12 tool calls. Both chat
+    ; models do not fit on the cards together, so loading one unloads the other.
+    ; - split-mode layer, no drafts: the fastest of five combinations. The
+    ;   tensor split generated 24 tokens/s, and the MTP head accepted only
+    ;   18-37% of its drafts, which made every split slower.
+    ; - The file's 20B n-gram table (per_layer_token_embd) stays in system RAM
+    ;   by itself (llama.cpp treats it as an input layer); the cards hold
+    ;   about 15 GB each at 128k with the projector and embeddinggemma loaded.
+    ; - The model is split into two files: name the first, and llama.cpp loads
+    ;   the second by itself.
+    [qwen4-35b-a3b]
+    model = /models/qwen4-35b-a3b/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf
+    mmproj = /models/qwen4-35b-a3b/mmproj-F16.gguf
+    split-mode = layer
+    c = 131072
 
     ; Embeddings (the feed sorter; 768 dimensions; vectors match ollama's
     ; copy of the same model to cosine 0.9996).
