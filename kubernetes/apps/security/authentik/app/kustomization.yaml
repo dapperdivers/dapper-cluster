@@ -7,6 +7,8 @@ resources:
   - ./pvc.yaml
   - ./blueprints.yaml
   - ./blueprints-oidc.yaml
+  - ./blueprints-branding.yaml
+  - ./configmap-branding.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
   - ./httproute.yaml
