@@ -42,10 +42,14 @@ spec:
             env:
               TZ: "${TIME_ZONE}"
               RECYCLARR_DATA_DIR: /tmp
+              # v9: empty means no central server, so `recyclarr sync` starts its own
+              # ephemeral server for the run (ADR-010, ADR-021). The image sets it to its own server.
+              RECYCLARR_SERVER_URL: ""
             envFrom:
               - secretRef:
                   name: recyclarr-secret
-            args: ["sync"]
+            # v9 entrypoint exits 1 on bare CLI args; name the CLI binary instead.
+            args: ["recyclarr", "sync"]
             securityContext:
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -54,7 +58,7 @@ spec:
               requests:
                 cpu: 10m
               limits:
-                memory: 128Mi
+                memory: 256Mi
     defaultPodOptions:
       securityContext:
         runAsUser: 1000
