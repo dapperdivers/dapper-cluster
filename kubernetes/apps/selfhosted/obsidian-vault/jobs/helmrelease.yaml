@@ -61,10 +61,10 @@ spec:
               TZ: *timeZone
               OUTPUT_DIR: Agents/Generated
               # The local model server (llama.cpp, kubernetes/apps/ai/llama-cpp), through
-              # its OpenAI-compatible API. The chat model is the knights' 27B: these jobs
+              # its OpenAI-compatible API. The chat model is the knights' Qwen4: these jobs
               # are few and not urgent, so they share it instead of loading a second one.
               MODEL_BASE_URL: http://llama-cpp.ai.svc.cluster.local:8080
-              CHAT_MODEL: qwen3.8-27b
+              CHAT_MODEL: qwen4-35b-a3b
             resources: &jobResources
               requests:
                 cpu: 10m
