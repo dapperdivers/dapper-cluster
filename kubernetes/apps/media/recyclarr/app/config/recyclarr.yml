@@ -17,20 +17,16 @@ sonarr:
         anime: default
     quality_definition:
       type: series
+    # Standard HD profile: prefer 1080p, backfill with 720p or SD when that's all that
+    # exists, and upgrade later (cutoff WEB 1080p). No remuxes.
     quality_profiles:
       - trash_id: 72dae194fc92bf828f32cde7744e51a1 # WEB-1080p
-        name: WEB-1080p
-        reset_unmatched_scores:
-          enabled: true
-      # Variant of the guide's WEB-1080p that also allows Bluray-1080p (older shows are
-      # often Bluray-only). As a variant it inherits the guide's default CF groups.
-      - trash_id: 72dae194fc92bf828f32cde7744e51a1 # WEB-1080p
-        name: Bluray + WEB 1080p
+        name: HD Bluray + WEB
         reset_unmatched_scores:
           enabled: true
         upgrade:
           allowed: true
-          until_quality: Bluray-1080p
+          until_quality: WEB 1080p
           until_score: 10000
         min_format_score: 0
         quality_sort: top
@@ -40,6 +36,21 @@ sonarr:
             qualities:
               - WEBDL-1080p
               - WEBRip-1080p
+          - name: HDTV-1080p
+          - name: Bluray-720p
+          - name: WEB 720p
+            qualities:
+              - WEBDL-720p
+              - WEBRip-720p
+          - name: HDTV-720p
+          - name: SD
+            qualities:
+              - Bluray-576p
+              - Bluray-480p
+              - WEBDL-480p
+              - WEBRip-480p
+              - DVD
+              - SDTV
     custom_formats:
       - # Unwanted
         trash_ids:
@@ -48,8 +59,7 @@ sonarr:
           - e1a997ddb54e3ecbfe06341ad323c458 # Obfuscated
           - 06d66ab109d4d2eddb2794d21526d140 # Retags
         assign_scores_to:
-          - name: WEB-1080p
-          - name: Bluray + WEB 1080p
+          - name: HD Bluray + WEB
 
   sonarr-uhd:
     base_url: http://sonarr-uhd.media.svc.cluster.local
@@ -67,15 +77,10 @@ sonarr:
         anime: default
     quality_definition:
       type: series
+    # Standard UHD profile: best 4K encodes (Bluray + WEB 2160p), no remuxes.
     quality_profiles:
       - trash_id: d1498e7d189fbe6c7110ceaabb7473e6 # WEB-2160p
-        name: WEB-2160p
-        reset_unmatched_scores:
-          enabled: true
-      # Variant of the guide's WEB-2160p that also allows Bluray-2160p. As a variant it
-      # inherits the guide's default CF groups (Unwanted, tiers, streaming services).
-      - trash_id: d1498e7d189fbe6c7110ceaabb7473e6 # WEB-2160p
-        name: Bluray + WEB 2160p
+        name: UHD Bluray + WEB
         reset_unmatched_scores:
           enabled: true
         upgrade:
@@ -97,26 +102,21 @@ sonarr:
           - 0c4b99df9206d2cfac3c05ab897dd62a # HDR10+ Boost
           - 7c3a61a9c6cb04f52f1544be6d44a026 # DV Boost
         assign_scores_to:
-          - name: WEB-2160p
-          - name: Bluray + WEB 2160p
+          - name: UHD Bluray + WEB
       - trash_ids:
           - 47435ece6b99a0b477caf360e79ba0bb # x265 (HD)
         assign_scores_to:
-          - name: WEB-2160p
-            score: 0
-          - name: Bluray + WEB 2160p
+          - name: UHD Bluray + WEB
             score: 0
       - trash_ids:
           - 9b64dff695c2115facf1b6ea59c9bd07 # x265 (no HDR/DV)
         assign_scores_to:
-          - name: WEB-2160p
-          - name: Bluray + WEB 2160p
+          - name: UHD Bluray + WEB
       # Block SDR releases for 4K
       - trash_ids:
           - 2016d1676f5ee13a5b7257ff86ac9a93 # SDR
         assign_scores_to:
-          - name: WEB-2160p
-          - name: Bluray + WEB 2160p
+          - name: UHD Bluray + WEB
       - # Unwanted
         trash_ids:
           - 32b367365729d530ca1c124a0b180c64 # Bad Dual Groups
@@ -124,8 +124,7 @@ sonarr:
           - e1a997ddb54e3ecbfe06341ad323c458 # Obfuscated
           - 06d66ab109d4d2eddb2794d21526d140 # Retags
         assign_scores_to:
-          - name: WEB-2160p
-          - name: Bluray + WEB 2160p
+          - name: UHD Bluray + WEB
 
 radarr:
   radarr:
@@ -141,15 +140,11 @@ radarr:
         standard: plex-imdb
     quality_definition:
       type: movie
+    # Standard HD profile: prefer 1080p, backfill with 720p or SD when that's all that
+    # exists, and upgrade later (cutoff Bluray-1080p). No remuxes.
     quality_profiles:
       - trash_id: d1d67249d3890e49bc12e275d989a7e9 # HD Bluray + WEB
         name: HD Bluray + WEB
-        reset_unmatched_scores:
-          enabled: true
-      # Variant of the guide's HD Bluray + WEB without Bluray-720p. As a variant it
-      # inherits the guide's default CF groups (Unwanted, tiers, streaming services).
-      - trash_id: d1d67249d3890e49bc12e275d989a7e9 # HD Bluray + WEB
-        name: Bluray + WEB 1080p
         reset_unmatched_scores:
           enabled: true
         upgrade:
@@ -164,6 +159,21 @@ radarr:
             qualities:
               - WEBDL-1080p
               - WEBRip-1080p
+          - name: HDTV-1080p
+          - name: Bluray-720p
+          - name: WEB 720p
+            qualities:
+              - WEBDL-720p
+              - WEBRip-720p
+          - name: HDTV-720p
+          - name: SD
+            qualities:
+              - Bluray-576p
+              - Bluray-480p
+              - WEBDL-480p
+              - WEBRip-480p
+              - DVD
+              - SDTV
     custom_formats:
       - # Unwanted
         trash_ids:
@@ -174,7 +184,6 @@ radarr:
           - f537cf427b64c38c8e36298f657e4828 # Scene
         assign_scores_to:
           - name: HD Bluray + WEB
-          - name: Bluray + WEB 1080p
 
   radarr-uhd:
     base_url: http://radarr-uhd.media.svc.cluster.local
@@ -189,29 +198,12 @@ radarr:
         standard: plex-imdb
     quality_definition:
       type: movie
+    # Standard UHD profile: best 4K encodes (Bluray + WEB 2160p), no remuxes.
     quality_profiles:
       - trash_id: 64fb5f9858489bdac2af690e27c8f42f # UHD Bluray + WEB
         name: UHD Bluray + WEB
         reset_unmatched_scores:
           enabled: true
-      # Variant of the guide's UHD Bluray + WEB (same qualities today), kept so the
-      # movies already on it stay put. As a variant it inherits the guide's default CF groups.
-      - trash_id: 64fb5f9858489bdac2af690e27c8f42f # UHD Bluray + WEB
-        name: Bluray + WEB 2160p
-        reset_unmatched_scores:
-          enabled: true
-        upgrade:
-          allowed: true
-          until_quality: Bluray-2160p
-          until_score: 10000
-        min_format_score: 0
-        quality_sort: top
-        qualities:
-          - name: Bluray-2160p
-          - name: WEB 2160p
-            qualities:
-              - WEBDL-2160p
-              - WEBRip-2160p
     custom_formats:
       # Audio scoring
       - trash_ids:
@@ -231,32 +223,26 @@ radarr:
           - c2998bd0d90ed5621d8df281e839436e # DD
         assign_scores_to:
           - name: UHD Bluray + WEB
-          - name: Bluray + WEB 2160p
       # HDR Formats
       - trash_ids:
           - caa37d0df9c348912df1fb1d88f9273a # HDR10+ Boost
           - b337d6812e06c200ec9a2d3cfa9d20a7 # DV Boost
         assign_scores_to:
           - name: UHD Bluray + WEB
-          - name: Bluray + WEB 2160p
       - trash_ids:
           - dc98083864ea246d05a42df0d05f81cc # x265 (HD)
         assign_scores_to:
           - name: UHD Bluray + WEB
             score: 0
-          - name: Bluray + WEB 2160p
-            score: 0
       - trash_ids:
           - 839bea857ed2c0a8e084f3cbdbd65ecb # x265 (no HDR/DV)
         assign_scores_to:
           - name: UHD Bluray + WEB
-          - name: Bluray + WEB 2160p
       # Block SDR releases for 4K
       - trash_ids:
           - 9c38ebb7384dada637be8899efa68e6f # SDR
         assign_scores_to:
           - name: UHD Bluray + WEB
-          - name: Bluray + WEB 2160p
       - # Unwanted
         trash_ids:
           - b6832f586342ef70d9c128d40c07b872 # Bad Dual Groups
@@ -266,4 +252,3 @@ radarr:
           - f537cf427b64c38c8e36298f657e4828 # Scene
         assign_scores_to:
           - name: UHD Bluray + WEB
-          - name: Bluray + WEB 2160p
