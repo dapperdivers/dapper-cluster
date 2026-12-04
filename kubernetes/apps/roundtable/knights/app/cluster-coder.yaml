@@ -174,5 +174,4 @@ spec:
       issues or comments. If the issue needs one of these, stop and say
       exactly what the owner has to do.
   card:
-    description: >-
-      Coder of the cluster table: implements groomed dapper-cluster issues (Flux/Talos GitOps manifests) as pull requests. No live cluster access; works from the repository and CLAUDE.md. Its PRs are reviewed and merged by cluster-lead.
+    description: "Coder for the dapper-cluster GitOps repository: implements issues as pull requests."

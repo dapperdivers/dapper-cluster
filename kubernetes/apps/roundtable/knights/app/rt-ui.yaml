@@ -145,5 +145,4 @@ spec:
         git config user.name "Round Table"
         git config user.email "363286931+roundtable-knights[bot]@users.noreply.github.com"
   card:
-    description: >-
-      Dashboard specialist of the roundtable-dev team: owns roundtable-k8s/roundtable-ui, the Go API server and React/TypeScript dashboard that shows the fleet, chains and missions. Takes dashboard and UI API issues as tested pull requests.
+    description: "Coder for the Round Table dashboard."

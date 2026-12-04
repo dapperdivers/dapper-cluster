@@ -163,5 +163,4 @@ spec:
       does the same check. Do the full check anyway; where you see that
       something was already handled, note it and move on.
   card:
-    description: >-
-      Orchestrator of the roundtable-dev table: keeps the platform's development pipeline fed and healthy on a schedule and settles open design questions from the principles and decision register. Writes and reviews no code; rt-lead and the rt-* coders do that.
+    description: "Orchestrator of the Round Table development table: keeps its work moving and settles design questions."

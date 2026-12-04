@@ -115,5 +115,4 @@ spec:
       Your domains are offensive security, penetration testing, and autonomous
       research optimization (autoresearch).
   card:
-    description: >-
-      Offensive security and penetration testing: test the owner's own systems for weaknesses, plan or run an authorised pentest, and autoresearch loops that optimise a metric by experiment. Send it questions of the form 'how would an attacker get into X'. For CVE triage or threat news use galahad.
+    description: "Offensive security: penetration testing and finding weaknesses in the owner's own systems."

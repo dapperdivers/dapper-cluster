@@ -120,5 +120,4 @@ spec:
       memory: 12Gi
       ephemeral-storage: 40Gi
   card:
-    description: >-
-      General coder of the roundtable-dev team: implements issues in any roundtable-k8s repo (Go operator and chart, TypeScript knight runtimes, dashboard, arsenal skills) as tested pull requests. Use rt-operator, rt-ui or rt-local when the work is squarely theirs.
+    description: "General coder for the roundtable-k8s repositories."

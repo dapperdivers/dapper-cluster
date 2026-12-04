@@ -195,5 +195,4 @@ spec:
       # rt-lead mid-review on 2026-11-23.
       ephemeral-storage: 40Gi
   card:
-    description: >-
-      Technical lead of the roundtable-dev team: plans issues across the roundtable-k8s repos, routes them to the right coder, and reviews and merges their pull requests. Plans and reviews; does not write code.
+    description: "Technical lead for the roundtable-k8s repositories: plans work and reviews pull requests."

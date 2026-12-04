@@ -158,5 +158,4 @@ spec:
         git config user.name "Round Table"
         git config user.email "363286931+roundtable-knights[bot]@users.noreply.github.com"
   card:
-    description: >-
-      Operator specialist of the roundtable-dev team: owns roundtable-k8s/roundtable, the Go kubebuilder operator (Knight, Chain, Mission, RoundTable CRDs, controllers, NATS packages) and its Helm chart. Takes operator and chart issues as tested pull requests.
+    description: "Coder for the Round Table operator and its Helm chart."
