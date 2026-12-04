@@ -1,19 +1,5 @@
 # yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/v1/persistentvolumeclaim.json
 ---
-# Not backed up on purpose: cache or scratch space.
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: posterizarr-watcher
-spec:
-  accessModes:
-    - ReadWriteMany
-  storageClassName: cephfs-shared
-  resources:
-    requests:
-      storage: 5Gi  # Room to grow from 1Gi
-
----
 # Shared PVC for poster assets - used by posterizarr and kometa
 apiVersion: v1
 kind: PersistentVolumeClaim
