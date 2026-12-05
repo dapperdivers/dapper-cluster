@@ -18,7 +18,7 @@ postinstall = "lefthook install"
 [tools]
 # Template tools
 python = "3.15.2"
-uv = "0.13.12"
+uv = "0.13.13"
 # Operations tools
 "aqua:cloudflare/cloudflared" = "2026.7.2"
 "aqua:FiloSottile/age" = "1.4.0"
