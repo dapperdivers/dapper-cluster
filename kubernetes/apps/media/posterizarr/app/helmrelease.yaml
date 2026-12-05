@@ -141,6 +141,8 @@ spec:
           # share directory at the path it expects: with the whole share at
           # /assets it treated the three directories as libraries and logged
           # about 15,000 warnings an hour.
+          # Kometa mounts the same directory at the same path, so
+          # /assets/<Library>/<Title>/ means the same thing in both apps.
           - path: /assets
             subPath: assets
           - path: /manualassets
