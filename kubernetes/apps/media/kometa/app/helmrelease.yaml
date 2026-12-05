@@ -32,11 +32,11 @@ spec:
           schedule: "0 1 * * *" # Daily at 1 AM
           timeZone: &timeZone ${TIME_ZONE}
           concurrencyPolicy: Forbid
-          # 11.5h — daily runs take ~1.5-3.5h, but the Sunday full overlay pass needs
-          # ~8-9h (≈2h gathering 33k TV episodes + ~1/s apply). At 6h it was reaped
-          # mid-episodes every Sunday and never completed. Kept under KubeJobNotCompleted's
-          # 12h threshold so a true hang is reaped (KubeJobFailed) rather than double-alerting.
-          activeDeadlineSeconds: 41400
+          # 5h. Overlays moved to Posterizarr (kometa-config#24), so there is no
+          # Sunday overlay pass any more. A full run with every schedule ignored took
+          # 4h45m (2026-12-04); scheduled nights are estimated at under 2h
+          # (kometa-config#33). 5h still lets a forced full run finish.
+          activeDeadlineSeconds: 18000
           successfulJobsHistory: 1
           failedJobsHistory: 1
         initContainers:
