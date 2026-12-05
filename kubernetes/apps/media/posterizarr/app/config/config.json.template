@@ -47,9 +47,9 @@
     "UseUptimeKuma": "false"
   },
   "PrerequisitePart": {
-    "AssetPath": "/assets/assets",
-    "BackupPath": "/assets/assetsbackup",
-    "ManualAssetPath": "/assets/manualassets",
+    "AssetPath": "/assets",
+    "BackupPath": "/assetsbackup",
+    "ManualAssetPath": "/manualassets",
     "magickinstalllocation": "/usr/local/bin",
     "TitleCards": "true",
     "NewLineOnSpecificSymbols": "true",

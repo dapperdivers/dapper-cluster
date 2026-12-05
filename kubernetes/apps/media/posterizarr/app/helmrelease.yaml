@@ -135,11 +135,14 @@ spec:
       assets:
         existingClaim: plex-posters-cephfs
         globalMounts:
+          # The web UI backend hardcodes /assets, /manualassets and /assetsbackup
+          # in container mode (it ignores config.json's AssetPath, ManualAssetPath
+          # and BackupPath, which only the PowerShell runner reads). Mount each
+          # share directory at the path it expects: with the whole share at
+          # /assets it treated the three directories as libraries and logged
+          # about 15,000 warnings an hour.
           - path: /assets
-          # The web UI backend hardcodes /manualassets and /assetsbackup in
-          # container mode (it ignores config.json's ManualAssetPath/BackupPath,
-          # which only the PowerShell runner reads) and logs a WARNING every
-          # scan cycle when they're missing — expose the same share dirs there
+            subPath: assets
           - path: /manualassets
             subPath: manualassets
           - path: /assetsbackup
