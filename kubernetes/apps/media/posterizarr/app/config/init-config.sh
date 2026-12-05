@@ -13,7 +13,14 @@ if [ -f /config/config.json ]; then
     yq -i '.ApiPart.tmdbtoken = env(TMDB_READ_API_TOKEN)' /config/config.json
     yq -i '.ApiPart.PlexToken = env(PLEX_TOKEN)' /config/config.json
 
-    echo "API keys updated successfully"
+    # The asset paths follow the volume mounts in the HelmRelease, so keep them
+    # in step with the template (a stale path would make the runner build a
+    # second, empty asset tree)
+    yq -i '.PrerequisitePart.AssetPath = "/assets"' /config/config.json
+    yq -i '.PrerequisitePart.BackupPath = "/assetsbackup"' /config/config.json
+    yq -i '.PrerequisitePart.ManualAssetPath = "/manualassets"' /config/config.json
+
+    echo "API keys and asset paths updated successfully"
 else
     echo "Config file does not exist, creating from template..."
 
