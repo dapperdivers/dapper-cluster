@@ -108,7 +108,7 @@ spec:
               # P100. Substantially larger than the base image (~9Gi), which is
               # worth knowing given the GPU node's ephemeral storage headroom.
               repository: ghcr.io/blakeblackshear/frigate
-              tag: 0.18.3-tensorrt@sha256:e1576bbceb8bfd4f954a9f67190bb350f99ff2398a1db75fb8b5241d31f3fd9b
+              tag: 0.18.4-tensorrt@sha256:dde27a9ade0b31466e1b9f35b6f41af5b46dde9dd5f36e3fedf87c9a10965974
             env:
               TZ: ${TIME_ZONE}
               NVIDIA_DRIVER_CAPABILITIES: compute,utility
