@@ -13,7 +13,7 @@ metadata:
 spec:
   # Monorepo image (roundtable-k8s/knights @ 640a55f, shared knight-core).
   # Previous image: 299448cd (old claude-knight repo).
-  image: ghcr.io/roundtable-k8s/claude-knight:977d530d37317cd7e0187fe2ffd80c161878849a
+  image: ghcr.io/roundtable-k8s/claude-knight:93f726cb754c8cc0a4e4414dd0c10cf3a5ae297d
   domain: operator
   # Isolated (roundtable-k8s/roundtable#387): gVisor sandbox plus default-deny
   # egress. The operator adds NATS, DNS, the Kubernetes API, the model

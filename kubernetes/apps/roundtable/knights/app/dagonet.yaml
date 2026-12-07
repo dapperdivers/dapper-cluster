@@ -29,7 +29,7 @@ spec:
   # Code CLI), pinned to the build with knights#390: older builds probe the
   # server through ollama's own API, which llama.cpp does not have. Drop this
   # line once the operator's default runtime is at least that build.
-  image: ghcr.io/roundtable-k8s/pi-knight:69e73b85125fe1ed512f228beffcb6b73ec04c90
+  image: ghcr.io/roundtable-k8s/pi-knight:93f726cb754c8cc0a4e4414dd0c10cf3a5ae297d
   domain: trial
   # Qwen4-35B-A3B since 2026-12-04 (dapper-cluster#5917): a MoE model with 3B
   # of 35B parameters active per token. On the two P100s it generates at about
