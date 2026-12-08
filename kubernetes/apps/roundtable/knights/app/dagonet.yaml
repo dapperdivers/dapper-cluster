@@ -31,6 +31,11 @@ spec:
   # line once the operator's default runtime is at least that build.
   image: ghcr.io/roundtable-k8s/pi-knight:93f726cb754c8cc0a4e4414dd0c10cf3a5ae297d
   domain: trial
+  # The pilot for the agent-sandbox backend (dapper-cluster#5983): this knight
+  # runs as one agents.x-k8s.io Sandbox instead of a Deployment, still under
+  # gVisor and the same egress policy. Every other standing knight stays on
+  # the default, runtime: deployment. To back out, delete this line.
+  runtime: sandbox
   # Qwen4-35B-A3B since 2026-12-04 (dapper-cluster#5917): a MoE model with 3B
   # of 35B parameters active per token. On the two P100s it generates at about
   # 33 tokens/s and reads a long prompt at about 590, with 12/12 tool calls;

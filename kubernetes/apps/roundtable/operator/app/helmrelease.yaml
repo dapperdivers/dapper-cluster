@@ -69,9 +69,15 @@ spec:
       repository: ghcr.io/roundtable-k8s/roundtable
       tag: 69e4619f75adaa5cf2099e8f904344559df053ea
       pullPolicy: IfNotPresent
-    # agent-sandbox is not installed here (returns in M2, #163): run
-    # Deployment-only and skip discovery.
-    sandboxBackend: "false"
+    # agent-sandbox v1.0.13 (agents.x-k8s.io/v1beta1) is installed in
+    # agent-sandbox-system (#5103), and this build manages v1beta1 Sandboxes
+    # (roundtable-k8s/roundtable#366). "auto" turns the sandbox backend on when
+    # discovery shows the Sandbox kind is served. The operator checks only once,
+    # at start-up, so ../ks.yaml waits for agent-sandbox; if the operator still
+    # starts without it, knights with runtime: sandbox report
+    # RuntimeAvailable=False until it restarts. Knights default to
+    # runtime: deployment; dagonet is the pilot on runtime: sandbox (#5983).
+    sandboxBackend: auto
     # KEDA's JetStream scaler reads /jsz on the monitoring port; the `nats`
     # Service only exposes 4222, so point it at the headless service.
     natsMonitoringEndpoint: nats-headless.database.svc:8222
