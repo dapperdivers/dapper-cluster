@@ -72,7 +72,7 @@ spec:
             scrapeTimeout: 10s
             path: /ups_metrics
             params:
-              ups: ["ups"]
+              ups: ["garage-a"]
             relabelings: &upsLabel
               - sourceLabels: [__param_ups]
                 targetLabel: ups
