@@ -49,10 +49,9 @@ spec:
               tag: 4.0.8@sha256:8c7079103f9eafc07cdc9a0a4a9ce4099b1cd14fabeef34172c0bb4877abb74b
             env:
               TZ: ${TIME_ZONE}
-              # Nightly full-library sweep (local time); Start.ps1 fires a
-              # -ContainerSchedule run at this time. Unset = "disabled" = the
-              # watcher-only default, which never backfills the existing library.
-              RUN_TIME: "05:00"
+              # No RUN_TIME: the container timer stays off. The nightly
+              # full-library sweep (05:00) and the overlay sync (06:15) are
+              # jobs in Posterizarr's own Scheduler (/config/scheduler.json).
             # No health endpoint: TCP readiness on the web port only. No
             # liveness or startup probe, so a slow page never restarts the pod.
             probes:
