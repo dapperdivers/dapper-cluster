@@ -66,6 +66,6 @@ spec:
           requests:
             cpu: 100m
             memory: 256Mi
+          # The chart's 1-CPU limit stays (a null here renders literally into the StatefulSet).
           limits:
-            cpu: null
             memory: 1Gi
