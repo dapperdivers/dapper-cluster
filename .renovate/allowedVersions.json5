@@ -64,14 +64,6 @@
       allowedVersions: "<9",
     },
     {
-      // Archestra pilot (#5984): stable releases only. The chart registry and the
-      // image carry 1.5.0-rc.N release candidates (and a `latest` image tag);
-      // allow plain X.Y.Z versions so Renovate never proposes one of those.
-      matchDatasources: ["docker"],
-      matchPackageNames: ["ghcr.io/archestra-ai/helm-charts/archestra-platform", "archestra/platform"],
-      allowedVersions: "/^\\d+\\.\\d+\\.\\d+$/",
-    },
-    {
       // SearXNG tags are YYYY.M.D-<commit> (no semver, no stable "latest"
       // alias besides :latest). Default docker versioning reads -<commit> as a
       // compatibility suffix and never offers an update, so parse the date and

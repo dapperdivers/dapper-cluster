@@ -1,7 +1,7 @@
 ---
 # weather-mcp calls public APIs only (api.weather.gov, services.swpc.noaa.gov, celestrak.org and api.nasa.gov).
 # It must never reach the cluster or the LAN: egress is DNS plus public addresses on 443
-# only, and only Round Table knights and the Archestra pilot web pods may call it.
+# only, and only Round Table knights may call it.
 # Same shape as deals-mcp and web-fetch.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
@@ -9,7 +9,7 @@ kind: CiliumNetworkPolicy
 metadata:
   name: weather-mcp
 spec:
-  description: Weather MCP server, public internet (443) only; callable by Round Table knights and the Archestra pilot.
+  description: Weather MCP server, public internet (443) only; callable by Round Table knights.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: weather-mcp
@@ -19,16 +19,6 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: roundtable
             app.kubernetes.io/name: knight
-      toPorts:
-        - ports:
-            - port: "8000"
-              protocol: TCP
-    - fromEndpoints:
-        # Archestra web pods (pilot gateway, #5984; the bearer token is still the gate).
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: archestra
-            app.kubernetes.io/name: archestra-platform
-            app.kubernetes.io/component: web
       toPorts:
         - ports:
             - port: "8000"
