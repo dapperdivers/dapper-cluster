@@ -18,12 +18,16 @@ spec:
   chartRef:
     kind: OCIRepository
     name: archestra-platform
+  # The archestra/platform image is about 1 GiB compressed and each node pulls it
+  # over a slow WAN link: one pull has run past 15 minutes. A timed-out install is
+  # uninstalled and retried, often on a node without the image, so it never
+  # converges. Give a cold pull room (see also progressDeadlineSeconds below).
   install:
-    timeout: 15m
+    timeout: 60m
     remediation:
       retries: 3
   upgrade:
-    timeout: 15m
+    timeout: 60m
     cleanupOnFail: true
     remediation:
       strategy: rollback
@@ -125,3 +129,12 @@ spec:
                       - name: initdb
                         configMap:
                           name: archestra-initdb
+          # Helm fails early once a Deployment reports ProgressDeadlineExceeded
+          # (default 10 minutes), which a cold image pull exceeds.
+          - target:
+              kind: Deployment
+              name: archestra-platform(-worker)?
+            patch: |
+              - op: add
+                path: /spec/progressDeadlineSeconds
+                value: 3600
