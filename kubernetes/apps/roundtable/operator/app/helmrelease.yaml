@@ -76,7 +76,8 @@ spec:
     # at start-up, so ../ks.yaml waits for agent-sandbox; if the operator still
     # starts without it, knights with runtime: sandbox report
     # RuntimeAvailable=False until it restarts. Knights default to
-    # runtime: deployment; dagonet is the pilot on runtime: sandbox (#5983).
+    # runtime: deployment, and no knight uses sandbox yet: at this build a
+    # sandbox knight cannot idle-suspend (roundtable-k8s/roundtable#1202).
     sandboxBackend: auto
     # KEDA's JetStream scaler reads /jsz on the monitoring port; the `nats`
     # Service only exposes 4222, so point it at the headless service.
