@@ -1,0 +1,127 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: archestra-platform
+  # The Kyverno postgres-init policy generates the archestra-platform-postgres-init
+  # ExternalSecret (superuser plus the archestra role) from these. Its init-container
+  # injection only patches app-template charts, so init-db is added below with a
+  # post-renderer instead.
+  annotations:
+    postgres-init.home.arpa/enabled: "true"
+    postgres-init.home.arpa/user-key: ARCHESTRA_POSTGRES_USER
+    postgres-init.home.arpa/pass-key: ARCHESTRA_POSTGRES_PASSWORD
+    postgres-init.home.arpa/dbname: archestra
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: archestra-platform
+  install:
+    timeout: 15m
+    remediation:
+      retries: 3
+  upgrade:
+    timeout: 15m
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    archestra:
+      # Moves with the chart tag in ocirepository.yaml (Renovate group "Archestra").
+      # renovate: datasource=docker depName=archestra/platform
+      imageTag: "1.4.47"
+      # Keys from archestra-secret (externalsecret.yaml), so the chart renders no
+      # <release>-auth Secret of its own.
+      authSecret:
+        existingSecretName: archestra-secret
+        existingSecretKey: ARCHESTRA_AUTH_SECRET
+        existingSessionSecretKey: ARCHESTRA_AUTH_SESSION_SECRET
+        existingSecretsEncryptionSecretKey: ARCHESTRA_SECRETS_ENCRYPTION_SECRET
+        existingOfferSigningSecretKey: ARCHESTRA_OPENAPPA_OFFER_SIGNING_SECRET
+      # Read by the web and worker pods, their wait-for-postgres init containers
+      # and the migration Job.
+      envFromSecrets:
+        - name: ARCHESTRA_DATABASE_URL
+          secretName: archestra-secret
+          secretKey: ARCHESTRA_DATABASE_URL
+      env:
+        # No usage analytics, heartbeats or error reports to Archestra.
+        ARCHESTRA_ANALYTICS: disabled
+        # Public URLs (upstream deployment doc, "MCP Gateway OAuth Public Origin"):
+        # the internal-gateway hostname, plus the in-cluster Service for clients
+        # that call the backend directly.
+        ARCHESTRA_FRONTEND_URL: https://archestra.${SECRET_DOMAIN}
+        ARCHESTRA_API_BASE_URL: https://archestra.${SECRET_DOMAIN},http://archestra-platform.archestra.svc.cluster.local:9000
+        # ARCHESTRA_ENTERPRISE_LICENSE_ACTIVATED is deliberately left unset (false).
+      resources:
+        requests:
+          cpu: 250m
+          memory: 1Gi
+        limits:
+          memory: 2Gi
+      worker:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 1Gi
+      orchestrator:
+        kubernetes:
+          rbac:
+            # Chart defaults, stated so a change is visible in review: MCP server
+            # pods and their RBAC stay in the archestra namespace, no kube-system Role.
+            kubeDnsServiceRead: false
+            environmentNamespaces: []
+    # The shared CNPG cluster (database/postgres-rw), not the chart's bundled
+    # PostgreSQL: its pgvector build dies with an illegal instruction on the
+    # nodes without AVX. ARCHESTRA_DATABASE_URL comes from archestra-secret
+    # through archestra.envFromSecrets above.
+    postgresql:
+      enabled: false
+  # init-db (postgres-init) as the web Deployment's first init container: creates
+  # the archestra database and role, then runs archestra-initdb's archestra.sql
+  # (vector, pg_trgm) as the superuser. A fresh install migrates from the web pod
+  # and the worker waits for it, so only the web Deployment needs it; the
+  # pre-upgrade migration Job runs against the database that already exists.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: archestra-platform
+            patch: |
+              - op: add
+                path: /spec/template/spec/initContainers/0
+                value:
+                  name: init-db
+                  # Same image as the Kyverno postgres-init ConfigMap
+                  # (kyverno/policies/postgres-init/configmap.yaml).
+                  image: ghcr.io/home-operations/postgres-init:19.0@sha256:b49e2f1f373d932ab41614633ac89fa506e5d21bb13cc18d9c96ca026e51f502
+                  envFrom:
+                    - secretRef:
+                        name: archestra-platform-postgres-init
+                  securityContext:
+                    allowPrivilegeEscalation: false
+                  volumeMounts:
+                    - name: initdb
+                      mountPath: /initdb
+                      readOnly: true
+          - target:
+              kind: Deployment
+              name: archestra-platform
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: archestra-platform
+              spec:
+                template:
+                  spec:
+                    volumes:
+                      - name: initdb
+                        configMap:
+                          name: archestra-initdb
