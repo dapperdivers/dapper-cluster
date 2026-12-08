@@ -27,8 +27,6 @@ spec:
             image:
               repository: docker.io/instantlinux/nut-upsd
               tag: 2.8.2-r0
-            securityContext:
-              privileged: true
             resources:
               requests:
                 cpu: 50m
@@ -37,20 +35,14 @@ spec:
                 memory: 256Mi
             env:
               TZ: ${TIME_ZONE}
-              DRIVER: "usbhid-ups"
-              DESCRIPTION: "Smart-UPS 1500"
-              SERIAL: "AS1324133052"
+              # upsmon MONITORs $NAME@localhost; point it at a UPS defined in ups.conf.
+              NAME: garage-a
             envFrom:
               - secretRef:
                   name: nut-upsd-secret
-        pod:
-          nodeSelector:
-            ups.feature.node.kubernetes.io/apc: "true"
-          # USB Smart-UPS 1500 is passed through to talos-node-large-1 (VM 7004,
-          # proxmox-03, usb0 host=051d:0003) -> plug it into proxmox-03.
     persistence:
       # Overrides the env-generated ups.conf (instantlinux honors /etc/nut/local),
-      # defining the USB Smart-UPS 1500 plus the garage-b AP9631/SNMP UPS.
+      # defining the two garage rack UPSes (garage-a, garage-b) over SNMP.
       # Templated from Infisical UPS_SNMP_COMMUNITY so the community stays out of Git.
       ups-conf:
         type: secret
