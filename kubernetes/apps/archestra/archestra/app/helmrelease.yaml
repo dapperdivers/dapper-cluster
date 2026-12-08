@@ -4,6 +4,15 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: archestra-platform
+  # The Kyverno postgres-init policy generates the archestra-platform-postgres-init
+  # ExternalSecret (superuser plus the archestra role) from these. Its init-container
+  # injection only patches app-template charts, so init-db is added below with a
+  # post-renderer instead.
+  annotations:
+    postgres-init.home.arpa/enabled: "true"
+    postgres-init.home.arpa/user-key: ARCHESTRA_POSTGRES_USER
+    postgres-init.home.arpa/pass-key: ARCHESTRA_POSTGRES_PASSWORD
+    postgres-init.home.arpa/dbname: archestra
 spec:
   interval: 1h
   chartRef:
@@ -24,6 +33,20 @@ spec:
       # Moves with the chart tag in ocirepository.yaml (Renovate group "Archestra").
       # renovate: datasource=docker depName=archestra/platform
       imageTag: "1.4.47"
+      # Keys from archestra-secret (externalsecret.yaml), so the chart renders no
+      # <release>-auth Secret of its own.
+      authSecret:
+        existingSecretName: archestra-secret
+        existingSecretKey: ARCHESTRA_AUTH_SECRET
+        existingSessionSecretKey: ARCHESTRA_AUTH_SESSION_SECRET
+        existingSecretsEncryptionSecretKey: ARCHESTRA_SECRETS_ENCRYPTION_SECRET
+        existingOfferSigningSecretKey: ARCHESTRA_OPENAPPA_OFFER_SIGNING_SECRET
+      # Read by the web and worker pods, their wait-for-postgres init containers
+      # and the migration Job.
+      envFromSecrets:
+        - name: ARCHESTRA_DATABASE_URL
+          secretName: archestra-secret
+          secretKey: ARCHESTRA_DATABASE_URL
       env:
         # No usage analytics, heartbeats or error reports to Archestra.
         ARCHESTRA_ANALYTICS: disabled
@@ -53,19 +76,52 @@ spec:
             # pods and their RBAC stay in the archestra namespace, no kube-system Role.
             kubeDnsServiceRead: false
             environmentNamespaces: []
-    # Pilot database: the chart's bundled PostgreSQL on ceph-rbd. No VolSync backup
-    # and no CNPG yet; move to the shared CNPG cluster if the pilot is kept.
+    # The shared CNPG cluster (database/postgres-rw), not the chart's bundled
+    # PostgreSQL: its pgvector build dies with an illegal instruction on the
+    # nodes without AVX. ARCHESTRA_DATABASE_URL comes from archestra-secret
+    # through archestra.envFromSecrets above.
     postgresql:
-      enabled: true
-      primary:
-        persistence:
-          enabled: true
-          storageClass: ceph-rbd
-          size: 10Gi
-        resources:
-          requests:
-            cpu: 100m
-            memory: 256Mi
-          # The chart's 1-CPU limit stays (a null here renders literally into the StatefulSet).
-          limits:
-            memory: 1Gi
+      enabled: false
+  # init-db (postgres-init) as the web Deployment's first init container: creates
+  # the archestra database and role, then runs archestra-initdb's archestra.sql
+  # (vector, pg_trgm) as the superuser. A fresh install migrates from the web pod
+  # and the worker waits for it, so only the web Deployment needs it; the
+  # pre-upgrade migration Job runs against the database that already exists.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: archestra-platform
+            patch: |
+              - op: add
+                path: /spec/template/spec/initContainers/0
+                value:
+                  name: init-db
+                  # Same image as the Kyverno postgres-init ConfigMap
+                  # (kyverno/policies/postgres-init/configmap.yaml).
+                  image: ghcr.io/home-operations/postgres-init:19.0@sha256:b49e2f1f373d932ab41614633ac89fa506e5d21bb13cc18d9c96ca026e51f502
+                  envFrom:
+                    - secretRef:
+                        name: archestra-platform-postgres-init
+                  securityContext:
+                    allowPrivilegeEscalation: false
+                  volumeMounts:
+                    - name: initdb
+                      mountPath: /initdb
+                      readOnly: true
+          - target:
+              kind: Deployment
+              name: archestra-platform
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: archestra-platform
+              spec:
+                template:
+                  spec:
+                    volumes:
+                      - name: initdb
+                        configMap:
+                          name: archestra-initdb

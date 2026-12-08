@@ -1,0 +1,16 @@
+---
+# Run by the init-db container (postgres-init) as the superuser, inside the
+# archestra database, right after it creates that database. postgres-init runs
+# /initdb/<dbname>.sql, so the key must stay archestra.sql. It runs only on
+# first creation: an existing archestra database does not get it.
+# vector is not a trusted extension on the shared cluster, so the archestra role
+# cannot create it itself (Archestra migration 0168 needs it); pg_trgm is used
+# by migration 0116.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: archestra-initdb
+data:
+  archestra.sql: |
+    CREATE EXTENSION IF NOT EXISTS vector;
+    CREATE EXTENSION IF NOT EXISTS pg_trgm;

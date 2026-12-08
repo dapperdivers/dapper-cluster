@@ -1,6 +1,6 @@
 ---
-# Every pod in the archestra namespace (web, worker, PostgreSQL, the MCP server
-# pods the orchestrator starts), except the chart's NetworkPolicy probe
+# Every pod in the archestra namespace (web, worker, migration Job, the MCP
+# server pods the orchestrator starts), except the chart's NetworkPolicy probe
 # treatment pod (archestra.io/netpol-probe-role=treatment): talk to each
 # other and to DNS, reach public addresses on 80/443 only, never the LAN or the
 # rest of the cluster. Cilium policies add up, so the platform policy below
@@ -113,4 +113,32 @@ spec:
       toPorts:
         - ports:
             - port: "8000"
+              protocol: TCP
+---
+# The shared CNPG cluster: the web pods (app and init-db, which creates the
+# database), the worker and the pre-upgrade migration Job. The database
+# namespace has no network policy, so it needs no matching ingress rule.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: archestra-database
+spec:
+  description: Archestra web, worker and migration Job to the shared CNPG cluster on 5432.
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - archestra-platform
+          - archestra-platform-worker
+          - archestra-platform-migrate
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: database
+            cnpg.io/cluster: postgres
+      toPorts:
+        - ports:
+            - port: "5432"
               protocol: TCP
