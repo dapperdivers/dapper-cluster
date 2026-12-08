@@ -1,0 +1,71 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: archestra-platform
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: archestra-platform
+  install:
+    timeout: 15m
+    remediation:
+      retries: 3
+  upgrade:
+    timeout: 15m
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    archestra:
+      # Moves with the chart tag in ocirepository.yaml (Renovate group "Archestra").
+      # renovate: datasource=docker depName=archestra/platform
+      imageTag: "1.4.47"
+      env:
+        # No usage analytics, heartbeats or error reports to Archestra.
+        ARCHESTRA_ANALYTICS: disabled
+        # Public URLs (upstream deployment doc, "MCP Gateway OAuth Public Origin"):
+        # the internal-gateway hostname, plus the in-cluster Service for clients
+        # that call the backend directly.
+        ARCHESTRA_FRONTEND_URL: https://archestra.${SECRET_DOMAIN}
+        ARCHESTRA_API_BASE_URL: https://archestra.${SECRET_DOMAIN},http://archestra-platform.archestra.svc.cluster.local:9000
+        # ARCHESTRA_ENTERPRISE_LICENSE_ACTIVATED is deliberately left unset (false).
+      resources:
+        requests:
+          cpu: 250m
+          memory: 1Gi
+        limits:
+          memory: 2Gi
+      worker:
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 1Gi
+      orchestrator:
+        kubernetes:
+          rbac:
+            # Chart defaults, stated so a change is visible in review: MCP server
+            # pods and their RBAC stay in the archestra namespace, no kube-system Role.
+            kubeDnsServiceRead: false
+            environmentNamespaces: []
+    # Pilot database: the chart's bundled PostgreSQL on ceph-rbd. No VolSync backup
+    # and no CNPG yet; move to the shared CNPG cluster if the pilot is kept.
+    postgresql:
+      enabled: true
+      primary:
+        persistence:
+          enabled: true
+          storageClass: ceph-rbd
+          size: 10Gi
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: null
+            memory: 1Gi

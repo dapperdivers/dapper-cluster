@@ -25,6 +25,7 @@ Multiple Claude Code sessions often run against this repo at once. To avoid bran
 
 - **`actions-runner-system/`** - GitHub Actions self-hosted runners
 - **`agent-sandbox-system/`** - agent-sandbox controller (sandboxed agent pods)
+- **`archestra/`** - Archestra pilot (LLM and MCP gateway in front of llama.cpp and some MCP servers)
 - **`ai/`** - AI/ML workloads (llama.cpp model server, OpenClaw, Speaches, voice ingest)
 - **`cert-manager/`** - TLS certificate management
 - **`database/`** - Database services (CloudNative-PG, Dragonfly Redis, EMQX, NATS)
