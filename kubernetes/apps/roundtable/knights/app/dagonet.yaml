@@ -31,6 +31,11 @@ spec:
   # line once the operator's default runtime is at least that build.
   image: ghcr.io/roundtable-k8s/pi-knight:93f726cb754c8cc0a4e4414dd0c10cf3a5ae297d
   domain: trial
+  # Stays on runtime: deployment (the default) for now. The agent-sandbox
+  # backend is on in the operator (#5983), but at the pinned build a sandbox
+  # knight cannot suspend when idle: suspendPolicy: auto only scales
+  # Deployments (roundtable-k8s/roundtable#1202), so dagonet would run one
+  # gVisor pod all the time. Move it with runtime: sandbox once that is fixed.
   # Qwen4-35B-A3B since 2026-12-04 (dapper-cluster#5917): a MoE model with 3B
   # of 35B parameters active per token. On the two P100s it generates at about
   # 33 tokens/s and reads a long prompt at about 590, with 12/12 tool calls;

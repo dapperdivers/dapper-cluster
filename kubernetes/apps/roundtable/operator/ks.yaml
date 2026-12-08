@@ -19,6 +19,12 @@ spec:
     # Tools image builds push to the registry.
     - name: roundtable-registry
       namespace: roundtable
+    # The operator decides once, at start-up, whether the agent-sandbox
+    # Sandbox API is served (sandboxBackend: auto). Starting it before the
+    # CRDs exist, as on a cluster rebuild, leaves the sandbox backend off
+    # until the next restart.
+    - name: agent-sandbox
+      namespace: agent-sandbox-system
   path: ./kubernetes/apps/roundtable/operator/app
   prune: true
   sourceRef:
