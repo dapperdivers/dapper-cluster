@@ -1,0 +1,116 @@
+---
+# Every pod in the archestra namespace (web, worker, PostgreSQL, the MCP server
+# pods the orchestrator starts), except the chart's NetworkPolicy probe
+# treatment pod (archestra.io/netpol-probe-role=treatment): talk to each
+# other and to DNS, reach public addresses on 80/443 only, never the LAN or the
+# rest of the cluster. Cilium policies add up, so the platform policy below
+# widens this for the web and worker pods alone. The treatment pod is left out
+# on purpose: it proves network policy is enforced by failing to reach
+# archestra-platform:9000 under the chart's deny-all egress, and policies add
+# up, so no other policy may select it.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: archestra-namespace
+spec:
+  description: Archestra namespace baseline, in-namespace traffic plus public internet only.
+  endpointSelector:
+    matchExpressions:
+      - key: archestra.io/netpol-probe-role
+        operator: NotIn
+        values: ["treatment"]
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: archestra
+    # Kubelet probes.
+    - fromEntities:
+        - host
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: archestra
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 127.0.0.0/8
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "80"
+              protocol: TCP
+---
+# The platform itself (web and worker pods): served by the internal gateway, runs
+# MCP server pods through the Kubernetes API, and calls the local model and the
+# three pilot MCP servers. Those servers admit the web pods in their own policies.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: archestra-platform
+spec:
+  description: Archestra web and worker, from the internal gateway; to the API server, llama.cpp and the pilot MCP servers.
+  endpointSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - archestra-platform
+          - archestra-platform-worker
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: internal
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+            - port: "9000"
+              protocol: TCP
+  egress:
+    # Orchestrator: MCP server pods, Services and Secrets in this namespace.
+    - toEntities:
+        - kube-apiserver
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai
+            app.kubernetes.io/name: llama-cpp
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: In
+              values:
+                - mcp
+            - key: app.kubernetes.io/name
+              operator: In
+              values:
+                - weather-mcp
+                - web-fetch
+                - web-search
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP

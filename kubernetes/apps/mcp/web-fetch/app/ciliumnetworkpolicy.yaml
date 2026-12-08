@@ -1,14 +1,14 @@
 ---
 # web-fetch reads arbitrary public pages for agents, so it must never reach the
 # cluster or the LAN: egress is DNS plus public addresses on 80/443 only, and only
-# Round Table knights may call it.
+# Round Table knights and the Archestra pilot web pods may call it.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
   name: web-fetch
 spec:
-  description: Web fetch MCP server, public internet only; callable by Round Table knights.
+  description: Web fetch MCP server, public internet only; callable by Round Table knights and the Archestra pilot.
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: web-fetch
@@ -18,6 +18,16 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: roundtable
             app.kubernetes.io/name: knight
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    - fromEndpoints:
+        # Archestra web pods (pilot gateway, #5984; the bearer token is still the gate).
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: archestra
+            app.kubernetes.io/name: archestra-platform
+            app.kubernetes.io/component: web
       toPorts:
         - ports:
             - port: "8000"

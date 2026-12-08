@@ -1,0 +1,16 @@
+---
+# Stable 1.4.x line only: the registry also carries 1.5.0-rc.N tags, which
+# Renovate is kept off by the archestra-platform rule in .renovate/allowedVersions.json5.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: archestra-platform
+spec:
+  interval: 15m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: 1.4.47
+  url: oci://ghcr.io/archestra-ai/helm-charts/archestra-platform

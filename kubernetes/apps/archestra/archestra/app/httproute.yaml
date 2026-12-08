@@ -1,0 +1,28 @@
+---
+# Internal gateway only, no forward-auth: API and MCP clients authenticate with
+# Archestra's own tokens. /v1 (LLM proxy, MCP gateway) and /v2 (A2A) go straight
+# to the backend port, as the chart's own Ingress does; everything else is the UI.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: archestra
+spec:
+  parentRefs:
+    - name: internal
+      namespace: network
+  hostnames: ["archestra.${SECRET_DOMAIN}"]
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1
+        - path:
+            type: PathPrefix
+            value: /v2
+      backendRefs:
+        - name: archestra-platform
+          port: 9000
+    - backendRefs:
+        - name: archestra-platform
+          port: 3000
