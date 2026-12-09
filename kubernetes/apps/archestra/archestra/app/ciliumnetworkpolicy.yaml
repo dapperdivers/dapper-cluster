@@ -114,6 +114,18 @@ spec:
         - ports:
             - port: "8000"
               protocol: TCP
+    # Authentik for single sign-on (discovery, token exchange, signing keys).
+    # sso.${SECRET_DOMAIN} resolves to the external gateway's address, and
+    # Cilium applies policy to the Envoy pods behind it, on their own port.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: external
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
 ---
 # The shared CNPG cluster: the web pods (app and init-db, which creates the
 # database), the worker and the pre-upgrade migration Job. The database
