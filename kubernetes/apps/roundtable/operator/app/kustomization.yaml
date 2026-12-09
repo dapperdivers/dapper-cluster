@@ -8,3 +8,4 @@ resources:
   - gateway-token.yaml
   - helmrelease.yaml
   - httproute.yaml
+  - servicemonitor.yaml
