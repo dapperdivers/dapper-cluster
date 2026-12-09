@@ -70,6 +70,9 @@ spec:
         # its origin is trusted here. Setting this replaces the default list,
         # so the app's own origin is named too.
         ARCHESTRA_AUTH_ADDITIONAL_TRUSTED_ORIGINS: "https://archestra.${SECRET_DOMAIN},https://sso.${SECRET_DOMAIN}"
+        # Sign-in is through Authentik only; the email and password form is
+        # hidden. If SSO breaks, set this back to "false" to get the form back.
+        ARCHESTRA_AUTH_DISABLE_BASIC_AUTH: "true"
       resources:
         requests:
           cpu: 250m
