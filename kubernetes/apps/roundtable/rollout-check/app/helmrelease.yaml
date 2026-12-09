@@ -1,0 +1,220 @@
+---
+# Decides whether cluster-lead needs to start for the rollout check at all.
+#
+# The rollout-check Trigger (../../knights/app/trigger-rollout-check.yaml) used
+# to fire every 15 minutes and wake cluster-lead (Opus) even when nothing was
+# merged: 673 firings in 7 days, 50 of them with a knight-owned merge in the
+# window. So the schedule lives here, on a plain CronJob with no model: it lists
+# the pull requests merged in the last 45 minutes, keeps the ones the knights are
+# responsible for (authored by roundtable-knights, or merged by it), and POSTs
+# to the Trigger's webhook only if at least one is left. The knight still decides
+# for itself in step 1 of its task, so a spurious call is harmless.
+#
+# Same shape as ../../vault-checks. A check that cannot reach GitHub, or finds
+# work and cannot report it, exits non-zero, which raises CronJobLastRunFailed;
+# it never reports "nothing merged" on an error. The GitHub token is the
+# installation token of the cluster table (Secret dapper-cluster-github-token,
+# refreshed every 30 minutes), mounted as a file and read at run time, for read
+# calls only. To start the Trigger by hand regardless of the check, annotate it.
+#
+# Image: the python image already pinned in
+# kubernetes/apps/home-automation/frigate/app/helmrelease.yaml. The script needs
+# only the Python standard library (no gh, curl or jq).
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: rollout-check
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    # The issue rules out a ServiceAccount: the pod runs as the namespace default.
+    global:
+      createDefaultServiceAccount: false
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+    controllers:
+      rollout-check:
+        type: cronjob
+        cronjob:
+          schedule: "*/15 * * * *"
+          timeZone: America/New_York
+          concurrencyPolicy: Forbid
+          backoffLimit: 2
+          activeDeadlineSeconds: 300
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+        containers:
+          app:
+            image:
+              repository: python
+              tag: 3.15@sha256:53c23e1694e2079144ccbbf3906a1a0738c9ee86afbd16cf82196aa4275f2a5e
+            command: [python3, -I, /scripts/check.py]
+            env:
+              PYTHONDONTWRITEBYTECODE: "1"
+              GITHUB_REPO: dapperdivers/dapper-cluster
+              GITHUB_TOKEN_FILE: /var/run/github/token
+              WINDOW_MINUTES: "45"
+              WEBHOOK_URL: http://roundtable-operator-gateway.roundtable.svc/v1/hooks/roundtable/rollout-check
+              WEBHOOK_TOKEN_FILE: /var/run/webhook/token
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+
+    configMaps:
+      script:
+        data:
+          check.py: |
+            import datetime
+            import json
+            import os
+            import sys
+            import urllib.request
+
+            WANTED = "roundtable-knights"
+
+
+            def fail(msg):
+                print("rollout-check: " + msg, file=sys.stderr)
+                sys.exit(1)
+
+
+            def read(path):
+                with open(path) as f:
+                    value = f.read().strip()
+                if not value:
+                    fail("empty file " + path)
+                return value
+
+
+            def login(user):
+                # "app/roundtable-knights", "roundtable-knights[bot]" and the
+                # plain login all name the knights' app.
+                if not user:
+                    return ""
+                name = user.get("login", "")
+                if name.startswith("app/"):
+                    name = name[4:]
+                if name.endswith("[bot]"):
+                    name = name[:-5]
+                return name
+
+
+            QUERY = """
+            query($q: String!, $after: String) {
+              search(query: $q, type: ISSUE, first: 100, after: $after) {
+                pageInfo { hasNextPage endCursor }
+                nodes { ... on PullRequest {
+                  number author { login } mergedBy { login }
+                } }
+              }
+            }
+            """
+
+
+            def main():
+                repo = os.environ["GITHUB_REPO"]
+                window = int(os.environ["WINDOW_MINUTES"])
+                token = read(os.environ["GITHUB_TOKEN_FILE"])
+                since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=window)
+                q = "repo:%s is:pr is:merged merged:>=%s" % (repo, since.strftime("%Y-%m-%dT%H:%M:%SZ"))
+                owned = []
+                after = None
+                while True:
+                    body = json.dumps({"query": QUERY, "variables": {"q": q, "after": after}}).encode()
+                    req = urllib.request.Request(
+                        "https://api.github.com/graphql",
+                        data=body,
+                        headers={
+                            "Authorization": "Bearer " + token,
+                            "Content-Type": "application/json",
+                            "User-Agent": "rollout-check",
+                        },
+                    )
+                    with urllib.request.urlopen(req, timeout=30) as resp:
+                        data = json.load(resp)
+                    if data.get("errors") or "data" not in data or not data["data"]:
+                        fail("GitHub returned errors: %s" % json.dumps(data.get("errors")))
+                    search = data["data"]["search"]
+                    for pr in search["nodes"]:
+                        if not pr:
+                            continue
+                        if login(pr.get("author")) == WANTED or login(pr.get("mergedBy")) == WANTED:
+                            owned.append(pr["number"])
+                    if not search["pageInfo"]["hasNextPage"]:
+                        break
+                    after = search["pageInfo"]["endCursor"]
+
+                if not owned:
+                    print("rollout-check: nothing merged by the knights in the last %d minutes" % window)
+                    return
+                print("rollout-check: knight merges in the window: %s" % owned)
+                req = urllib.request.Request(
+                    os.environ["WEBHOOK_URL"],
+                    data=json.dumps({"pullRequests": owned}).encode(),
+                    method="POST",
+                    headers={
+                        "Authorization": "Bearer " + read(os.environ["WEBHOOK_TOKEN_FILE"]),
+                        "Content-Type": "application/json",
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    print("rollout-check: webhook answered %d" % resp.status)
+
+
+            try:
+                main()
+            except SystemExit:
+                raise
+            except BaseException as e:
+                fail("%s: %s" % (type(e).__name__, e))
+
+    persistence:
+      script:
+        type: configMap
+        identifier: script
+        globalMounts:
+          - path: /scripts
+            readOnly: true
+      github-token:
+        type: secret
+        name: dapper-cluster-github-token
+        globalMounts:
+          - path: /var/run/github
+            readOnly: true
+      webhook-token:
+        type: secret
+        name: rollout-check-webhook
+        globalMounts:
+          - path: /var/run/webhook
+            readOnly: true
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

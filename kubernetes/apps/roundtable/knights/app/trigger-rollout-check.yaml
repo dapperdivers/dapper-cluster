@@ -1,12 +1,18 @@
-# Rollout check (dapper-cluster#5771): every 15 minutes a short scheduled TASK
-# for cluster-lead looks at what the table's knights merged in the last 45
-# minutes and whether Flux rolled it out. Nothing else looks at the cluster
-# after a merge (CI does not render or run anything; spec.prFeedback reacts to
-# red CI and conflicts, not to Flux). A failed rollout is remedied only through
+# Rollout check (dapper-cluster#5771): a short TASK for cluster-lead looks at
+# what the table's knights merged in the last 45 minutes and whether Flux
+# rolled it out. Nothing else looks at the cluster after a merge (CI does not
+# render or run anything; spec.prFeedback reacts to red CI and conflicts, not to
+# Flux). A failed rollout is remedied only through
 # git: a revert pull request. The cluster stays read-only for the knight.
 #
-# Idle cost: one short task that makes one gh call and replies "nothing merged"
-# (plus the knight runtime's own start and end routine).
+# What starts it: no schedule here. A plain CronJob with no model
+# (../../rollout-check) runs every 15 minutes, lists the pull requests merged in
+# the last 45 minutes and calls this Trigger's webhook only when one of them is
+# the knights' (authored by roundtable-knights, or merged by it). Idle cost: none,
+# the knight does not start. A merge that is still rolling out is looked at again
+# on each slot while it is inside the window. Step 1 of the task keeps the same
+# filter, so a spurious call is harmless. To start it by hand regardless of the
+# check, annotate this Trigger.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
 ---
 apiVersion: ai.roundtable.io/v1alpha1
@@ -18,12 +24,11 @@ spec:
   roundTableRef:
     name: cluster
   source:
-    schedule:
-      cron: "*/15 * * * *"
-      timeZone: America/New_York
-      # A run missed by more than ten minutes is skipped; the next one covers
-      # the same 45-minute window.
-      startingDeadlineSeconds: 600
+    webhook:
+      auth:
+        bearerTokenSecretRef:
+          name: rollout-check-webhook
+          key: token
   concurrency:
     policy: Forbid
   target:
