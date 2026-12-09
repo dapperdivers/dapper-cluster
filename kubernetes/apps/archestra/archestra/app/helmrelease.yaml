@@ -36,7 +36,7 @@ spec:
     archestra:
       # Moves with the chart tag in ocirepository.yaml (Renovate group "Archestra").
       # renovate: datasource=docker depName=archestra/platform
-      imageTag: "1.4.47"
+      imageTag: "1.4.48"
       # Keys from archestra-secret (externalsecret.yaml), so the chart renders no
       # <release>-auth Secret of its own.
       authSecret:
