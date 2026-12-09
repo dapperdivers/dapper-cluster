@@ -65,6 +65,11 @@ spec:
         # node. That is 40 large pulls over a slow WAN link for an agent runtime
         # the pilot does not use. A run still pulls its own image on demand.
         ARCHESTRA_AGENT_RUNTIME_IMAGE_PREFETCH_ENABLED: "false"
+        # Authentik resolves to a cluster address from inside the pod, and
+        # Archestra refuses an identity provider on a private address unless
+        # its origin is trusted here. Setting this replaces the default list,
+        # so the app's own origin is named too.
+        ARCHESTRA_AUTH_ADDITIONAL_TRUSTED_ORIGINS: "https://archestra.${SECRET_DOMAIN},https://sso.${SECRET_DOMAIN}"
       resources:
         requests:
           cpu: 250m
