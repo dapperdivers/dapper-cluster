@@ -10,6 +10,7 @@ resources:
   - ./infrastructure/ks.yaml # RBAC, secret, limitrange, monitoring, vault PV/PVC, workspace PVC
   - ./registry/ks.yaml # zot: in-cluster OCI registry for per-knight tools images
   - ./operator/ks.yaml # Round Table operator + dashboard (Deployment and agent-sandbox backends)
+  - ./storybook/ks.yaml # Storybook and test report of the dashboard, internal gateway only
   # agent-sandbox itself is installed in ../agent-sandbox-system; knights opt in with spec.runtime: sandbox.
   - ./knights/ks.yaml # Knights (first: galahad on claude-knight, #187)
   - ./vault-checks/ks.yaml # model-free checks that start a vault job's knight only when it has work
