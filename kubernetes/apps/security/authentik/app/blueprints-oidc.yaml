@@ -242,3 +242,19 @@ data:
       - model: authentik_core.application
         identifiers: { slug: miniflux }
         attrs: { name: Miniflux, group: home, provider: !KeyOf miniflux-oidc, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/miniflux.svg", meta_launch_url: "https://rss.${SECRET_DOMAIN}" }
+      # archestra: native OIDC, set up in Archestra's own admin UI (Settings ->
+      # Identity Providers), not in git. Pinned client_id; Authentik generates the
+      # client_secret on first apply -> paste it into that form. The last path
+      # segment of the callback is the provider ID entered there ("authentik",
+      # case-sensitive). Issuer: https://sso.${SECRET_DOMAIN}/application/o/archestra/
+      - model: authentik_providers_oauth2.oauth2provider
+        identifiers: { name: Archestra OIDC }
+        id: archestra-oidc
+        attrs:
+          <<: *oidc
+          client_id: archestra
+          redirect_uris:
+            - { matching_mode: strict, url: "https://archestra.${SECRET_DOMAIN}/api/auth/sso/callback/authentik", redirect_uri_type: authorization }
+      - model: authentik_core.application
+        identifiers: { slug: archestra }
+        attrs: { name: Archestra, group: internal, provider: !KeyOf archestra-oidc, meta_launch_url: "https://archestra.${SECRET_DOMAIN}" }
