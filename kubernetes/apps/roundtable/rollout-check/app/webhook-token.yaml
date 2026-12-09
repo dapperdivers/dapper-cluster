@@ -1,0 +1,40 @@
+---
+# The credential the rollout check (helmrelease.yaml) presents to the Round Table
+# gateway when a knight-owned merge is in the window (POST
+# /v1/hooks/roundtable/rollout-check), and the one the rollout-check Trigger in
+# ../../knights/app/trigger-rollout-check.yaml accepts. Generated in the cluster
+# and kept nowhere else. A leaked value can start that one job and nothing more.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/generators.external-secrets.io/password_v1alpha1.json
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: rollout-check-webhook
+spec:
+  length: 48
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+  secretKeys: [token]
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: rollout-check-webhook
+spec:
+  # Generated once: a refresh would mint a new value between a check reading it
+  # and the gateway comparing it.
+  refreshInterval: "0"
+  target:
+    name: rollout-check-webhook
+    template:
+      metadata:
+        labels:
+          # The gateway refuses a webhook Secret without this label.
+          ai.roundtable.io/webhook-secret: "true"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: rollout-check-webhook

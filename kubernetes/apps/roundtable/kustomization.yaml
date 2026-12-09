@@ -14,3 +14,4 @@ resources:
   # agent-sandbox itself is installed in ../agent-sandbox-system; knights opt in with spec.runtime: sandbox.
   - ./knights/ks.yaml # Knights (first: galahad on claude-knight, #187)
   - ./vault-checks/ks.yaml # model-free checks that start a vault job's knight only when it has work
+  - ./rollout-check/ks.yaml # model-free check that starts cluster-lead's rollout check only when a knight merge is in the window
