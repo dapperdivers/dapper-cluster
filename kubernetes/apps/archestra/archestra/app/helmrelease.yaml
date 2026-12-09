@@ -60,6 +60,11 @@ spec:
         ARCHESTRA_FRONTEND_URL: https://archestra.${SECRET_DOMAIN}
         ARCHESTRA_API_BASE_URL: https://archestra.${SECRET_DOMAIN},http://archestra-platform.archestra.svc.cluster.local:9000
         # ARCHESTRA_ENTERPRISE_LICENSE_ACTIVATED is deliberately left unset (false).
+        # Off: by default Archestra runs one DaemonSet per catalog Agent image
+        # (Claude Code, Codex, OpenCode, Hermes, OpenClaw) to pull it onto every
+        # node. That is 40 large pulls over a slow WAN link for an agent runtime
+        # the pilot does not use. A run still pulls its own image on demand.
+        ARCHESTRA_AGENT_RUNTIME_IMAGE_PREFETCH_ENABLED: "false"
       resources:
         requests:
           cpu: 250m
@@ -74,6 +79,9 @@ spec:
           limits:
             memory: 1Gi
       orchestrator:
+        # Same reason: no per-node DaemonSet pre-pulling MCP server images.
+        mcpImagePrepull:
+          enabled: "false"
         kubernetes:
           rbac:
             # Chart defaults, stated so a change is visible in review: MCP server
