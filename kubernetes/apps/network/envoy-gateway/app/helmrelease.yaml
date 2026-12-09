@@ -31,9 +31,10 @@ spec:
           enableEnvoyPatchPolicy: true
     deployment:
       envoyGateway:
+        # Sized by hand from the Goldilocks VPA (target ~237Mi on 2026-12-06).
         resources:
           requests:
             cpu: 50m
-            memory: 128Mi
-          limits:
             memory: 256Mi
+          limits:
+            memory: 512Mi
