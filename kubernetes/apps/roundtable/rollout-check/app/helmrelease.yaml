@@ -39,6 +39,10 @@ spec:
       strategy: rollback
       retries: 3
   values:
+    # The issue rules out a ServiceAccount: the pod runs as the namespace default.
+    global:
+      createDefaultServiceAccount: false
+
     defaultPodOptions:
       automountServiceAccountToken: false
       securityContext:

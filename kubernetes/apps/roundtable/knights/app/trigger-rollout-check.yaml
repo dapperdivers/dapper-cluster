@@ -1,6 +1,6 @@
 # Rollout check (dapper-cluster#5771): a short TASK for cluster-lead looks at
-# what the table's knights merged in the last 45 minutes and whether Flux rolled it out. Nothing else looks at the cluster
-# after a merge (CI does not render or run anything; spec.prFeedback reacts to
+# what the table's knights merged in the last 45 minutes and whether Flux
+# rolled it out. Nothing else looks at the cluster after a merge (CI does not render or run anything; spec.prFeedback reacts to
 # red CI and conflicts, not to Flux). A failed rollout is remedied only through
 # git: a revert pull request. The cluster stays read-only for the knight.
 #
