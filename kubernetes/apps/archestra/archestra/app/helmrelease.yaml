@@ -70,6 +70,11 @@ spec:
         # its origin is trusted here. Setting this replaces the default list,
         # so the app's own origin is named too.
         ARCHESTRA_AUTH_ADDITIONAL_TRUSTED_ORIGINS: "https://archestra.${SECRET_DOMAIN},https://sso.${SECRET_DOMAIN}"
+        # Where /v1/vllm sends a request that carries no Archestra key. The
+        # base URL saved on the provider key in the UI only applies to requests
+        # tied to that key; without this, a keyless request to /v1/vllm was
+        # answered by api.openai.com.
+        ARCHESTRA_VLLM_BASE_URL: http://llama-cpp.ai.svc.cluster.local:8080/v1
       resources:
         requests:
           cpu: 250m
