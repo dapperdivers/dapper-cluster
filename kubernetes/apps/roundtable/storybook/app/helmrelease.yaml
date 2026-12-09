@@ -2,7 +2,7 @@
 ---
 # Storybook and test report of the Round Table dashboard (roundtable-k8s/roundtable-ui).
 # Storybook at /, test report at /tests/, GET /health for the probes.
-# The tag is a commit SHA, bumped by .github/scripts/roundtable-autodeploy.sh.
+# The tag is a commit SHA, following it from the autodeploy script is tracked in #6020.
 # Stateless, no secrets, nothing written: no PVC, no backups.
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -69,7 +69,7 @@ spec:
 
     route:
       app:
-        hostnames: ["storybook.${SECRET_DOMAIN}"]
+        hostnames: ["roundtable-storybook.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal
             namespace: network

@@ -3,12 +3,11 @@
 # Pins: operator image + chart tag and digest (the newest chart version is
 # republished on every roundtable main push with appVersion = that SHA, so the
 # operator tag is taken from the chart itself and the two always match), pi-knight + dashboard tags in
-# the operator HelmRelease, the dashboard storybook tag in its own HelmRelease, and the claude-knight image in Knight manifests.
+# the operator HelmRelease, and the claude-knight image in Knight manifests.
 # Prints a markdown summary of what changed; exits 0 with no changes if current.
 set -euo pipefail
 
 HR=kubernetes/apps/roundtable/operator/app/helmrelease.yaml
-STORYBOOK_HR=kubernetes/apps/roundtable/storybook/app/helmrelease.yaml
 OCI=kubernetes/apps/roundtable/operator/app/ocirepository.yaml
 KNIGHTS_DIR=kubernetes/apps/roundtable/knights/app
 CHART=ghcr.io/roundtable-k8s/charts/roundtable-operator
@@ -86,12 +85,12 @@ if [ -n "$chart_digest" ] && [ "$chart_digest" != "$cur_digest" ]; then
 fi
 
 # --- pi-knight / dashboard (HelmRelease values) -----------------------------
-bump_hr() { # <label> <repo> <workflow> <yq path> [image name, default = repo] [file, default = $HR]
-  local new cur img=${5:-$2} file=${6:-$HR}
+bump_hr() { # <label> <repo> <workflow> <yq path> [image name, default = repo]
+  local new cur img=${5:-$2}
   new=$(latest_built "$2" "$3" "roundtable-k8s/$img")
-  cur=$(yq "$4" "$file")
+  cur=$(yq "$4" "$HR")
   if [ -n "$new" ] && [ "$new" != "$cur" ]; then
-    set_tag "$file" "ghcr.io/roundtable-k8s/$img" "$new"
+    set_tag "$HR" "ghcr.io/roundtable-k8s/$img" "$new"
     summary+=("- **$1**: [\`${cur:0:7}\` → \`${new:0:7}\`](https://github.com/roundtable-k8s/$2/compare/$cur...$new)")
   fi
 }
@@ -117,10 +116,6 @@ if [ "$HOLD_KNIGHT_IMAGES" != true ]; then
   bump_hr pi-knight knights pi-knight '.spec.values.images.piKnight.tag' pi-knight
 fi
 bump_hr dashboard roundtable-ui 'Build & Push' '.spec.values.images.dashboard.tag'
-# Storybook of the dashboard: same repo and workflow, own image and HelmRelease.
-bump_hr storybook roundtable-ui 'Build & Push' \
-  '.spec.values.controllers.roundtable-storybook.containers.app.image.tag' \
-  roundtable-ui-storybook "$STORYBOOK_HR"
 
 # --- claude-knight (Knight manifests) ---------------------------------------
 new_ck=""
