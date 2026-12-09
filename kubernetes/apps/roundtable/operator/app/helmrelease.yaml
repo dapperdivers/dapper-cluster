@@ -259,6 +259,15 @@ spec:
     gateway:
       knightSnapshots:
         enabled: false
+      # Finished chain runs are kept 30 days (chart default 24h) so the
+      # dashboard's History page can look back a month (owner decision
+      # 2026-12-09). A run is a copy of its Chain: measured 2026-12-09, 62 Chain
+      # objects (~1.9 MB, ~30 KB each) with 3 to 19 new runs a day, so 30 days
+      # is a few hundred objects and ~10 MB in etcd. Only safe on a gateway
+      # build with the paged run list (roundtable-k8s/roundtable#1204, PR
+      # 1207); the pinned image 83c6fb2 includes it. The dashboard's watch cache
+      # grows with the kept runs (512Mi limit).
+      runTTL: 720h
       # Token file from Infisical (gateway-token.yaml): the dashboard's token
       # only. Other clients are labelled Secrets (gateway-client-*.yaml).
       auth:
