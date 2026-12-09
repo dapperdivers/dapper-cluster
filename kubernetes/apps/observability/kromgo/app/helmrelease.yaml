@@ -97,11 +97,13 @@ spec:
           colorExpr: 'colorScale(result, [35.0, 75.0], ["green", "orange", "red"])'
 
         # UPSes moved from SNMP to NUT, which has no watts var. Estimate the garage
-        # rack draw from NUT load% x the 2200 VA rating of the two Smart-UPS 2200 RM
-        # (VA ~= W for the server PSUs). Needs the per-UPS `ups` label from nut-exporter.
+        # rack draw from NUT load% x 1980, the real-power rating in watts of each
+        # Smart-UPS 2200 RM (2200 is its VA rating; load% is measured against 1980).
+        # Checked against output current x voltage on both units: within 1%.
+        # Needs the per-UPS `ups` label from nut-exporter.
         - title: Power
           id: cluster_power_usage
-          query: round(sum(network_ups_tools_ups_load{ups=~"garage-.*"}) / 100 * 2200, 1)
+          query: round(sum(network_ups_tools_ups_load{ups=~"garage-.*"}) / 100 * 1980, 1)
           valueExpr: humanizeCommas(math.round(result)) + "w"
           colorExpr: 'colorScale(result, [2500.0, 3500.0], ["green", "orange", "red"])'
 
