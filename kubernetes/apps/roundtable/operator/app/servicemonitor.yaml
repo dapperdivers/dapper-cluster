@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/monitoring.coreos.com/servicemonitor_v1.json
+---
+# Scrape the operator and the gateway. These mirror the chart's
+# templates/monitoring.yaml (0.25.0-dev.g69e4619); the chart's own monitors stay
+# off (metrics.serviceMonitor.enabled) because its dashboard and knight monitors
+# would duplicate infrastructure/app/servicemonitor.yaml and podmonitor.yaml,
+# which are not changed from here. The dashboard is scraped by the infrastructure
+# ServiceMonitor.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: roundtable-operator
+  namespace: roundtable
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: roundtable-operator
+      app.kubernetes.io/instance: roundtable-operator
+      app.kubernetes.io/component: metrics
+  namespaceSelector:
+    matchNames:
+      - roundtable
+  endpoints:
+    - port: metrics
+      path: /metrics
+      scheme: http
+      interval: 1m
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: roundtable-operator-gateway
+  namespace: roundtable
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: roundtable-operator
+      app.kubernetes.io/component: gateway-metrics
+  namespaceSelector:
+    matchNames:
+      - roundtable
+  endpoints:
+    - port: metrics
+      path: /metrics
+      scheme: http
+      interval: 1m
