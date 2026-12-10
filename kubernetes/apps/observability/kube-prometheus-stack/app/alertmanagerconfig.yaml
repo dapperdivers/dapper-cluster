@@ -10,6 +10,10 @@ spec:
     groupInterval: 10m
     groupWait: 1m
     # Default (non-critical) -> ntfy. severity=critical is routed to pushover + ntfy below.
+    # Only criticals get a "Resolved" message: the bridge posts one ntfy message
+    # per alert, so a resolved notice for every warning doubled the volume
+    # (415 messages for about 140 alerts in the 72h to 2026-12-10). Criticals go
+    # to the ntfy-critical / ntfy-plex-critical receivers, which keep it.
     receiver: ntfy
     repeatInterval: 12h
     routes:
@@ -52,6 +56,22 @@ spec:
           - name: horizontalpodautoscaler
             value: "keda-hpa-.*"
             matchType: =~
+      # Archestra pre-pulls each agent image with a short-lived DaemonSet. Its
+      # pods sit in PodInitializing while the image downloads, which is the
+      # point of them, and every pod raised its own KubePodNotReady: 108 on
+      # 2026-12-09 when five of them rolled out. Other archestra pods still
+      # notify.
+      - receiver: "null"
+        matchers:
+          - name: alertname
+            value: KubePodNotReady
+            matchType: =
+          - name: namespace
+            value: archestra
+            matchType: =
+          - name: pod
+            value: "archestra-platform-agent-image-.*"
+            matchType: =~
       # CPUThrottlingHigh was null-routed here 2026-06-29..2026-07-02; it is now
       # disabled at the source (defaultRules.disabled in helmrelease.yaml) so it
       # no longer evaluates at all.
@@ -85,14 +105,24 @@ spec:
             value: critical
             matchType: =
       # Media/Plex alerts (any severity) -> the bridge's "plex" ntfy topic. The
-      # bridge picks the topic from the receiver name (payload.receiver), so this
-      # route is what makes the split; criticals already went to pushover above.
+      # bridge picks the topic from the receiver name (payload.receiver contains
+      # "ntfy-plex"), so these routes are what make the split; criticals already
+      # went to pushover above. The critical route comes first so media criticals
+      # keep their "Resolved" message.
+      - receiver: ntfy-plex-critical
+        matchers:
+          - name: namespace
+            value: media
+            matchType: =
+          - name: severity
+            value: critical
+            matchType: =
       - receiver: ntfy-plex
         matchers:
           - name: namespace
             value: media
             matchType: =
-      - receiver: ntfy
+      - receiver: ntfy-critical
         matchers:
           - name: severity
             value: critical
@@ -171,15 +201,25 @@ spec:
             name: *secret
             key: PUSHOVER_USER_KEY
           urlTitle: View in Alertmanager
+    # All four ntfy receivers post to the same bridge. Only the -critical ones
+    # send "Resolved"; a name containing "ntfy-plex" selects the "plex" topic
+    # (see the bridge's config.yml).
     - name: ntfy
       webhookConfigs:
-        - sendResolved: true
-          url: http://alertmanager-ntfy.observability.svc.cluster.local:8000/hook
-    # Same bridge; the receiver name selects the "plex" topic (see the bridge's config.yml).
-    - name: ntfy-plex
+        - sendResolved: false
+          url: &ntfyBridge http://alertmanager-ntfy.observability.svc.cluster.local:8000/hook
+    - name: ntfy-critical
       webhookConfigs:
         - sendResolved: true
-          url: http://alertmanager-ntfy.observability.svc.cluster.local:8000/hook
+          url: *ntfyBridge
+    - name: ntfy-plex
+      webhookConfigs:
+        - sendResolved: false
+          url: *ntfyBridge
+    - name: ntfy-plex-critical
+      webhookConfigs:
+        - sendResolved: true
+          url: *ntfyBridge
     - name: heartbeat
       webhookConfigs:
         - sendResolved: false
