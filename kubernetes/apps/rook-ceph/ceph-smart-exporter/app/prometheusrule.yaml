@@ -45,10 +45,12 @@ spec:
               still up.
           # Readings change once a day, so this compares with the value 24h earlier
           # and stays up for about a day after each increase.
+          # The instance filter keeps out duplicate series recorded before the
+          # recording rule above dropped them (see its comment).
           expr: |
-            ceph_smart:disk_failure_counter
+            ceph_smart:disk_failure_counter{instance!="unknown"}
             > on (serial_number, counter) group_left ()
-            (ceph_smart:disk_failure_counter offset 1d)
+            (ceph_smart:disk_failure_counter{instance!="unknown"} offset 1d)
           for: 10m
           labels:
             severity: warning
