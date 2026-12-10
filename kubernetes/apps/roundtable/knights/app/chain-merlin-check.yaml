@@ -50,12 +50,15 @@ spec:
         - no chain has failed and no task has been dead-lettered since the
           last check in your log;
         - issue pickup is not held for any repository;
+        - no issue is listed under `releasable` in any of the four
+          repositories (held issues whose blockers have all closed);
         - every knight on the table that should be up is Ready.
         If any one is false, or the status script fails, or you are unsure,
         the answer is WORK.
 
-        Answer in at most ten lines: the counts you read, then, for WORK,
-        which conditions were false. The last line must be exactly one of:
+        Answer in at most ten lines: the counts you read, including the
+        number of releasable issues, then, for WORK, which conditions were
+        false. The last line must be exactly one of:
         VERDICT: idle
         VERDICT: work
     - name: act
