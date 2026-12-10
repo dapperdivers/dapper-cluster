@@ -15,6 +15,11 @@ spec:
         # keyed by serial number because sdX names move between reboots.
         # Corrected-error counters (delayed ECC) are left out on purpose: they
         # climb on healthy disks and need no action.
+        # The exporter reports the six SATA SSDs twice: once under their host and
+        # sdX name, and once as instance="unknown" with the model and serial as
+        # the device. The second copy gave two series per serial, which made
+        # CephDiskErrorsGrowing fail to evaluate (PrometheusRuleFailures), so it
+        # is left out. Every disk also has a series under its real host.
         - record: ceph_smart:disk_failure_counter
           expr: |
             (
@@ -26,7 +31,7 @@ spec:
                 smartctl_device_attribute{attribute_value_type="raw", attribute_name=~"Reallocated_Sector_Ct|Current_Pending_Sector|Offline_Uncorrectable"},
                 "counter", "$1", "attribute_name", "(.+)")
             )
-            * on (instance, device) group_left (serial_number, ceph_daemon) smartctl_device
+            * on (instance, device) group_left (serial_number, ceph_daemon) smartctl_device{instance!="unknown"}
         - alert: CephDiskErrorsGrowing
           annotations:
             summary: >-
