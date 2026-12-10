@@ -82,6 +82,8 @@ spec:
   envFrom:
     - secretRef:
         name: claude-setup-token # CLAUDE_CODE_OAUTH_TOKEN
+    - secretRef:
+        name: merlin-ntfy # NTFY_TOKEN, for the alert script
   env:
     - name: CLAUDE_AUTH_MODE
       value: subscription
@@ -164,3 +166,30 @@ spec:
       something was already handled, note it and move on.
   card:
     description: "Orchestrator of the Round Table development table: keeps its work moving and settles design questions."
+---
+# The token merlin's alert script sends to ntfy ("blocked, needs the owner").
+# The server refuses an anonymous post (HTTP 403), so without it no alert was
+# ever delivered. This is the shared NTFY_TOKEN that alertmanager-ntfy and
+# kometa already use; it can publish to every topic, merlin posts to
+# NTFY_TOPIC only.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: merlin-ntfy
+spec:
+  refreshInterval: 5m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: infisical
+  target:
+    name: merlin-ntfy
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        NTFY_TOKEN: "{{ .NTFY_TOKEN }}"
+  dataFrom:
+    - find:
+        name:
+          regexp: ^NTFY_TOKEN$
