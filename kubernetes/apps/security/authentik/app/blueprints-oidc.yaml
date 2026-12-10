@@ -115,6 +115,8 @@ data:
         attrs:
           users:
             - !Find [authentik_core.user, [username, ${SECRET_AUTHENTIK_ADMIN}]]
+            # The default admin account is the one used day to day.
+            - !Find [authentik_core.user, [username, akadmin]]
       # kubectl — native k8s apiserver OIDC. Deliberately NOT the &oidc anchor:
       # a CLI has no safe place for a client_secret, so this is a PUBLIC (PKCE)
       # client with a PINNED client_id (Talos apiserver oidc-client-id references
