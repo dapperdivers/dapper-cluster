@@ -111,6 +111,10 @@ spec:
         # A real outage of the NATS monitoring endpoint KEDA reads gives 10 to 30
         # errors per knight in 15m. A NATS restart also crosses the line for the
         # knights that are polling at the time and clears by itself in minutes.
+        # When three or more knights fail together the cause is shared (NATS or
+        # the whole cluster), so the per-knight alert stands down and
+        # RoundtableKedaScalerErrorsWidespread fires once instead. The cluster
+        # restart on 2026-12-05 raised this alert 21 times, one per knight.
         - alert: RoundtableKedaScalerErrors
           annotations:
             summary: >-
@@ -122,7 +126,32 @@ spec:
               for queued work or wake from zero. Check that nats-0 in database is
               Ready, then `kubectl -n kube-system logs deploy/keda-operator | grep ERROR`.
           expr: |
-            sum by (exported_namespace, scaledObject) (increase(keda_scaled_object_errors_total{exported_namespace="roundtable"}[15m])) > 10
+            (
+              sum by (exported_namespace, scaledObject) (increase(keda_scaled_object_errors_total{exported_namespace="roundtable"}[15m])) > 10
+            )
+            and on (exported_namespace) (
+              count by (exported_namespace) (
+                sum by (exported_namespace, scaledObject) (increase(keda_scaled_object_errors_total{exported_namespace="roundtable"}[15m])) > 10
+              ) < 3
+            )
+          for: 10m
+          labels:
+            severity: warning
+        - alert: RoundtableKedaScalerErrorsWidespread
+          annotations:
+            summary: >-
+              KEDA cannot read the queue for {{ $value | printf "%.0f" }} knights
+            description: >-
+              {{ $value | printf "%.0f" }} ScaledObjects in roundtable each had
+              more than 10 scaler errors in 15m, so the cause is shared, not one
+              knight. KEDA is failing to read NATS
+              (nats-headless.database.svc:8222); knights will not scale up for
+              queued work or wake from zero. Check that nats-0 in database is
+              Ready, then `kubectl -n kube-system logs deploy/keda-operator | grep ERROR`.
+          expr: |
+            count by (exported_namespace) (
+              sum by (exported_namespace, scaledObject) (increase(keda_scaled_object_errors_total{exported_namespace="roundtable"}[15m])) > 10
+            ) >= 3
           for: 10m
           labels:
             severity: warning
