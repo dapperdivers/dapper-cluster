@@ -88,6 +88,15 @@ spec:
             memory: 512Mi
           limits:
             memory: 1Gi
+      # Off: with the code runtime on (the chart default) the backend creates a
+      # Dagger engine StatefulSet per organization. The engine must run
+      # privileged, which this namespace's baseline pod-security level rejects,
+      # so it never started and KubeStatefulSetReplicasMismatch fired for it.
+      # The pilot is an LLM and MCP gateway and runs no code. To turn it on
+      # later, give the engines their own namespace that allows privileged pods
+      # (orchestrator.kubernetes.rbac.environmentNamespaces).
+      codeRuntime:
+        enabled: false
       orchestrator:
         # Same reason: no per-node DaemonSet pre-pulling MCP server images.
         mcpImagePrepull:
