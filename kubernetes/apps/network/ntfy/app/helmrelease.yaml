@@ -113,6 +113,22 @@ spec:
         parentRefs:
           - name: external
             namespace: network
+        # A subscriber (the phone app, `ntfy subscribe`) holds one request open
+        # and messages arrive on it. Envoy's default route timeout ends every
+        # request after about 15s, so each subscription was cut every 15s, on
+        # the LAN and through Cloudflare alike, and the app had to reconnect
+        # each time. 0s disables the timeout (same as plex).
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+            backendRefs:
+              - identifier: app
+                port: *port
+            timeouts:
+              request: 0s
+              backendRequest: 0s
     persistence:
       data:
         existingClaim: ntfy
