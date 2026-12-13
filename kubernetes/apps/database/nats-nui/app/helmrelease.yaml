@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: ghcr.io/nats-nui/nui
-              tag: 0.10.0@sha256:879b64b2f2fa4c3298681ed0bebfbcfd80cae281ff787a10c404bbd62160d18a
+              tag: 0.11.0@sha256:bdc1874a75c348212ae12cc977b775ed9405e528dfe530b9a4282cc7fc1a6c62
             env:
               TZ: ${TIME_ZONE}
             probes:
