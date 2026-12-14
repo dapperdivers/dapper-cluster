@@ -49,12 +49,12 @@ rook-ceph/
 
 ### Active Storage Classes
 
-| Class Name       | Pool           | Type         | Default | Use Case                                                     |
-| ---------------- | -------------- | ------------ | ------- | ------------------------------------------------------------ |
-| `ceph-rbd`       | rook-pvc-pool  | RBD (RWO)    | ✅ Yes  | General application storage (default)                        |
-| `cephfs-shared`  | cephfs_data    | CephFS (RWX) | No      | Shared storage, multi-pod access                             |
-| `cephfs-static`  | (static PVs)   | CephFS (RWX) | No      | Mounting pre-existing CephFS paths (media, minio, paperless) |
-| `cephfs-backups` | cephfs_backups | CephFS (RWX) | No      | Backups with Retain reclaim policy                           |
+| Class Name       | Pool           | Type         | Default | Use Case                                              |
+| ---------------- | -------------- | ------------ | ------- | ----------------------------------------------------- |
+| `ceph-rbd`       | rook-pvc-pool  | RBD (RWO)    | ✅ Yes  | General application storage (default)                 |
+| `cephfs-shared`  | cephfs_data    | CephFS (RWX) | No      | Shared storage, multi-pod access                      |
+| `cephfs-static`  | (static PVs)   | CephFS (RWX) | No      | Mounting pre-existing CephFS paths (media, paperless) |
+| `cephfs-backups` | cephfs_backups | CephFS (RWX) | No      | Backups with Retain reclaim policy                    |
 
 **Snapshot Classes**:
 

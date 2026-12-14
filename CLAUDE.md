@@ -43,7 +43,7 @@ Multiple Claude Code sessions often run against this repo at once. To avoid bran
 - **`roundtable/`** - Round Table operator, knights, chains and triggers
 - **`security/`** - Security applications (Authentik, Vaultwarden)
 - **`selfhosted/`** - Self-hosted applications (Actual, Atuin, Paperless-NGX, etc.)
-- **`storage/`** - Storage support services (VolSync, snapshot-controller, Minio, Garage)
+- **`storage/`** - Storage support services (VolSync, snapshot-controller, Garage)
 - **`system-upgrade/`** - Automated system upgrades
 
 ## Key Patterns
@@ -159,7 +159,7 @@ Apps are exposed through the shared Envoy Gateway, either with a `route:` block 
 
 #### By Resource Category
 
-- **Storage Resources**: `pvc.yaml` in the app's `app/`; the storage services live in `storage/` (VolSync, snapshot-controller, Minio, Garage)
+- **Storage Resources**: `pvc.yaml` in the app's `app/`; the storage services live in `storage/` (VolSync, snapshot-controller, Garage)
 - **DNS/Networking**: `dnsendpoint.yaml`, `httproute.yaml` for external connectivity
 - **Backup Resources**: the VolSync components in `kubernetes/flux/components/volsync/`
 - **Monitoring/Observability**: `prometheusrule.yaml`, `podmonitor.yaml`, `servicemonitor.yaml`

@@ -243,7 +243,6 @@ spec:
 **Current Static PVs in Use**:
 
 - `media-cephfs-pv` → `/media` on cephfs_media pool (100Ti)
-- `minio-cephfs-pv` → `/minio` on cephfs_data pool (10Ti)
 - `paperless-cephfs-pv` → `/paperless` on cephfs_data pool (5Ti)
 
 ## Storage Decision Matrix
