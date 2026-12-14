@@ -25,11 +25,15 @@ spec:
   # image is deliberately held (HOLD_KNIGHT_IMAGES in the autodeploy script,
   # roundtable-k8s/roundtable#780 — auto-rolling every knight churns the gVisor
   # nodes). So pin agravain alone to the build that carries pi-knight MCP +
-  # browser parity (knights#402/#403), per that hold's "try the new image on one
-  # knight" path, without rolling the whole fleet. The operator still injects the
-  # OpenRouter key (roundtable-secret) and the model-provider egress host, as for
-  # rt-coder. Bump when the fleet image is released (or via Renovate).
-  image: ghcr.io/roundtable-k8s/pi-knight:54e0f96ca2f7382c2b249843d4dbe00ca074191c
+  # browser parity (knights#402/#403/#405), per that hold's "try the new image on
+  # one knight" path, without rolling the whole fleet. The operator still injects
+  # the OpenRouter key (roundtable-secret) and the model-provider egress host, as
+  # for rt-coder. Bump when the fleet image is released (or via Renovate).
+  #
+  # Bumped to e321e444 (knights#405): the native browser tools now attach to the
+  # headless-shell sidecar over CDP instead of refusing on "no Chrome binary" — so
+  # the knight no longer has to hand-roll its own CDP client to drive the browser.
+  image: ghcr.io/roundtable-k8s/pi-knight:e321e4447e0e77be32edebdc344a09d7c46b5f0d
   model: openrouter/deepseek/deepseek-v4-pro-0813
   domain: pentest
   capabilities:
