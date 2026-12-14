@@ -123,10 +123,14 @@ spec:
     size: "10Gi"
   concurrency: 1
   taskTimeoutSeconds: 3600 # CRD max; offensive runs are long and multi-step.
-  # OpenRouter key comes from the operator's default pi-knight env
-  # (roundtable-secret), as for rt-coder — not referenced here. agravain-secret
-  # holds this knight's own credentials (e.g. Shodan).
+  # roundtable-secret carries OPENROUTER_API_KEY. The operator injects it as the
+  # default pi-knight env ONLY for knights that declare no envFrom of their own
+  # (e.g. rt-coder); declaring envFrom here replaces that default, so we must
+  # list roundtable-secret explicitly or the model has no provider key.
+  # agravain-secret holds this knight's own credentials (e.g. Shodan).
   envFrom:
+    - secretRef:
+        name: roundtable-secret
     - secretRef:
         name: agravain-secret
   env:
