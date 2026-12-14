@@ -58,6 +58,16 @@ spec:
       requests:
         cpu: 200m
         memory: 512Mi
+  # The table-owned mission planner runs on the pi-knight runtime, which needs a
+  # provider-qualified model id. Left unset, the operator leaves the planner's
+  # model empty whenever spec.defaults.model is set (here `sonnet`, a Claude Code
+  # alias meant for the claude-knight persona knights — see desiredPlanner's
+  # model switch in roundtable-k8s/roundtable). pi-knight then fatally rejects the
+  # `sonnet` alias ("Invalid KNIGHT_MODEL"), which crashlooped personal-planner so
+  # EVERY mission on this table failed in planning. Pin the planner to the same
+  # OpenRouter model as knightTemplates.base and the operator's own planner.
+  planner:
+    model: openrouter/z-ai/glm-5.3
   policies:
     costBudgetUSD: "0"
     maxMissions: 10
