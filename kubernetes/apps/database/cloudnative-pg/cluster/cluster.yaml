@@ -44,18 +44,20 @@ spec:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
-        # Garage (storage/garage) since 2026-11. Old archives stay in MinIO
-        # (minio-store): postgres-v3 = PG17, postgres-v4 = PG18's first hours.
+        # Garage (storage/garage) since 2026-11.
         barmanObjectName: garage-store
         serverName: postgres-v4
+  # Only read when the cluster is created from nothing: restore the newest
+  # backup in Garage. Before such a rebuild, bump the serverName under plugins
+  # (postgres-v5) and leave this one alone, because the plugin refuses to
+  # archive into a serverName that already holds WAL.
   bootstrap:
     recovery:
-      source: postgres-v2
-  # NOTE: externalClusters is needed when recovering from an existing cnpg cluster
+      source: postgres-v4
   externalClusters:
-    - name: postgres-v2
+    - name: postgres-v4
       plugin:
         name: barman-cloud.cloudnative-pg.io
         parameters:
-          barmanObjectName: minio-store
-          serverName: postgres-v2
+          barmanObjectName: garage-store
+          serverName: postgres-v4

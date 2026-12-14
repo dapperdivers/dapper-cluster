@@ -315,38 +315,6 @@ spec:
 
 **Usage**: Mounted by Plex, Sonarr, Radarr, etc. for media library access
 
-### Minio Object Storage
-
-Minio data stored on CephFS using cephfs_data pool:
-
-**Location**: `kubernetes/apps/storage/minio/app/minio-cephfs-pv.yaml`
-
-```yaml
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: minio-cephfs-pv
-spec:
-  capacity:
-    storage: 10Ti
-  accessModes:
-    - ReadWriteMany
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: cephfs-static
-  csi:
-    driver: rook-ceph.cephfs.csi.ceph.com
-    nodeStageSecretRef:
-      name: rook-csi-cephfs-static
-      namespace: rook-ceph
-    volumeAttributes:
-      clusterID: rook-ceph
-      fsName: cephfs
-      staticVolume: "true"
-      rootPath: /minio
-      pool: cephfs_data
-      mounter: kernel
-```
-
 ### Paperless-ngx Document Storage
 
 Document management system storage using cephfs_data pool:
@@ -631,7 +599,7 @@ kubectl scale deployment -n <namespace> <app> --replicas=1
 ## Pools
 
 - **rook-pvc-pool**: RBD block pool backing `ceph-rbd` (databases and single-pod apps)
-- **cephfs_data**: General application data (minio, paperless, etc.)
+- **cephfs_data**: General application data (paperless, etc.)
 - **cephfs_media**: Large media files (plex, \*arr, etc.)
 - **cephfs_backups**: VolSync backup repositories
 

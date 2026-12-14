@@ -28,7 +28,6 @@
         "!/k8s-gateway/",
         // Storage
         "!/openebs/",
-        "!/minio/",
         "!/rook/",
         "!/volsync/",
         // DapperDivers
@@ -237,15 +236,7 @@
     },
     {
       description: "Disable automerge for storage packages",
-      matchPackageNames: [
-        "openebs",
-        "volsync",
-        "minio",
-        "/openebs/",
-        "/minio/",
-        "/rook/",
-        "/volsync/",
-      ],
+      matchPackageNames: ["openebs", "volsync", "/openebs/", "/rook/", "/volsync/"],
       automerge: false,
     },
     {
