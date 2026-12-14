@@ -67,8 +67,11 @@ spec:
       # ProjectDiscovery prober, AD scripts, and cheap fingerprint/ID helpers.
       - seclists # Wordlists for ffuf/feroxbuster/gobuster/wpscan (they are blind without these)
       - python3 # Writing and running exploit PoCs and custom scripts
-      - httpx # ProjectDiscovery HTTP prober/tech-detect (verify nix attr: name collides with the python httpx lib; pin via tools.flakes if it resolves to the lib)
-      - impacket # AD/network exploitation scripts: secretsdump, ntlmrelayx, psexec (netexec uses it underneath)
+      - httpx # ProjectDiscovery HTTP prober/tech-detect
+      # NOTE: impacket is not a top-level nixpkgs attr (it is python3Packages.impacket),
+      # so it broke the tools-image build. netexec already carries the impacket-based
+      # capabilities; re-add via tools.flakes / python3Packages only if standalone AD
+      # scripts (secretsdump, ntlmrelayx) are ever needed.
       - wafw00f # WAF fingerprinting
       - hashid # Identify hash types before john/hashcat
   # Isolated by default (whiteboard decision 8): gVisor plus default-deny egress.
