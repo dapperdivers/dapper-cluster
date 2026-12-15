@@ -20,6 +20,8 @@ resources:
   - bedivere.yaml
   - percival.yaml
   - agravain.yaml
+  # Structured, on-demand pentest engagement for agravain (run_chain, no schedule)
+  - chain-pentest-duckstore.yaml
   - chain-morning-briefing.yaml
   # Native nightwatch: a scheduled task for tristan (operator-owned CronJob)
   - trigger-nightwatch.yaml
