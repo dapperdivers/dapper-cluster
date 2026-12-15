@@ -99,6 +99,13 @@ spec:
       - api.github.com
       - api.shodan.io
       - internetdb.shodan.io
+      # ENGAGEMENT (Duck Store): Escape.tech's publicly-authorised hosted target
+      # (duck-store.escape.tech — React SPA + FastAPI, API same-origin). Scoped
+      # external egress for this engagement only; revert this entry when it ends.
+      # gVisor stays on. Google Fonts, analytics (googletagmanager) and the
+      # escape.tech link are intentionally omitted — the SPA renders with fallback
+      # fonts and its API lives on this host alone.
+      - duck-store.escape.tech
     # In-cluster MCP tool servers (kubernetes/apps/mcp): public data only, reach
     # nothing on the LAN, and the bearer token in mcp-servers-auth is the gate.
     # See spec.mcpServers below.
@@ -115,11 +122,6 @@ spec:
       - name: web-search
         namespace: mcp
         ports: [8000]
-      # ENGAGEMENT (benchmark): OWASP Juice Shop target. Scoped access for the
-      # harness benchmark; revert this entry when the engagement ends.
-      - name: juice-shop
-        namespace: pentest-targets
-        ports: [3000]
   # Scales to zero when idle and back up when a task arrives.
   lifecycle:
     suspendPolicy: auto
