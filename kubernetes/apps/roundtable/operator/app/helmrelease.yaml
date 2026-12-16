@@ -82,10 +82,15 @@ spec:
     # KEDA's JetStream scaler reads /jsz on the monitoring port; the `nats`
     # Service only exposes 4222, so point it at the headless service.
     natsMonitoringEndpoint: nats-headless.database.svc:8222
+    # Roll one running knight at a time after an image bump: an old pod drains
+    # for up to an hour, and rolling all of them at once filled the three gVisor
+    # nodes (2026-11-27, roundtable-k8s/roundtable#780). Knights scaled to zero
+    # are not counted. Autodeploy of the knight images relies on this limit.
+    maxConcurrentRollouts: 1
     images:
       piKnight:
         repository: ghcr.io/roundtable-k8s/pi-knight
-        tag: 93f726cb754c8cc0a4e4414dd0c10cf3a5ae297d
+        tag: e321e4447e0e77be32edebdc344a09d7c46b5f0d
       dashboard:
         repository: ghcr.io/roundtable-k8s/roundtable-ui
         tag: cb54a639d99bc64b70bd694cc5f499c3a0e58895
