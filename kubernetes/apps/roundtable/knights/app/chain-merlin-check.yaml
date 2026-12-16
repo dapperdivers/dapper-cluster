@@ -20,6 +20,10 @@ spec:
   # 2026-11-27 (it ran almost continuously), hourly from 2026-11-28 (about
   # $1 to $2 a run to confirm nothing was happening), every four hours on
   # Sonnet for a few hours on 2026-11-29.
+  # 2026-12-16: the lookout covers the whole gap since the last logged check
+  # (a fixed 60 minutes made it answer "work" after every idle hour), and
+  # groomed issues waiting for a label count as work, because merlin may now
+  # add rt:ready himself (owner decision).
   schedule: "2 * * * *"
   # Both steps together: 10 minutes to look, 25 to act, and room for a cold
   # pod start.
@@ -37,27 +41,54 @@ spec:
         whether the table has work that needs tending. Change nothing: no
         labels, no comments, no dispatches, no pushes, no merges.
 
-        Run the project/orchestrator skill's `status` script once and read
-        its output. Do not run `tend` or any other script.
+        Run these commands once and read their output. Do not run `tend` or
+        any other script.
+
+            export ORCHESTRATOR_STATE_DIR="$KNIGHT_MEMORY_DIR/orchestrator"
+            last=$(ls -t "$ORCHESTRATOR_STATE_DIR"/log/*.md | head -1)
+            gap=$(( ($(date +%s) - $(stat -c %Y "$last")) / 60 + 5 ))
+            /skills/project/orchestrator/scripts/status \
+              --config "$ORCHESTRATOR_STATE_DIR/config.json" \
+              --dead-letter-minutes "$gap"
+            for r in roundtable roundtable-ui knights arsenal; do
+              gh issue list -R "roundtable-k8s/$r" --state open \
+                --label groomed --limit 200 --json number,title,labels \
+                --jq '.[] | select([.labels[].name] | any(IN("rt:ready",
+                  "rt:in-progress", "needs-human", "hold", "parked", "epic",
+                  "product-direction")) | not) | "'"$r"'#\(.number) \(.title)"'
+            done
+            cat "$ORCHESTRATOR_STATE_DIR/feed-skip.md"
+
+        `gap` reaches back to the last logged check, so the dead-letter
+        window is always long enough. The issue list is the groomed issues
+        that could be queued; feed-skip.md (it may not exist yet) names the
+        ones the orchestrator looked at and left out, with the reason.
 
         The table is IDLE only if every one of these is true:
         - no issue is labelled rt:ready in the four repositories;
         - no pipeline chain is running;
-        - no pull request opened by the knights is open, other than ones
-          labelled hold or needs-human;
+        - no pull request opened by the knights (author roundtable-knights or
+          dunce-bot) is open, other than ones labelled hold or needs-human;
         - no issue is labelled rt:in-progress, other than ones whose pull
           request is labelled hold or needs-human;
-        - no chain has failed and no task has been dead-lettered since the
-          last check in your log;
+        - no chain whose name starts with pr-pipeline- has failed or been
+          dead-lettered in that window;
         - issue pickup is not held for any repository;
         - no issue is listed under `releasable` in any of the four
           repositories (held issues whose blockers have all closed);
-        - every knight on the table that should be up is Ready.
+        - every issue in the groomed list is named in feed-skip.md;
+        - rt-lead, rt-operator, rt-ui and rt-coder are Ready.
+
+        These are never a reason for WORK: pull requests by the owner
+        (dapperdivers) or Dependabot, and the state of any knight not named
+        above. Planners and the knights of other tables sleep between tasks.
+
         If any one is false, or the status script fails, or you are unsure,
         the answer is WORK.
 
         Answer in at most ten lines: the counts you read, including the
-        number of releasable issues, then, for WORK, which conditions were
+        number of releasable issues and of groomed issues not in
+        feed-skip.md, then, for WORK, which conditions were
         false. The last line must be exactly one of:
         VERDICT: idle
         VERDICT: work
@@ -74,6 +105,8 @@ spec:
         skill in order: status, tend, dispatch follow-ups, feed, decide, log.
         A cheaper lookout ran just before you and found work; its notes are
         in the previous step's output, but trust your own status run.
+        In the feed step, add `rt:ready` to waiting groomed issues yourself,
+        within the limits in your instructions ("Queueing issues").
         Keep to your 15 minute budget and write your log as you go.
         Finish with a summary of at most six lines: what merged since your
         last check, what is in flight, what you queued or dispatched, what
