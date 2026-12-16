@@ -36,6 +36,10 @@ spec:
   knightSelector:
     matchLabels:
       ai.roundtable.io/table: cluster
+  # OPENROUTER_API_KEY for the table-owned planner, which has no envFrom of its
+  # own. cluster-lead and cluster-coder get it too, after claude-setup-token.
+  secrets:
+    - name: roundtable-secret
   # An installation token for dapper-cluster only: contents, pull requests and
   # issues, no workflows (infrastructure/app/github-token.yaml).
   github:
