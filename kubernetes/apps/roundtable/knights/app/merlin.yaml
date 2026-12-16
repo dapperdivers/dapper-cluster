@@ -15,7 +15,7 @@ metadata:
     ai.roundtable.io/table: roundtable-dev
     ai.roundtable.io/round-table: roundtable-dev
 spec:
-  image: ghcr.io/roundtable-k8s/claude-knight:93f726cb754c8cc0a4e4414dd0c10cf3a5ae297d
+  image: ghcr.io/roundtable-k8s/claude-knight:e321e4447e0e77be32edebdc344a09d7c46b5f0d
   domain: orchestrator
   serviceAccountName: merlin
   # Fable for everything (owner decision). Shares the Claude plan with the dev table.
