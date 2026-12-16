@@ -50,6 +50,11 @@ spec:
   knightSelector:
     matchLabels:
       ai.roundtable.io/round-table: personal
+  # OPENROUTER_API_KEY for the table-owned planner and for mission knights built
+  # from knightTemplates.base; neither has an envFrom of its own. Every other
+  # knight on the table gets it too, after the Secrets it lists itself.
+  secrets:
+    - name: roundtable-secret
   defaults:
     model: sonnet
     taskTimeoutSeconds: 600
