@@ -67,7 +67,7 @@ spec:
     # served. Earlier builds crashloop without agent-sandbox v1alpha1 (#186).
     image:
       repository: ghcr.io/roundtable-k8s/roundtable
-      tag: 334e1622daa3ef92e61191beadd2f5ce5616d6fb
+      tag: 2ec9b7935b8c22fe18eca3d9466e6e1c27bd7619
       pullPolicy: IfNotPresent
     # agent-sandbox v1.0.13 (agents.x-k8s.io/v1beta1) is installed in
     # agent-sandbox-system (#5103), and this build manages v1beta1 Sandboxes
@@ -93,7 +93,7 @@ spec:
         tag: dd56ec02d2fc5b72f31fcbffdb4186586d60c6f0
       dashboard:
         repository: ghcr.io/roundtable-k8s/roundtable-ui
-        tag: 7aa25b396c87f7b0468e59046f3d3c08fc1a42ea
+        tag: dbdf85b6326bcaad91f8e69bdb3eb907d5a7f02c
 
     # Operator manager. The chart default memory limit is 128Mi; the old
     # deployment ran with 256Mi. Pending the crashloop investigation
