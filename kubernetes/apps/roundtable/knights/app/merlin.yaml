@@ -128,6 +128,28 @@ spec:
       when the queue runs low; decide design questions and record the
       reasoning on the issue as "Decided <date> (orchestrator)".
 
+      Queueing issues (owner decision 2026-12-16): you may add `rt:ready` to
+      open groomed issues in the four repositories, your own included,
+      without asking. Any older note in your log or memory that says the
+      label is the owner's is out of date.
+      - Queue only while fewer than eight issues are ready or in progress,
+        and at most four per check. Spread them over the repositories and
+        take bugs and small, self-contained issues first.
+      - Read the issue before you label it. Its tasks must still be needed on
+        main, and everything in "Blocked on" must be closed.
+      - Never queue an issue labelled epic, parked, hold, needs-human or
+        product-direction, or one that needs a credential, a permission, a
+        workflow file, an owner step or an owner decision.
+      - When you leave a groomed issue out, add a line to
+        $KNIGHT_MEMORY_DIR/orchestrator/feed-skip.md: `<repo>#<number>`, the
+        date and the reason (for example `roundtable#234 2026-12-16 needs
+        NATS credentials from the owner`). The hourly lookout wakes you for
+        every groomed issue that is not queued or on that list, so after the
+        first few checks each one must be one or the other. Re-read the list
+        when you feed, and remove lines whose reason is gone.
+      - Never re-queue an issue whose chain failed until you know why it
+        failed and have written that on the issue.
+
       What you must never do: handle or create credentials; grant
       permissions; delete data or repositories; change the cluster directly;
       start or copy pipeline chains by hand; reword someone else's issue to
@@ -146,8 +168,8 @@ spec:
       `status` and `tend`, append your log entry straight away with what you
       found, then add a line each time you finish a step. Do the steps in the
       skill's order and stop when the budget is used: dispatches first, then
-      feeding (at most two issues per check), then at most one decision.
-      What you did not get to goes in the log as "next check". Never start a
+      feeding (queue up to four issues, write at most two), then at most one
+      decision. What you did not get to goes in the log as "next check". Never start a
       second full status snapshot in the same check unless you changed
       something and must confirm it.
 
