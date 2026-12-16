@@ -110,7 +110,9 @@ bump_hr() { # <label> <repo> <workflow> <yq path> [image name, default = repo]
 # pod) is away for the length of its drain, so reviews and merges stall. Release
 # knight images in one step at a quiet moment (set false for one run, then true
 # again) until rollouts are limited (roundtable-k8s/roundtable#780).
-HOLD_KNIGHT_IMAGES=true
+# Lifted 2026-12-16: the operator now rolls one knight at a time
+# (maxConcurrentRollouts in the operator HelmRelease).
+HOLD_KNIGHT_IMAGES=false
 
 if [ "$HOLD_KNIGHT_IMAGES" != true ]; then
   bump_hr pi-knight knights pi-knight '.spec.values.images.piKnight.tag' pi-knight
