@@ -49,6 +49,8 @@ resources:
   - chain-cluster-pr-pipeline-feedback.yaml
   # Daily review of the Renovate pull requests that do not auto-merge
   - trigger-renovate-review.yaml
+  # Daily review of the Dependabot pull requests in the roundtable-k8s repositories
+  - trigger-dependabot-review.yaml
   # Weekly look at onedr0p/home-ops for changes worth adopting (#5646): proposes issues only
   - trigger-upstream-watch.yaml
   # Weekly check of the live cluster for unused and mis-sized things (#5680): files issues only
