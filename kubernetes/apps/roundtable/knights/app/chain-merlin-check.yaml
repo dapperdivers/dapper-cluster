@@ -80,8 +80,9 @@ spec:
         - rt-lead, rt-operator, rt-ui and rt-coder are Ready.
 
         These are never a reason for WORK: pull requests by the owner
-        (dapperdivers) or Dependabot, and the state of any knight not named
-        above. Planners and the knights of other tables sleep between tasks.
+        (dapperdivers) or Dependabot (rt-lead's daily dependabot-review task
+        handles those), and the state of any knight not named above. Planners
+        and the knights of other tables sleep between tasks.
 
         If any one is false, or the status script fails, or you are unsure,
         the answer is WORK.
