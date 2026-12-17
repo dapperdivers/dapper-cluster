@@ -308,6 +308,14 @@ spec:
       # Metrics views read Prometheus. Merged into the chart's default env.
       env:
         PROMETHEUS_URL: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
+        # Empty = every RoundTable. The chart defaults (fleet-a) limited the
+        # dashboard to a table that no longer exists: no knight cards, and no
+        # knights to pick in the mission wizard.
+        FLEET_PREFIX: ""
+        FLEET_STREAM: ""
+        # The dashboard exports traces over OTLP/HTTP only; the shared endpoint
+        # (telemetry.otlp above) is the collector's gRPC port.
+        OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://roundtable-operator-otel-collector.roundtable.svc.cluster.local:4318/v1/traces
       # 512Mi since 2026-11-27: at 128Mi the dashboard was OOM-killed two
       # seconds after start (build 1c554cc). It now keeps watch caches of every
       # Knight and Chain, and this namespace holds several hundred Chain runs.
