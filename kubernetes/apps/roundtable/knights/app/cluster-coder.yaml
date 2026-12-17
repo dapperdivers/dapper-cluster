@@ -11,7 +11,7 @@ metadata:
     ai.roundtable.io/table: cluster
     ai.roundtable.io/round-table: cluster
 spec:
-  image: ghcr.io/roundtable-k8s/claude-knight:a6de1e5ff0ff801a8196adea85646c54ee790bcb
+  image: ghcr.io/roundtable-k8s/claude-knight:bdfcebc2f7ac4a25b4c5e5ed147c80e19103eadc
   domain: coder
   # Default model; the pipeline overrides it per step (cheap, fast or deep).
   model: sonnet
