@@ -45,7 +45,7 @@ spec:
         packages: [knight-tools]
     # Only what knight-tools doesn't ship (no duplicates: buildEnv collisions).
     nix:
-      - nodejs_22
+      - nodejs_26
       - ripgrep
       - fd
   nats:
