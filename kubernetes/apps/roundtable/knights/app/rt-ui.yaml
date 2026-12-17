@@ -42,7 +42,7 @@ spec:
       - gh
       - go
       - gnumake
-      - nodejs_22 # what roundtable-ui's CI uses; move them together
+      - nodejs_26
       - jq
       - ripgrep
       - fd
