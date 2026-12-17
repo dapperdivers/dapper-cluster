@@ -29,7 +29,8 @@ spec:
   # Code CLI), pinned to the build with knights#390: older builds probe the
   # server through ollama's own API, which llama.cpp does not have. Drop this
   # line once the operator's default runtime is at least that build.
-  image: ghcr.io/roundtable-k8s/pi-knight:93f726cb754c8cc0a4e4414dd0c10cf3a5ae297d
+  # Node 26 trial (roundtable-k8s/knights#419), was ghcr.io/roundtable-k8s/pi-knight:93f726cb754c8cc0a4e4414dd0c10cf3a5ae297d
+  image: registry.${SECRET_DOMAIN}/pi-knight:node26-0ea72608047b
   domain: trial
   # Stays on runtime: deployment (the default) for now. The agent-sandbox
   # backend is on in the operator (#5983), but at the pinned build a sandbox
