@@ -52,7 +52,7 @@ spec:
   tools:
     nix:
       - gh
-      - nodejs_22
+      - nodejs_26
       - jq
       - curl
       - ripgrep
