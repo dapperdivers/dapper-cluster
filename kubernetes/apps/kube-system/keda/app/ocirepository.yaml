@@ -10,5 +10,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 2.21.1
+    tag: 2.21.2
+    digest: sha256:d5f7316a41ac27269c899c59ca7fd7af6070eab5bbe6c1f04c351038056cebf2
   url: oci://ghcr.io/home-operations/charts-mirror/keda
