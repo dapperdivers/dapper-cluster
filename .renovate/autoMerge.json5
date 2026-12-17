@@ -285,5 +285,14 @@
       matchPackageNames: ["/openclaw/"],
       automerge: false,
     },
+    {
+      description: "Disable automerge for Talos and Kubernetes minors",
+      // Each Talos minor supports a fixed Kubernetes range, so these two have to move
+      // in order. The ghcr.io catch-all merged kubelet 1.38 (#6186) while Talos 1.14
+      // only supports 1.37. Patches still ride through; tuppr rolls them on Sunday.
+      matchPackageNames: ["ghcr.io/siderolabs/kubelet", "ghcr.io/siderolabs/installer"],
+      matchUpdateTypes: ["minor"],
+      automerge: false,
+    },
   ],
 }

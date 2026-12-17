@@ -38,3 +38,11 @@ spec:
       description: external Ceph not in HEALTH_ERR
       expr: has(status.ceph) && status.ceph.health != "HEALTH_ERR"
       timeout: 30m
+
+  # Same Sunday window as talos-upgrade.yaml. Without one, merging a version bump
+  # starts the upgrade at once.
+  maintenance:
+    windows:
+      - start: "0 2 * * 0" # Sunday 2:00 AM
+        duration: "6h"
+        timezone: "America/New_York"

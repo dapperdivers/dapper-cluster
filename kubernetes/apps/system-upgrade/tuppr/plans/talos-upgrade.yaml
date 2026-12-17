@@ -53,8 +53,6 @@ spec:
     windows:
       # To run a supervised upgrade outside the window, hold it open temporarily with
       # start "0 * * * *" / duration "1h" (as on 2026-11-03), then restore this.
-      # TEMPORARY (2026-11-21): held open for the supervised 1.14.6 run. Restore to
-      # start "0 2 * * 0" (Sunday 2:00 AM) / duration "6h" when it completes.
-      - start: "0 * * * *"
-        duration: "1h"
+      - start: "0 2 * * 0" # Sunday 2:00 AM
+        duration: "6h"
         timezone: "America/New_York"
