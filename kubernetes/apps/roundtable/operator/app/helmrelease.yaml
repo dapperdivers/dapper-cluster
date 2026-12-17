@@ -90,7 +90,7 @@ spec:
     images:
       piKnight:
         repository: ghcr.io/roundtable-k8s/pi-knight
-        tag: 567e24496da1c6197d978347b9f32c55cb4059b5
+        tag: 5561fdd23c3f90ef18b990bfb6b766d7a4bcd528
       dashboard:
         repository: ghcr.io/roundtable-k8s/roundtable-ui
         tag: 267d862856f4ef719b351c2e6eecf4ffee4da143
