@@ -48,6 +48,10 @@ spec:
               ADMIN_USERNAME: admin
               # Poll every 30 minutes (default 60); the agents read what's new each morning.
               POLLING_FREQUENCY: "30"
+              # Miniflux stops polling a feed after this many parsing errors in a row
+              # (default 3). Failures here were temporary, so retry forever: 0 means
+              # unlimited in v2.3.6 (miniflux.1).
+              POLLING_PARSING_ERROR_LIMIT: "0"
               # Keep read entries for a year instead of the default 60 days, so agents
               # can look back at what a feed said.
               CLEANUP_ARCHIVE_READ_DAYS: "365"
