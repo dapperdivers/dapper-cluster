@@ -66,7 +66,10 @@ spec:
           concurrencyPolicy: Forbid
           # One attempt: a retry would start hours of work over.
           backoffLimit: 0
-          activeDeadlineSeconds: 21600
+          # A run that starts with no saved results needs about 7.5 hours at 8
+          # processes on these nodes (measured). Later runs reuse the saved
+          # results and only test what changed.
+          activeDeadlineSeconds: 43200
           successfulJobsHistory: 1
           failedJobsHistory: 1
         containers:
@@ -80,7 +83,7 @@ spec:
               REPO_URL: https://github.com/roundtable-k8s/roundtable-ui
               OUT: /shared/mutation/roundtable-ui
               # Test runner processes. Each uses more than one core.
-              CONCURRENCY: "8"
+              CONCURRENCY: "12"
               WEBHOOK_URL: http://roundtable-operator-gateway.roundtable.svc/v1/hooks/roundtable/ui-mutation-triage
               WEBHOOK_TOKEN_FILE: /var/run/webhook/token
               HOME: /work/home
@@ -92,8 +95,8 @@ spec:
                 memory: 8Gi
                 ephemeral-storage: 4Gi
               limits:
-                cpu: "12"
-                memory: 20Gi
+                cpu: "14"
+                memory: 24Gi
                 ephemeral-storage: 20Gi
             securityContext:
               allowPrivilegeEscalation: false
