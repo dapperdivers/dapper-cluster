@@ -1,0 +1,170 @@
+---
+# Full mutation test of the Round Table dashboard (roundtable-k8s/roundtable-ui),
+# run here and not in CI: it changes the source 20,000 times and reruns the
+# tests each change reaches, hours of CPU that would hold up every pull request
+# (roundtable-k8s/roundtable-ui#807). What it is for: a weekly regression check
+# of how much a wrong change to the dashboard would go unnoticed, and a steady
+# supply of "write this missing test" work for the knights.
+#
+# No model here. The job checks out main, runs StrykerJS on it, and writes to
+# the dev table's shared volume (/shared in every dev knight):
+#   /shared/mutation/roundtable-ui/latest   summary.md, summary.json, one ready
+#                                           issue body per file with survivors,
+#                                           report.html
+#   /shared/mutation/roundtable-ui/state    Stryker's results, reused by the
+#                                           next run for unchanged files and
+#                                           tests, and the score history
+# Then it calls the ui-mutation-triage Trigger
+# (../../knights/app/trigger-ui-mutation-triage.yaml), and rt-lead files the
+# issues. The scripts that run and report are the dashboard repository's own
+# (ui/scripts); only the order of the steps is here.
+#
+# To pause it: set cronjob.suspend to true. To run it now:
+#   kubectl -n roundtable create job --from=cronjob/ui-mutation ui-mutation-manual-1
+# A failed run raises CronJobLastRunFailed and leaves the last results in place.
+#
+# Saturday 01:00: clear of the Sunday 02:00 Talos and Kubernetes upgrade window
+# and of the nightly jobs at 03:00.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ui-mutation
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    global:
+      createDefaultServiceAccount: false
+
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+    controllers:
+      ui-mutation:
+        type: cronjob
+        cronjob:
+          suspend: false
+          schedule: "0 1 * * 6"
+          timeZone: America/New_York
+          concurrencyPolicy: Forbid
+          # One attempt: a retry would start hours of work over.
+          backoffLimit: 0
+          activeDeadlineSeconds: 21600
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+        containers:
+          app:
+            image:
+              # The Node the dashboard's CI uses (roundtable-ui build.yaml).
+              repository: docker.io/library/node
+              tag: 26.15.1@sha256:70abf790b2a5d932cc4533b4cfedf86934c15d174271d089eb6aadfda9abaa92
+            command: [bash, /scripts/run.sh]
+            env:
+              REPO_URL: https://github.com/roundtable-k8s/roundtable-ui
+              OUT: /shared/mutation/roundtable-ui
+              # Test runner processes. Each uses more than one core.
+              CONCURRENCY: "8"
+              WEBHOOK_URL: http://roundtable-operator-gateway.roundtable.svc/v1/hooks/roundtable/ui-mutation-triage
+              WEBHOOK_TOKEN_FILE: /var/run/webhook/token
+              HOME: /work/home
+              CI: "true"
+            resources:
+              # The CPU request keeps it off the small nodes (6 cores).
+              requests:
+                cpu: "8"
+                memory: 8Gi
+                ephemeral-storage: 4Gi
+              limits:
+                cpu: "12"
+                memory: 20Gi
+                ephemeral-storage: 20Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+
+    configMaps:
+      script:
+        data:
+          run.sh: |
+            set -euo pipefail
+            say() { echo "ui-mutation: $*"; }
+
+            mkdir -p "$HOME" "$OUT/state"
+            cd /work
+            git clone --quiet --depth 1 "$REPO_URL" src
+            cd src/ui
+            COMMIT="$(git rev-parse HEAD)"
+            export COMMIT
+            say "roundtable-ui at $COMMIT"
+            npm ci --no-audit --no-fund
+
+            mkdir -p reports/mutation
+            if [ -f "$OUT/state/stryker-incremental.json" ]; then
+              cp "$OUT/state/stryker-incremental.json" reports/mutation/
+              say "reusing the results of the last run"
+            fi
+            npx stryker run --concurrency "$CONCURRENCY"
+            cp reports/mutation/stryker-incremental.json "$OUT/state/"
+
+            # Written beside the old results and swapped in, so a reader never
+            # sees half a report.
+            new="$OUT/latest.new"
+            rm -rf "$new"
+            mkdir -p "$new"
+            npm run --silent test:mutation:report -- --out "$new" --history "$OUT/state/history.jsonl"
+            cp reports/mutation/index.html "$new/report.html"
+            rm -rf "$OUT/latest"
+            mv "$new" "$OUT/latest"
+
+            say "calling the triage Trigger"
+            curl --fail --silent --show-error --max-time 30 -X POST \
+              -H "Authorization: Bearer $(cat "$WEBHOOK_TOKEN_FILE")" \
+              -H "Content-Type: application/json" \
+              --data "{\"commit\":\"$COMMIT\"}" \
+              "$WEBHOOK_URL"
+            echo
+            say "done"
+
+    persistence:
+      script:
+        type: configMap
+        identifier: script
+        globalMounts:
+          - path: /scripts
+            readOnly: true
+      shared:
+        existingClaim: roundtable-workspace
+        globalMounts:
+          - path: /shared
+      webhook-token:
+        type: secret
+        name: ui-mutation-webhook
+        globalMounts:
+          - path: /var/run/webhook
+            readOnly: true
+      work:
+        type: emptyDir
+        globalMounts:
+          - path: /work
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

@@ -1,0 +1,40 @@
+---
+# The credential the mutation run (helmrelease.yaml) presents to the Round Table
+# gateway when its results are ready (POST
+# /v1/hooks/roundtable/ui-mutation-triage), and the one the ui-mutation-triage Trigger in
+# ../../knights/app/trigger-ui-mutation-triage.yaml accepts. Generated in the cluster
+# and kept nowhere else. A leaked value can start that one job and nothing more.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/generators.external-secrets.io/password_v1alpha1.json
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: ui-mutation-webhook
+spec:
+  length: 48
+  symbols: 0
+  allowRepeat: true
+  noUpper: false
+  secretKeys: [token]
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ui-mutation-webhook
+spec:
+  # Generated once: a refresh would mint a new value between a run reading it
+  # and the gateway comparing it.
+  refreshInterval: "0"
+  target:
+    name: ui-mutation-webhook
+    template:
+      metadata:
+        labels:
+          # The gateway refuses a webhook Secret without this label.
+          ai.roundtable.io/webhook-secret: "true"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: ui-mutation-webhook
