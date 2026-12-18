@@ -70,7 +70,9 @@ spec:
                 cpu: 10m
                 memory: 64Mi
               limits:
-                memory: 256Mi
+                # The nightly health check holds every note's text about three times
+                # over: about 224Mi of strings at 1,434 notes, OOMKilled at 256Mi
+                memory: 512Mi
             securityContext: &jobSecurityContext
               allowPrivilegeEscalation: false
               readOnlyRootFilesystem: true
@@ -190,7 +192,9 @@ spec:
                 cpu: 10m
                 memory: 64Mi
               limits:
-                memory: 512Mi # scoring the 30-day sample OOMs at the shared 256Mi
+                # The weekly calibration loads the whole 30-day sample with content and
+                # embeddings: 467Mi at 6,177 entries, OOMKilled at 512Mi a week later
+                memory: 2Gi
             securityContext: *jobSecurityContext
 
       # 01:30: copy of the Miniflux configuration into <vault>/System/Miniflux/ (feeds.opml plus
