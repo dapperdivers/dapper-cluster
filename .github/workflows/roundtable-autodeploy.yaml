@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
 # Fast rollout for Round Table (roundtable-k8s): every few minutes, bump the
-# operator/chart, pi-knight, dashboard and claude-knight pins to the newest
+# operator/chart, pi-knight, dashboard, storybook and claude-knight pins to the newest
 # successful main builds, open (or update) one PR and auto-merge it once the
 # required checks pass. Flux's GitHub receiver applies it within a minute.
 # Rollback = revert the autodeploy commit (and add the `hold` label to the
