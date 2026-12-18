@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: ghcr.io/roundtable-k8s/roundtable-ui-storybook
-              tag: a38ff3eb5699a38f3bee215b52a77994b401d4df
+              tag: 7cb128861c436e13220563c1464bafe55dbbd810
             probes:
               liveness: &probe
                 enabled: true
