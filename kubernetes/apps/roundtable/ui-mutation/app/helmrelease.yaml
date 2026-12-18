@@ -121,7 +121,22 @@ spec:
               cp "$OUT/state/stryker-incremental.json" reports/mutation/
               say "reusing the results of the last run"
             fi
-            npx stryker run --concurrency "$CONCURRENCY"
+            # Stryker runs every test once before it mutates anything, and one
+            # flaky test stops it there, a few minutes in. That is retried. A
+            # failure later than 15 minutes is not: it would start hours of
+            # work over, and is not a flaky start.
+            attempt=1
+            started="$(date +%s)"
+            until npx stryker run --concurrency "$CONCURRENCY"; do
+              took=$(( $(date +%s) - started ))
+              if [ "$attempt" -ge 3 ] || [ "$took" -gt 900 ]; then
+                say "Stryker failed after ${took}s (attempt $attempt)"
+                exit 1
+              fi
+              attempt=$((attempt + 1))
+              say "Stryker failed after ${took}s, trying again (attempt $attempt of 3)"
+              started="$(date +%s)"
+            done
             cp reports/mutation/stryker-incremental.json "$OUT/state/"
 
             # Written beside the old results and swapped in, so a reader never
