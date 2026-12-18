@@ -15,3 +15,4 @@ resources:
   - ./knights/ks.yaml # Knights (first: galahad on claude-knight, #187)
   - ./vault-checks/ks.yaml # model-free checks that start a vault job's knight only when it has work
   - ./rollout-check/ks.yaml # model-free check that starts cluster-lead's rollout check only when a knight merge is in the window
+  - ./ui-mutation/ks.yaml # weekly full mutation test of the dashboard; rt-lead files the missing-test issues
