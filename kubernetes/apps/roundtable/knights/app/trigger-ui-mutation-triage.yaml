@@ -1,5 +1,5 @@
 # After each full mutation run of the dashboard (../../ui-mutation, a plain
-# CronJob with no model, Saturdays 01:00): rt-lead turns the results into
+# CronJob with no model, 01:00 Monday to Saturday): rt-lead turns the results into
 # issues. One tracking issue holds the score and its history; every file with
 # surviving mutants gets its own groomed rt:ready issue, which the dev table's
 # pipeline picks up like any other, so the coders write the missing tests. The

@@ -2,9 +2,11 @@
 # Full mutation test of the Round Table dashboard (roundtable-k8s/roundtable-ui),
 # run here and not in CI: it changes the source 20,000 times and reruns the
 # tests each change reaches, hours of CPU that would hold up every pull request
-# (roundtable-k8s/roundtable-ui#807). What it is for: a weekly regression check
+# (roundtable-k8s/roundtable-ui#807). What it is for: a nightly regression check
 # of how much a wrong change to the dashboard would go unnoticed, and a steady
-# supply of "write this missing test" work for the knights.
+# supply of "write this missing test" work for the knights. It is the only
+# place the score is measured: the knights write tests from its list and do
+# not run Stryker themselves.
 #
 # No model here. The job checks out main, runs StrykerJS on it, and writes to
 # the dev table's shared volume (/shared in every dev knight):
@@ -23,8 +25,9 @@
 #   kubectl -n roundtable create job --from=cronjob/ui-mutation ui-mutation-manual-1
 # A failed run raises CronJobLastRunFailed and leaves the last results in place.
 #
-# Saturday 01:00: clear of the Sunday 02:00 Talos and Kubernetes upgrade window
-# and of the nightly jobs at 03:00.
+# 01:00 every night but Sunday (the Talos and Kubernetes upgrade window opens
+# Sunday 02:00). A run reuses the last one's results and only tests what
+# changed, about 40 minutes, so it is done before the nightly jobs at 03:00.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -61,7 +64,7 @@ spec:
         type: cronjob
         cronjob:
           suspend: false
-          schedule: "0 1 * * 6"
+          schedule: "0 1 * * 1-6"
           timeZone: America/New_York
           concurrencyPolicy: Forbid
           # One attempt: a retry would start hours of work over.
