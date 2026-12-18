@@ -64,7 +64,6 @@ hub for a rescan after writing.
 | `snapshot`        | `15 * * * *`    | Writes `Vault Snapshot.md` and `Vault Catalog.md` under `Agents/Generated/`: plain-Markdown views for agents that read raw files. |
 | `nightly`         | `0 2 * * *`     | Fills in missing `description:` frontmatter with the local model, then writes `Agents/Generated/Vault Health.md`.                 |
 | `weekly-review`   | `0 7 * * 0`     | Writes the weekly review note under `Journal/<year>/Weekly/`.                                                                     |
-| `feed-sorter`     | `10,40 * * * *` | Reading pipeline: scores new entries of one Miniflux category and marks the low-scoring part read.                                |
 | `reading-inbox`   | `*/15 * * * *`  | Reading pipeline: one note under `Inbox/Reading/` per newly starred article.                                                      |
 | `miniflux-export` | `30 1 * * *`    | Reading pipeline: copies the reader's configuration into `System/Miniflux/` and writes `Agents/Generated/Feed Health.md`.         |
 
@@ -111,10 +110,9 @@ Things that differ from a CronJob:
 ```mermaid
 flowchart TD
     web(["Feeds on the web"]) --> mf[("Miniflux")]
-    profile["System/Feed Interests.md<br/>(owner edits)"] --> sorter
-    mf -->|"new unread entries,<br/>one category"| sorter["feed-sorter"]
-    sorter -->|"marks the low-scoring part read"| mf
-    mf -->|"unread shortlist"| owner(("Owner"))
+    profile["System/Feed Interests.md<br/>(owner edits)"] --> brief
+    mf -->|"last 24 hours,<br/>visible categories"| brief["morning brief<br/>(Round Table)"]
+    brief -->|"reading list with save links"| owner(("Owner"))
     owner -->|"stars an article"| mf
     mf -->|"starred entries"| inbox["reading-inbox"]
     inbox --> note["Inbox/Reading/ note"]
@@ -126,41 +124,40 @@ flowchart TD
     export --> copy["System/Miniflux/ export<br/>+ Feed Health note"]
 ```
 
-1. **Sort.** Twice an hour `feed-sorter` scores the new unread entries of one Miniflux category
-   (`SORT_CATEGORY`, "Security firehose") against the owner's profile note and marks the
-   low-scoring part read. Other categories are never touched. Marking read is all it does:
-   nothing is deleted, starred or unsubscribed, and a read entry stays in Miniflux's History.
-2. **Shortlist.** What is still unread in that category is the shortlist.
-3. **Star.** The owner stars an article in Miniflux, from any category. That is the "keep this"
-   signal, and it also feeds the sorter's scoring.
-4. **Inbox note.** Within 15 minutes `reading-inbox` writes one note per newly starred entry
+1. **Read.** The morning brief carries a reading list of 5 to 8 entries from the last 24
+   hours, drawn from the categories that are not hidden globally ("Security firehose" and "Vuln
+   feeds" are agent material only). Each line has a "save" link to the entry in Miniflux.
+2. **Star.** The owner stars an entry in Miniflux, usually from a save link. That is the
+   "keep this" signal.
+3. **Inbox note.** Within 15 minutes `reading-inbox` writes one note per newly starred entry
    under `Inbox/Reading/`, with the link, the feed and the article text.
-5. **Digest.** At the next hourly run `reading-process` has patsy answer for each unprocessed
+4. **Digest.** At the next hourly run `reading-process` has patsy answer for each unprocessed
    note and inserts a `## Digest` section above `## My notes`: summary, why it matters, related
    notes, a suggested folder, ideas worth a note of their own.
-6. **File.** The hourly run after that moves the note out of `Inbox/Reading/` into the folder
+5. **File.** The hourly run after that moves the note out of `Inbox/Reading/` into the folder
    the digest names (`Library/Reading/` when it names none), sets `status: active`, adds
    `filed: <date>` and puts the folder's tag first in its tags when the vault note
    `System/Folder Tags.md` lists one for that folder. Nobody reviews the move: a starred
    article counts as read.
-7. **Export.** At 01:30 `miniflux-export` copies the reader's configuration into the vault and
+6. **Export.** At 01:30 `miniflux-export` copies the reader's configuration into the vault and
    writes the Feed Health note. Nothing else depends on it, but it is the only copy of the
    configuration outside the Miniflux database.
 
-The morning brief is separate: the Round Table `morning-briefing-phase1` chain
-(`kubernetes/apps/roundtable/knights/app/chain-morning-briefing.yaml`) reads Miniflux through
-its own tool server and does not use these jobs' files.
+The morning brief is the Round Table `morning-briefing-phase1` chain
+(`kubernetes/apps/roundtable/knights/app/chain-morning-briefing.yaml`). It reads Miniflux through
+its own tool server and does not use these jobs' files; the reading list is the "WORTH READING"
+block of its intel step. Unread entries are not cleaned up: Miniflux's only unread-age setting,
+`CLEANUP_ARCHIVE_UNREAD_DAYS`, deletes the entries, so none is set.
 
 ### What each job reads and writes
 
 | Job               | Reads                                                                                                                | Writes                                                                                                                                                                         | Calls                                                                           | If it fails                                                                                                                             |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `feed-sorter`     | The profile note; unread entries of `SORT_CATEGORY` after its high-water mark; the 200 most recently starred entries | Entry status `read` in Miniflux; its state file, decisions file and the Feed Sorter Review note                                                                                | Miniflux API (GET, and PUT for the status); Ollama `/api/embed` (`EMBED_MODEL`) | Nothing is marked and the high-water mark does not move. Entries stay unread and the next good run works the backlog off, oldest first. |
 | `reading-inbox`   | The 200 most recently starred entries; its ledger                                                                    | One note per new starred entry (at most 20 a run) and the ledger, under `Inbox/Reading/`                                                                                       | Miniflux API, GET only                                                          | Stars are untouched, so the next run picks the same entries up.                                                                         |
 | `reading-process` | Notes in `Inbox/Reading/` with `type: article` and no `processed:` that have not been edited for 5 minutes           | A `## Digest` section, `processed: <date>` and extra tags in the note (at most 5 notes a run); its attempts ledger; digested notes moved to their folder, and its filed ledger | Nothing: patsy supplies the answers                                             | A failed article is counted and retried on later runs; after three failures it is left alone.                                           |
 | `miniflux-export` | Miniflux settings, categories, feeds, OPML export, entry counts                                                      | `System/Miniflux/feeds.opml`, `System/Miniflux/miniflux-config.json`, `Agents/Generated/Feed Health.md`, each only when it changed                                             | Miniflux API, GET only                                                          | The previous export stays as it was. Fails on purpose when Miniflux has fewer than half the feeds of the last export (see the runbook). |
 
-`feed-sorter`, `reading-inbox` and `miniflux-export` read the Miniflux API key from the Secret
+`reading-inbox` and `miniflux-export` read the Miniflux API key from the Secret
 `obsidian-vault-miniflux-secret` (ExternalSecret `obsidian-vault-miniflux`, Infisical key
 `MINIFLUX_API_KEY`).
 
@@ -171,14 +168,11 @@ edit them.
 
 | Path                                          | Owner                                                                                                                                                                 |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `System/Feed Interests.md`                    | **The owner edits it.** `feed-sorter` writes a starter once, when the note does not exist, and never touches it again.                                                |
+| `System/Feed Interests.md`                    | **The owner edits it.** The morning brief reads it.                                                                                                                   |
 | `Inbox/Reading/<date> <title>.md`             | Created by `reading-inbox`. `reading-process` adds the Digest, then moves the note to the digest's folder (`status: active`, `filed:`). `## My notes` is the owner's. |
 | `Inbox/Reading/ledger.json`                   | Generated by `reading-inbox`: Miniflux entry id to the note it wrote, so a filed or deleted note is not written again.                                                |
 | `Inbox/Reading/process-ledger.json`           | Generated by `reading-process`: failed attempts per note file name.                                                                                                   |
 | `Inbox/Reading/filed-ledger.json`             | Generated by `reading-process`: where each note was moved and when (30 days).                                                                                         |
-| `Agents/Generated/feed-sorter-state.json`     | Generated by `feed-sorter`: calibration, `last_id`, `last_run`, per-day counts for 14 days.                                                                           |
-| `Agents/Generated/feed-sorter-decisions.json` | Generated by `feed-sorter`: one row per entry handled in the last 14 days (at most 5000).                                                                             |
-| `Agents/Generated/Feed Sorter Review.md`      | Generated by `feed-sorter` on its first run of each day.                                                                                                              |
 | `System/Miniflux/feeds.opml`                  | Generated by `miniflux-export`: the subscriptions.                                                                                                                    |
 | `System/Miniflux/miniflux-config.json`        | Generated by `miniflux-export`: user settings, category flags, per-feed options. Never feed credentials.                                                              |
 | `Agents/Generated/Feed Health.md`             | Generated by `miniflux-export`.                                                                                                                                       |
@@ -190,55 +184,15 @@ and bullets still carrying the starter's `(replace me)` marker, are ignored.
 
 | Section        | Meaning                                                                                                                 |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `## Interests` | One topic per bullet, in the words an article about it would use. An entry is scored by its nearest interest.           |
+| `## Interests` | One topic per bullet, in the words an article about it would use. Entries about these topics are picked first.          |
 | `## Noise`     | Kinds of entry to push down, for example "webinar invitation, product launch".                                          |
-| `## Watchlist` | Names matched as whole words (three characters or more). An entry that mentions one is always kept, whatever its score. |
+| `## Watchlist` | Names the owner cares about.                                                                                            |
 
-Until the note has at least one real interest the sorter does nothing. The note may also hold
-a `## Priority categories` section; no job reads it now that `night-shift` is gone.
+The morning brief's intel step reads the note to pick the reading list: categories under
+`## Priority categories` come first, the rest are judged against `## Interests` and `## Noise`.
+No job reads `## Watchlist` now.
 
-## Tuning the sorter
-
-**How the sorter decides.** For each new entry it first checks, in this order: a watchlist hit
-(kept), a title already seen in the category this week (read, "duplicate"), non-English text
-(read). Everything else is scored from the title and the start of the text: similarity to the
-nearest interest, plus similarity to the three nearest starred articles, minus similarity to
-the nearest noise bullet. Each part is standardised against a 30-day sample of the category, and
-the cut-off is the `READ_BELOW_PCT` percentile of that sample.
-
-**Change the cut-off.** `READ_BELOW_PCT` on the `feed-sorter` controller in the HelmRelease
-(now `"50"`): higher marks more entries read, lower keeps more. It is a pull request, not a
-vault edit.
-
-**Edit the profile.** Change the bullets from any device; the note is read on every run. Add or
-reword an interest for something that should have been kept, add a noise bullet for something
-that should not. A watchlist change applies on the next run with no recalibration.
-
-**What triggers recalibration.** The 30-day sample is re-measured when the Interests bullets,
-the Noise bullets or `READ_BELOW_PCT` change, and otherwise every 7 days. The log line is
-`calibrated on N entries; cut-off ...`. With fewer than 50 entries in the sample the sorter
-marks nothing. Overriding `READ_BELOW_PCT` in a one-off Job therefore recalibrates twice: once
-for that run, and again on the next scheduled run.
-
-**Read the Feed Sorter Review note.** It is rewritten once a day and covers yesterday onwards:
-
-- The line under the header gives the current cut-off score.
-- **Counts**: new, kept by score, kept by watchlist, and read as low score, duplicate or
-  non-English, for yesterday and the last 7 days. This is the place to see what share is
-  actually being removed.
-- **Misses**: entries you starred that the sorter had marked read or scored below today's
-  cut-off. Each one is an argument for a new or reworded interest. To produce one on purpose,
-  find a marked-read entry in Miniflux's History and star it.
-- **Top kept**: the highest scores left unread. Junk here wants a noise bullet.
-- **Borderline**: marked read, closest below the cut-off. If these look worth reading, the
-  cut-off is too high or an interest is missing.
-- **Other marked read**: a sample across the rest. It should look uninteresting.
-
-Scores are standardised against the sample, so only their order and their distance from the
-cut-off mean anything. Watchlist, duplicate and non-English rows show `n/a`.
-
-**Other knobs** (environment variables with defaults in the scripts): `SORT_MAX_PER_RUN` (1500
-entries a run), `SORT_WINDOW_HOURS` (3, first run only), `READING_PER_RUN` (20),
+**Other knobs** (environment variables with defaults in the scripts): `READING_PER_RUN` (20),
 `READING_MAX_CHARS` (40000), `READING_PROCESS_PER_RUN` (5), `READING_MIN_AGE_S` (300),
 `READING_AUTOFILE` (set to `true` on patsy; unset means no filing), `READING_FILE_FALLBACK`
 (`Library/Reading`), `FEED_STALE_DAYS` (90). A CronJob's go in its controller's `env` in
@@ -248,7 +202,6 @@ entries a run), `SORT_WINDOW_HOURS` (3, first run only), `READING_PER_RUN` (20),
 
 **In the vault.**
 
-- **Feed Sorter Review** for the sorter's calls (above).
 - **Feed Health** for the reader itself: totals, feeds with parsing errors, enabled feeds whose
   newest entry is older than 90 days, enabled feeds with no entries, and the busiest feeds of
   the last 7 days.
@@ -262,8 +215,8 @@ entries a run), `SORT_WINDOW_HOURS` (3, first run only), `READING_PER_RUN` (20),
 kubectl get cronjob -n selfhosted -l app.kubernetes.io/name=vault-jobs
 
 # Runs still kept for one job (one successful, two failed), and their logs
-kubectl get jobs -n selfhosted -l app.kubernetes.io/controller=feed-sorter
-kubectl logs -n selfhosted -l app.kubernetes.io/controller=feed-sorter --tail=100 --prefix
+kubectl get jobs -n selfhosted -l app.kubernetes.io/controller=reading-inbox
+kubectl logs -n selfhosted -l app.kubernetes.io/controller=reading-inbox --tail=100 --prefix
 
 # Round Table jobs: schedule, knight and when each last fired
 kubectl get triggers -n roundtable
@@ -278,7 +231,7 @@ kubectl get trigger -n roundtable reading-process -o jsonpath='{.status.recentFi
 
 A CronJob whose last run failed raises the `CronJobLastRunFailed` alert after 15 minutes; it
 clears on the next successful run. Each script ends with a one-line summary
-(`feed-sorter: 40 new; 12 left unread by score, ...`); a Round Table run ends with
+(`reading-inbox: 3 new, ...`); a Round Table run ends with
 `<job>: filed N of M answer(s)`, which the knight quotes in its reply.
 
 ## Runbook
@@ -289,11 +242,6 @@ Each of these is a normal exit with a line in the log, not an error:
 
 - `has no .stfolder marker`: the vault volume is empty or not synced. Look at the Syncthing hub.
 - `MINIFLUX_URL / MINIFLUX_API_KEY not set`.
-- `writing a starter System/Feed Interests.md` or `has no interests yet`: the profile note
-  needs editing.
-- `no Miniflux category named ...`: the category was renamed in Miniflux. `SORT_CATEGORY` (a
-  YAML anchor in the HelmRelease) must match its title exactly.
-- `too few to calibrate, nothing marked`: fewer than 50 entries in the category in 30 days.
 
 ### The HelmRelease will not upgrade
 
@@ -330,18 +278,9 @@ recordings up next time.
 
 ### The model server is unavailable
 
-`feed-sorter` needs it for embeddings (`MODEL_BASE_URL`, `EMBED_MODEL`). The run fails before
-anything is marked read, so nothing is lost: entries pile up unread. The server is llama.cpp
-(`kubernetes/apps/ai/llama-cpp`): check that its pod is up and that `GET /v1/models` lists
-`EMBED_MODEL` and `CHAT_MODEL`. `nightly` and `weekly-review` use the chat model too.
-
-### The sorter is catching up after an outage
-
-The sorter remembers the highest entry id it handled (`last_id`) and asks for unread entries
-after it, oldest first, at most `SORT_MAX_PER_RUN` (1500) a run. After an outage it works the
-backlog off over the following runs and logs `N more wait for the next run` until it is level.
-Nothing is skipped and there is nothing to do. To go faster, run it by hand between schedules
-(below). Entries less than a minute old are left for the next run on purpose.
+`nightly` and `weekly-review` use the chat model (`CHAT_MODEL`); a failed run changes nothing and
+the next scheduled run tries again. The server is llama.cpp (`kubernetes/apps/ai/llama-cpp`):
+check that its pod is up and that `GET /v1/models` lists `CHAT_MODEL`.
 
 ### An article is stuck unprocessed
 
@@ -385,21 +324,21 @@ until the feeds are back.
 **A CronJob:**
 
 ```sh
-kubectl create job -n selfhosted --from=cronjob/vault-jobs-feed-sorter feed-sorter-manual
-kubectl logs -n selfhosted job/feed-sorter-manual -f
-kubectl delete job -n selfhosted feed-sorter-manual
+kubectl create job -n selfhosted --from=cronjob/vault-jobs-reading-inbox reading-inbox-manual
+kubectl logs -n selfhosted job/reading-inbox-manual -f
+kubectl delete job -n selfhosted reading-inbox-manual
 ```
 
 `concurrencyPolicy: Forbid` does not apply to a Job made this way: do not start one while the
 scheduled run is due or running.
 
 To override an environment variable for one run, edit the Job before creating it. This sets
-`SORT_MAX_PER_RUN` whether or not the CronJob already has it:
+`READING_PER_RUN` whether or not the CronJob already has it:
 
 ```sh
-kubectl create job -n selfhosted --from=cronjob/vault-jobs-feed-sorter feed-sorter-manual \
+kubectl create job -n selfhosted --from=cronjob/vault-jobs-reading-inbox reading-inbox-manual \
   --dry-run=client -o json \
-  | jq '.spec.template.spec.containers[0].env |= (map(select(.name != "SORT_MAX_PER_RUN")) + [{"name": "SORT_MAX_PER_RUN", "value": "3000"}])' \
+  | jq '.spec.template.spec.containers[0].env |= (map(select(.name != "READING_PER_RUN")) + [{"name": "READING_PER_RUN", "value": "40"}])' \
   | kubectl create -f -
 ```
 
@@ -475,9 +414,6 @@ run without `--yes` and exits non-zero if anything failed or still differs.
 After a rebuild with a new database, entry ids start again from the beginning. This follows
 from the code and has not been tested either:
 
-- `feed-sorter` only asks for entries after `last_id`, so it would see nothing new for a long
-  time. Delete `Agents/Generated/feed-sorter-state.json`; the next run recalibrates and starts
-  from the last 3 hours. It marks nothing until the category has 50 entries again.
 - `reading-inbox` skips entry ids that are in its ledger, and new ids will collide with old
   ones. Empty `Inbox/Reading/ledger.json`.
 
@@ -491,10 +427,7 @@ This repository is public; the vault is not. The rule for anything added here:
 - **Keys live in secrets**: the Miniflux API key comes from Infisical through an ExternalSecret,
   the Syncthing API key from the SOPS-encrypted Secret.
 - **Job logs are not private.** They leave the pod and are kept with the rest of the cluster's
-  logs. The scripts are written accordingly: the sorter logs titles and feed names but never
-  watchlist names, the export logs counts only.
-- The one name in Git is the sorted category's title, because the sorter needs it as
-  configuration.
+  logs. The scripts are written accordingly: the export logs counts only.
 
 ## Changing things
 

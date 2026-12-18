@@ -93,8 +93,8 @@ spec:
                     description: >-
                       The local model server is up but failing requests, so the
                       knights' local model, molt's memory search and the vault jobs'
-                      summaries and feed sorting are failing (nothing is lost: the
-                      feed sorter and molt's indexing catch up once it is fixed).
+                      summaries are failing (nothing is lost: molt's indexing
+                      catches up once it is fixed).
                       Read the error lines: "too large to process" means a client
                       sends inputs over the model's batch size (raise batch-size in
                       the preset, up to the model's context, or chunk smaller);

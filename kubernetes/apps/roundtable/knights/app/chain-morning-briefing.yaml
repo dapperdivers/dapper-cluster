@@ -128,11 +128,18 @@ spec:
 
         WORTH READING — from Derek's own feeds, not the open web:
         Use the miniflux MCP tools to list entries published in the last 24
-        hours and pick 1 to 3 that are worth his time, judged against
-        "/vault/System/Feed Interests.md". Prefer a deeper write-up, a
-        post-mortem or a research piece over a news rewrite. Read only: never
-        mark entries read, star them or change feeds. If the miniflux tools
-        fail, leave the list empty; do not substitute web search results.
+        hours, only from categories that are not hidden globally. The two
+        high-volume categories ("Security firehose" and "Vuln feeds") are
+        hidden: they still inform the rest of your intel report, but never
+        put an entry from them on this list. Pick 5 to 8 entries worth his
+        time. Categories named under "Priority categories" in
+        "/vault/System/Feed Interests.md" come first; judge the rest against
+        that note's Interests and Noise sections. Prefer a deeper write-up, a
+        post-mortem or a research piece over a news rewrite. At most two
+        entries from one feed. Record each entry's Miniflux id as well as its
+        public URL. Read only: never mark entries read, star them or change
+        feeds. If the miniflux tools fail, leave the list empty; do not
+        substitute web search results.
 
         LEDGER — MANDATORY (protocol: shared/open-items-ledger skill):
         Your ledger is /vault/Agents/Briefings/Ledger/intel.json. Track only stories
@@ -151,7 +158,7 @@ spec:
           "date": "<today, YYYY-MM-DD>",
           "status": "green|yellow|red",
           "new": [ {"claim": "<one-line story + why it matters>", "evidence": "<source>", "severity": "low|medium|high"} ],
-          "worth_reading": [ {"title": "<entry title>", "source": "<feed name>", "url": "<entry link>", "why": "<one line>"} ],
+          "worth_reading": [ {"title": "<entry title>", "source": "<feed name>", "url": "<entry link>", "entry_id": <Miniflux entry id, a number>, "why": "<one line>"} ],
           "open": [ {"id": "<ledger item id>", "reconfirmed": true} ],
           "resolved": [ {"id": "<ledger item id>", "evidence": "<how it concluded>"} ],
           "vault_report": "/vault/Agents/Briefings/Intel/<today>.md"
@@ -516,8 +523,13 @@ spec:
           all empty, write "Nothing new." Do not list "not_checked" sources
           here. If her deals summary is missing or empty, write "No deal
           watch today."
-        - **Worth reading:** each pick as title, source and link, with her
-          one-line reason. Leave the line out if the list is empty.
+        - **Worth reading:** one line per pick, as a list under this
+          heading: the title linked to its "url", the feed name ("source"),
+          her one-line reason, and a "save" link to
+          https://rss.${SECRET_DOMAIN}/unread/entry/<entry_id> (the entry's
+          page in Miniflux, where the star saves it). Leave out the save link
+          for a pick with no entry_id. Leave the whole line out if the list
+          is empty.
         Plain, friendly sentences; this section is exempt from the
         action-only rule and from [unverified] tags. Keep the knights'
         numbers, times, prices and links exactly as given and add none of

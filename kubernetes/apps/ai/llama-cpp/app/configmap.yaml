@@ -47,7 +47,7 @@ data:
     c = 131072
     reasoning-effort = low
 
-    ; Embeddings (the feed sorter; 768 dimensions; vectors match ollama's
+    ; Embeddings (molt's memory search; 768 dimensions; vectors match ollama's
     ; copy of the same model to cosine 0.9996).
     ; An embedding input has to fit in one physical batch, and the default is
     ; 512 tokens: longer texts were refused with "input (524 tokens) is too
