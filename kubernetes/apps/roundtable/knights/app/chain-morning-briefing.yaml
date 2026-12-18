@@ -141,6 +141,17 @@ spec:
         feeds. If the miniflux tools fail, leave the list empty; do not
         substitute web search results.
 
+        WATCHLIST HITS — after the reading list: read the "## Watchlist"
+        section of "/vault/System/Feed Interests.md". Use the miniflux search
+        tool once per name there (or a small number of combined searches) to
+        find entries in the two hidden categories published in the last 24
+        hours whose title or text names a watchlist entry as a whole word, in
+        any case. Do not page through a whole category. Read only. Record the
+        watchlist name matched, the entry's title, feed, public URL and
+        Miniflux id. Never write the watchlist names into your chat reply
+        beyond the "name" field of a hit. If the section is empty or the
+        miniflux tools fail, leave the list empty.
+
         LEDGER — MANDATORY (protocol: shared/open-items-ledger skill):
         Your ledger is /vault/Agents/Briefings/Ledger/intel.json. Track only stories
         with an open follow-up; conclude items via "resolved" when a story ends.
@@ -159,6 +170,7 @@ spec:
           "status": "green|yellow|red",
           "new": [ {"claim": "<one-line story + why it matters>", "evidence": "<source>", "severity": "low|medium|high"} ],
           "worth_reading": [ {"title": "<entry title>", "source": "<feed name>", "url": "<entry link>", "entry_id": <Miniflux entry id, a number>, "why": "<one line>"} ],
+          "watchlist_hits": [ {"name": "<watchlist entry matched>", "title": "<entry title>", "source": "<feed name>", "url": "<entry link>", "entry_id": <Miniflux entry id, a number>} ],
           "open": [ {"id": "<ledger item id>", "reconfirmed": true} ],
           "resolved": [ {"id": "<ledger item id>", "evidence": "<how it concluded>"} ],
           "vault_report": "/vault/Agents/Briefings/Intel/<today>.md"
@@ -510,8 +522,8 @@ spec:
 
         ## ☀️ TODAY
         The first three lines come from the "today" object in Bedivere's
-        summary, the fourth from Kay's deals summary, the fifth from the
-        "worth_reading" list in Kay's intel summary, and nothing else:
+        summary, the fourth from Kay's deals summary, the fifth and sixth from the
+        "worth_reading" and "watchlist_hits" lists in Kay's intel summary, and nothing else:
         - **Weather:** his weather lines, with any warning in bold.
         - **Garden:** his garden lines.
         - **Tonight's sky:** his night_sky lines.
@@ -530,6 +542,13 @@ spec:
           page in Miniflux, where the star saves it). Leave out the save link
           for a pick with no entry_id. Leave the whole line out if the list
           is empty.
+        - **Watchlist:** from the "watchlist_hits" list in Kay's intel
+          summary, directly under "Worth reading": one item per hit, giving
+          the name matched, the title linked to its "url", the feed name
+          ("source") and a "save" link to
+          https://rss.${SECRET_DOMAIN}/unread/entry/<entry_id>. Leave out the
+          save link for a hit with no entry_id. Leave the whole line out if
+          the list is empty or missing.
         Plain, friendly sentences; this section is exempt from the
         action-only rule and from [unverified] tags. Keep the knights'
         numbers, times, prices and links exactly as given and add none of
