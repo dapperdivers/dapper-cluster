@@ -90,10 +90,10 @@ spec:
     images:
       piKnight:
         repository: ghcr.io/roundtable-k8s/pi-knight
-        tag: 025e5b017bbba9f2e6e5969fd0494c3f9e61bdf5
+        tag: 0726329330c6ccf36249006cb32b07c2569b312b
       dashboard:
         repository: ghcr.io/roundtable-k8s/roundtable-ui
-        tag: a07e199fbf73cf0323b7ef009df553cae6c81a02
+        tag: b4889753545f5cc68f8fd68b44f33c3505cedf01
 
     # Operator manager. The chart default memory limit is 128Mi; the old
     # deployment ran with 256Mi. Pending the crashloop investigation
