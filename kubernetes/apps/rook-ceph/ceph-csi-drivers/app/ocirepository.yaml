@@ -10,5 +10,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 1.1.0
+    tag: 1.1.1
+    digest: sha256:b02806fb0be7a08fa371d0a3cc57d4203af4cfb4d7f2da56d5b8f9b614540351
   url: oci://ghcr.io/home-operations/charts-mirror/ceph-csi-drivers
