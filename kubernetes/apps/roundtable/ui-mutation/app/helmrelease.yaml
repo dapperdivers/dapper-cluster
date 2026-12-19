@@ -80,7 +80,7 @@ spec:
             image:
               # The Node the dashboard's CI uses (roundtable-ui build.yaml).
               repository: docker.io/library/node
-              tag: 26.15.1@sha256:70abf790b2a5d932cc4533b4cfedf86934c15d174271d089eb6aadfda9abaa92
+              tag: 26.15.1@sha256:649bf8f021a612ea9e7f65ca019962367d0da8a51eda87f42ea53ccd2f280a5f
             command: [bash, /scripts/run.sh]
             env:
               REPO_URL: https://github.com/roundtable-k8s/roundtable-ui
