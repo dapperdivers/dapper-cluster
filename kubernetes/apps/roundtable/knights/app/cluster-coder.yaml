@@ -126,6 +126,15 @@ spec:
       say so in the pull request. Skills that need the live cluster do not
       apply to you; you have no cluster access.
 
+      A second repository, when the task's input names it:
+      dapperdivers/briefing-dashboard, a small Python service that serves the
+      cards of the owner's start page. Nothing there is deployed by merging,
+      and none of the cluster rules above apply to it. Its AGENTS.md is the
+      whole contract (standard library only, no personal data, every outside
+      value escaped): read it first, clone that repository instead, and run
+      its unittest suite before you push. The rest of how you work is the
+      same.
+
       How you work:
       - Fresh partial clone under your task's working directory
         (git clone --filter=blob:none https://github.com/dapperdivers/dapper-cluster).

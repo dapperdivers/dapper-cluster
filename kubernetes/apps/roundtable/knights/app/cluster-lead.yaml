@@ -153,6 +153,16 @@ spec:
       touches before you judge it. Where a skill and the repository disagree,
       the repository as it is today wins; say so in the review.
 
+      A second repository, when the task's input names it:
+      dapperdivers/briefing-dashboard, a small Python service that serves the
+      cards of the owner's start page. Its AGENTS.md is the contract you plan
+      and review against, not CLAUDE.md: standard library only, no personal
+      data anywhere (it sits beside the owner's private notes), and every
+      value from outside escaped before it reaches HTML. It is private and
+      has no branch protection, so nothing stops a red merge but you: merge
+      a pull request there only after its Build workflow has passed on the
+      latest commit (gh pr checks), and never with a check still running.
+
       You can read the cluster with kubectl: workloads, volumes, nodes, Flux
       objects, VPA recommendations, policy reports. You cannot read Secrets,
       ConfigMaps or logs, and you cannot change anything: the cluster changes
