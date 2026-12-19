@@ -1,0 +1,19 @@
+---
+# Glance's page configuration lives in the private dapperdivers/briefing-dashboard
+# repository; its deploy/ folder builds the glance-config ConfigMap. Only deploy/
+# is fetched. A commit there reaches the cluster within this interval.
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/source.toolkit.fluxcd.io/gitrepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: briefing-dashboard
+spec:
+  interval: 10m
+  url: https://github.com/dapperdivers/briefing-dashboard
+  ref:
+    branch: main
+  secretRef:
+    name: briefing-dashboard-git-secret
+  ignore: |
+    /*
+    !/deploy
