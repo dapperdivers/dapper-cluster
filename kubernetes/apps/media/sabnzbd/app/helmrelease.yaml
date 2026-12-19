@@ -110,6 +110,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "SABnzbd"
+          dashboard.home.arpa/group: "Downloads"
+          dashboard.home.arpa/icon: "sabnzbd"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["sabnzbd.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:

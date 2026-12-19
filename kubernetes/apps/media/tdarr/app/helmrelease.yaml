@@ -79,6 +79,8 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Tdarr"
+          dashboard.home.arpa/group: "Media"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:

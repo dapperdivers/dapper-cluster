@@ -94,6 +94,10 @@ spec:
     route:
       # Own login: calibre-web accounts (redirects to /login); no forward-auth.
       app:
+        annotations:
+          dashboard.home.arpa/name: "Calibre-Web"
+          dashboard.home.arpa/group: "Media"
+          dashboard.home.arpa/icon: "calibre-web"
         hostnames: ["books.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:
           - name: internal
@@ -104,6 +108,9 @@ spec:
                 port: http
       shelfmark:
         annotations:
+          dashboard.home.arpa/name: "Shelfmark"
+          dashboard.home.arpa/group: "Downloads"
+          dashboard.home.arpa/icon: "shelfmark"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["shelfmark.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:

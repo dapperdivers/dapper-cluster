@@ -109,6 +109,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Radarr 4K"
+          dashboard.home.arpa/group: "Downloads"
+          dashboard.home.arpa/icon: "radarr-4k"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["4kradarr.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:

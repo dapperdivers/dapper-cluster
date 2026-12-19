@@ -101,6 +101,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Posterizarr"
+          dashboard.home.arpa/group: "Media"
+          dashboard.home.arpa/icon: "posterizarr"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["posterizarr.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:
