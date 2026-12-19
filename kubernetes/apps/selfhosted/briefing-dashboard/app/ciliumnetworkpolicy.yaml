@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.pages.dev/cilium.io/ciliumnetworkpolicy_v2.json
+# The card service has no login of its own: only Glance (which sits behind Authentik)
+# may call it.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: briefing-dashboard
+spec:
+  description: Card service, only from the Glance pods in this namespace.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: briefing-dashboard
+      app.kubernetes.io/controller: briefing-dashboard
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: selfhosted
+            app.kubernetes.io/name: glance
+            app.kubernetes.io/controller: glance
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Kubelet probes.
+    - fromEntities:
+        - host
