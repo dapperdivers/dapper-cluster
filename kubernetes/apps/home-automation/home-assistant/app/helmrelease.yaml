@@ -101,6 +101,9 @@ spec:
       # native login (Home Assistant users)
       app:
         annotations:
+          dashboard.home.arpa/name: "Home Assistant"
+          dashboard.home.arpa/group: "Home"
+          dashboard.home.arpa/icon: "home-assistant"
           # Pushover opt-in (EEMUA shortlist): HA down = automations, alarm
           # panel, and companion apps dead — household-impacting, act-now.
           # Overrides the Gateway's ntfy-only default.
@@ -118,6 +121,9 @@ spec:
                 port: http
       code-server:
         annotations:
+          dashboard.home.arpa/name: "Code Server (Home Assistant)"
+          dashboard.home.arpa/group: "Tools"
+          dashboard.home.arpa/icon: "visual-studio-code"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["hass-code.${SECRET_DOMAIN}"]
         parentRefs:

@@ -88,6 +88,8 @@ spec:
     route:
       # Open on purpose: image registry the nodes pull from.
       app:
+        annotations:
+          dashboard.home.arpa/enabled: "false"
         hostnames: ["registry.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

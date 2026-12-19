@@ -16,6 +16,9 @@ metadata:
       alerts:
         - type: ntfy
         - type: pushover
+    dashboard.home.arpa/name: "Authentik"
+    dashboard.home.arpa/group: "Security"
+    dashboard.home.arpa/icon: "authentik"
 spec:
   parentRefs:
     - name: external

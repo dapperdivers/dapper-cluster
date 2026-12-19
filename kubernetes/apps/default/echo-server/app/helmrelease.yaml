@@ -87,6 +87,8 @@ spec:
     route:
       # Auth: deliberately open, public test endpoint (no forward-auth, see #5662).
       app:
+        annotations:
+          dashboard.home.arpa/enabled: "false"
         hostnames:
           - "{{ .Release.Name }}.${SECRET_DOMAIN}"
         parentRefs:

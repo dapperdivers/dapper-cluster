@@ -168,6 +168,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Frigate"
+          dashboard.home.arpa/group: "Home"
+          dashboard.home.arpa/icon: "frigate"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["frigate.${SECRET_DOMAIN}"]
         parentRefs:

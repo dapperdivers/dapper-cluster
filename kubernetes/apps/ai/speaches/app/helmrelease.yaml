@@ -109,6 +109,8 @@ spec:
     route:
       # Open on purpose: API called by other programs; a login page would break them.
       app:
+        annotations:
+          dashboard.home.arpa/enabled: "false"
         hostnames: ["speaches.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

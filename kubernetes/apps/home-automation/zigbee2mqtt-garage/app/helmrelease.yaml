@@ -128,6 +128,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Zigbee2MQTT Garage"
+          dashboard.home.arpa/group: "Home"
+          dashboard.home.arpa/icon: "zigbee2mqtt"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["zigbee-garage.${SECRET_DOMAIN}"]
         parentRefs:
@@ -139,6 +142,9 @@ spec:
                 port: http
       code-server:
         annotations:
+          dashboard.home.arpa/name: "Code Server (Zigbee2MQTT Garage)"
+          dashboard.home.arpa/group: "Tools"
+          dashboard.home.arpa/icon: "visual-studio-code"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["zigbee-garage-code.${SECRET_DOMAIN}"]
         parentRefs:

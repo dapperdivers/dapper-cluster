@@ -100,6 +100,9 @@ spec:
       # Auth: own login (Vaultwarden accounts; SIGNUPS_ALLOWED=false, so no self sign-up), no forward-auth.
       app:
         annotations:
+          dashboard.home.arpa/name: "Vaultwarden"
+          dashboard.home.arpa/group: "Security"
+          dashboard.home.arpa/icon: "vaultwarden"
           # Probe /alive, not the first route rule (/notifications/hub/negotiate,
           # a SignalR endpoint that 404s on a plain GET).
           # Pushover opt-in (EEMUA shortlist): password manager unreachable is

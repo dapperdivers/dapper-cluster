@@ -61,6 +61,9 @@ spec:
         limits:
           memory: 4Gi
       route:
+        annotations:
+          dashboard.home.arpa/name: "OpenCTI"
+          dashboard.home.arpa/group: "Security"
         enabled: true
         parentRefs:
           - name: internal
