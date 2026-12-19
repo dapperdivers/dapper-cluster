@@ -64,6 +64,7 @@ spec:
     # briefs the retired night-shift job wrote and is read-only to every knight.
     writablePaths:
       - "Agents/Briefings/Daily/"
+      - "Agents/Briefings/Data/"
       - "Agents/Briefings/Ledger/"
       - "Agents/Roundtable/"
   arsenals:

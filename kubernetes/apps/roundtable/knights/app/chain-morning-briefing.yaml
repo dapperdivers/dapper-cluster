@@ -602,8 +602,60 @@ spec:
         After writing the file, verify it exists:
         bash ls -la /vault/Agents/Briefings/Daily/YYYY-MM-DD.md
 
+        DATA FILE — WRITE IT AFTER THE MARKDOWN BRIEF, NEVER INSTEAD OF IT:
+        Also save the day's brief as data, beside the Markdown note, for a
+        dashboard. Only write to /vault/Agents/Briefings/Data/. Create the
+        folder if it is missing (bash mkdir -p). One JSON object, same date as
+        the brief:
+        {
+          "schema": 1,
+          "date": "YYYY-MM-DD",
+          "generated_at": "<ISO 8601 with offset>",
+          "brief": "Agents/Briefings/Daily/YYYY-MM-DD.md",
+          "top": [ {"title": "", "detail": "", "domain": "", "severity": "low|medium|high", "due": "YYYY-MM-DD or null"} ],
+          "today": [ {"label": "Weather", "text": ""} ],
+          "domains": [
+            {"name": "Security", "knight": "galahad", "status": "green|yellow|red",
+             "new": [ {"claim": "", "evidence": "", "severity": "low|medium|high"} ],
+             "open": 0,
+             "resolved": [ {"id": "", "evidence": ""} ],
+             "report": "Agents/Briefings/Security/YYYY-MM-DD.md"}
+          ],
+          "worth_reading": [ {"title": "", "source": "", "url": "", "entry_id": 0, "why": ""} ],
+          "watchlist_hits": [],
+          "not_reported": [ "<domain name>" ],
+          "notes": [ "<anything the footer says about the brief's own reliability, one string each>" ]
+        }
+        - Every top-level key must be present, with an empty array where
+          there is nothing. "top" is the brief's TOP 3 in order (empty when
+          it says nothing needs Derek). "today" is the TODAY block, one object
+          per line of it, with the same text the brief shows (Markdown links
+          allowed in "text"; the label is the bold heading, e.g. Weather).
+        - "domains" carries each knight's own summary as it was returned, not
+          your rewording: its new / open (the count) / resolved lists as the
+          knight gave them, its status as green, yellow or red, and "report"
+          is its "vault_report" path without the leading /vault/. A knight
+          that did not report is listed by domain name in "not_reported" and
+          has no "domains" entry.
+        - "worth_reading" and "watchlist_hits" are passed through as Kay's
+          intel summary returned them ([] when absent).
+        - "notes" holds what the brief's footer says about its reliability
+          (verifier down, vault-fallback, reports 2+ days old), one string each.
+        - Every value comes from the summaries above. Add nothing the Markdown
+          brief does not also rest on.
+        Write it atomically: write /vault/Agents/Briefings/Data/YYYY-MM-DD.json.tmp
+        with your `write` tool, check it parses with
+        `python3 -m json.tool <the .tmp file>` (or `jq .`), and only if that
+        passes rename it with `mv` to /vault/Agents/Briefings/Data/YYYY-MM-DD.json.
+        If it does not parse, fix it and check again; if you cannot, delete the
+        .tmp file. If any part of writing the data file fails, the Markdown
+        brief still stands: do not touch or rewrite it, and say in your reply
+        that the data file is missing.
+
         Your NATS response text should be a SHORT summary (5-10 lines):
         - Confirm file was written with path and line count
+        - Say whether the data file /vault/Agents/Briefings/Data/YYYY-MM-DD.json
+          was written (validated JSON) or is missing
         - List the Top 3 action items as one-liners
         - Note any missing reports, failed verifications, or quality issues
         This summary is what gets stored in NATS KV for chain diagnostics.
