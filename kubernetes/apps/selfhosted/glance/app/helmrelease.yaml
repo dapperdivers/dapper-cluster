@@ -60,35 +60,6 @@ spec:
                 memory: 32Mi
               limits:
                 memory: 128Mi
-      # Static file server for the extension and custom-api fixtures.
-      # Only a ClusterIP Service, no route.
-      fixture:
-        annotations:
-          reloader.stakater.com/auto: "true"
-        pod:
-          securityContext:
-            runAsUser: 10001
-            runAsGroup: 10001
-            runAsNonRoot: true
-            seccompProfile:
-              type: RuntimeDefault
-        containers:
-          app:
-            image:
-              repository: ghcr.io/home-operations/busybox
-              tag: 1.38.0@sha256:ff88728f0d5fe50a9984f6cc04d7d1185590b628f29ef4e6a3ec8cae7169e0c8
-            command: ["httpd", "-f", "-v", "-p", "8080", "-h", "/www"]
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities:
-                drop: ["ALL"]
-            resources:
-              requests:
-                cpu: 5m
-                memory: 8Mi
-              limits:
-                memory: 32Mi
 
     service:
       app:
@@ -96,12 +67,6 @@ spec:
         ports:
           http:
             port: *port
-      fixture:
-        controller: fixture
-        # Reached as glance-fixture.selfhosted.svc.cluster.local
-        ports:
-          http:
-            port: 8080
 
     route:
       app:
@@ -131,12 +96,4 @@ spec:
             app:
               - path: /app/config/glance.yml
                 subPath: glance.yml
-                readOnly: true
-      fixture:
-        type: configMap
-        name: glance-fixture
-        advancedMounts:
-          fixture:
-            app:
-              - path: /www
                 readOnly: true
