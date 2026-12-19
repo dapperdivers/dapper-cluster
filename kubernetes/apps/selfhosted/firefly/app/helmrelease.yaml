@@ -160,6 +160,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Firefly III"
+          dashboard.home.arpa/group: "Documents & Money"
+          dashboard.home.arpa/icon: "firefly-iii"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["firefly.${SECRET_DOMAIN}"]
         parentRefs:
@@ -171,6 +174,9 @@ spec:
                 port: http
       importer:
         annotations:
+          dashboard.home.arpa/name: "Firefly III Importer"
+          dashboard.home.arpa/group: "Documents & Money"
+          dashboard.home.arpa/icon: "firefly-iii"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["firefly-importer.${SECRET_DOMAIN}"]
         parentRefs:

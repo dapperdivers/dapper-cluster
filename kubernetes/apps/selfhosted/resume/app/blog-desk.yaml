@@ -79,6 +79,8 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Blog Desk"
+          dashboard.home.arpa/group: "Tools"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["blog-desk.${SECRET_DOMAIN}"]
         parentRefs:

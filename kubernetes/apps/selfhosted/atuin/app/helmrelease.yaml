@@ -104,6 +104,8 @@ spec:
     route:
       # Own login: Atuin sync-server accounts (CLI clients, no browser); no forward-auth.
       app:
+        annotations:
+          dashboard.home.arpa/enabled: "false"
         hostnames: ["sh.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

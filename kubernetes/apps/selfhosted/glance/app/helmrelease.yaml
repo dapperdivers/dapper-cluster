@@ -71,6 +71,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Glance"
+          dashboard.home.arpa/group: "Tools"
+          dashboard.home.arpa/icon: "glance"
           authentik.home.arpa/forward-auth: "true"
           gatus.home-operations.com/endpoint: |-
             path: /api/healthz

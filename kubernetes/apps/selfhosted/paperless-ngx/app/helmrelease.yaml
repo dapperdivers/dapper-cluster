@@ -114,6 +114,10 @@ spec:
     route:
       # Own login: Authentik OIDC via django-allauth (PAPERLESS_APPS) plus local accounts; no forward-auth.
       app:
+        annotations:
+          dashboard.home.arpa/name: "Paperless-ngx"
+          dashboard.home.arpa/group: "Documents & Money"
+          dashboard.home.arpa/icon: "paperless-ngx"
         hostnames: ["docs.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal
