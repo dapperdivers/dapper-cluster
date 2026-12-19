@@ -1,0 +1,31 @@
+---
+# The identity Flux uses to apply the start page's configuration from the private
+# dapperdivers/briefing-dashboard repository (the glance-config Kustomization, #6344).
+# That repository's main branch has no protection and the knights push to it, so whatever
+# it holds is applied with these rights and no more: ConfigMaps in this namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: glance-config
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: glance-config
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: glance-config
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: glance-config
+subjects:
+  - kind: ServiceAccount
+    name: glance-config
+    namespace: selfhosted
