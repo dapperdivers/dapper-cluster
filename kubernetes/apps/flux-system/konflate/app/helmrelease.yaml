@@ -28,6 +28,9 @@ spec:
       existingSecret: konflate-secret
     httpRoute:
       enabled: true
+      annotations:
+        dashboard.home.arpa/name: Konflate
+        dashboard.home.arpa/group: Infrastructure
       parentRefs:
         - name: internal
           namespace: network

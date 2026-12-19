@@ -93,6 +93,9 @@ spec:
       annotations:
         # Don't self-monitor the status page.
         gatus.home-operations.com/enabled: "false"
+        dashboard.home.arpa/name: Gatus
+        dashboard.home.arpa/group: Observability
+        dashboard.home.arpa/icon: gatus
       hostnames:
         - "status.${SECRET_DOMAIN}"
       parentRefs:

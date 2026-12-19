@@ -7,6 +7,8 @@ metadata:
   namespace: observability
   annotations:
     authentik.home.arpa/forward-auth: "true"
+    dashboard.home.arpa/name: Alertmanager
+    dashboard.home.arpa/group: Observability
 spec:
   parentRefs:
     - name: internal
@@ -24,6 +26,9 @@ metadata:
   namespace: observability
   annotations:
     authentik.home.arpa/forward-auth: "true"
+    dashboard.home.arpa/name: Prometheus
+    dashboard.home.arpa/group: Observability
+    dashboard.home.arpa/icon: prometheus
 spec:
   parentRefs:
     - name: internal

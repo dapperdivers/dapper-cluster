@@ -7,6 +7,8 @@ metadata:
   namespace: observability
   annotations:
     authentik.home.arpa/forward-auth: "true"
+    dashboard.home.arpa/name: Goldilocks
+    dashboard.home.arpa/group: Observability
 spec:
   parentRefs:
     - name: internal

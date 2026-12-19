@@ -25,6 +25,10 @@ kind: HTTPRoute
 metadata:
   name: aruba-proxy
   namespace: network
+  annotations:
+    dashboard.home.arpa/name: Aruba S2500
+    dashboard.home.arpa/group: Infrastructure
+    dashboard.home.arpa/icon: hpe-aruba
 spec:
   parentRefs:
     - { name: internal, namespace: network }
@@ -48,6 +52,9 @@ kind: HTTPRoute
 metadata:
   name: brocade-proxy
   namespace: network
+  annotations:
+    dashboard.home.arpa/name: Brocade ICX6610
+    dashboard.home.arpa/group: Infrastructure
 spec:
   parentRefs:
     - { name: internal, namespace: network }
@@ -77,6 +84,10 @@ kind: HTTPRoute
 metadata:
   name: css326-proxy
   namespace: network
+  annotations:
+    dashboard.home.arpa/name: MikroTik CSS326
+    dashboard.home.arpa/group: Infrastructure
+    dashboard.home.arpa/icon: mikrotik
 spec:
   parentRefs:
     - { name: internal, namespace: network }
@@ -130,6 +141,10 @@ kind: HTTPRoute
 metadata:
   name: nray-house-proxy
   namespace: network
+  annotations:
+    dashboard.home.arpa/name: "MikroTik nRAY (House)"
+    dashboard.home.arpa/group: Infrastructure
+    dashboard.home.arpa/icon: mikrotik
 spec:
   parentRefs:
     - { name: internal, namespace: network }
@@ -153,6 +168,10 @@ kind: HTTPRoute
 metadata:
   name: nray-shop-proxy
   namespace: network
+  annotations:
+    dashboard.home.arpa/name: "MikroTik nRAY (Shop)"
+    dashboard.home.arpa/group: Infrastructure
+    dashboard.home.arpa/icon: mikrotik
 spec:
   parentRefs:
     - { name: internal, namespace: network }

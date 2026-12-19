@@ -29,6 +29,10 @@ kind: HTTPRoute
 metadata:
   name: firewall-proxy
   namespace: network
+  annotations:
+    dashboard.home.arpa/name: OPNsense
+    dashboard.home.arpa/group: Infrastructure
+    dashboard.home.arpa/icon: opnsense
 spec:
   parentRefs:
     - name: internal
