@@ -1,0 +1,18 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: glance-fixture
+data:
+  card.html: |
+    <div class="fixture">
+      <p><a href="https://example.org/plain">plain link</a></p>
+      <p><a href="https://example.org/newtab" target="_blank" rel="noopener">new tab link</a></p>
+      <form method="post" action="/fixture-post"><input type="text" name="q" value="x"><button type="submit">Post</button></form>
+      <p id="fx-text">script not run</p>
+      <script>document.getElementById("fx-text").textContent = "script ran";</script>
+      <p style="color: red; font-weight: bold">inline style</p>
+      <img src="https://example.org/pixel.png" alt="fixture image" width="16" height="16">
+    </div>
+  status.json: |
+    {"name": "fixture", "count": 7}

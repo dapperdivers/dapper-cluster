@@ -10,6 +10,7 @@ resources:
   - ./actual/ks.yaml
   - ./atuin/ks.yaml
   - ./entropy/ks.yaml
+  - ./glance/ks.yaml
   - ./firefly/ks.yaml
   - ./unifi/ks.yaml
   - ./gotenberg/ks.yaml

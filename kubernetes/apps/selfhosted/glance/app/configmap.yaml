@@ -1,0 +1,63 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: glance-config
+data:
+  glance.yml: |
+    server:
+      port: 8080
+    theme:
+      background-color: 240 13 14
+      primary-color: 51 33 68
+      contrast-multiplier: 1.2
+    pages:
+      - name: Home
+        columns:
+          - size: small
+            widgets:
+              - type: monitor
+                title: Apps
+                cache: 1m
+                sites:
+                  - title: Actual
+                    url: https://actual.${SECRET_DOMAIN}
+                  - title: Miniflux
+                    url: https://rss.${SECRET_DOMAIN}
+                  - title: Paperless
+                    url: https://docs.${SECRET_DOMAIN}
+                  - title: SearXNG
+                    url: https://search.${SECRET_DOMAIN}
+                  - title: Atuin
+                    url: https://sh.${SECRET_DOMAIN}
+          - size: full
+            widgets:
+              - type: rss
+                title: Feeds
+                limit: 10
+                collapse-after: 5
+                cache: 1h
+                feeds:
+                  - url: https://kubernetes.io/feed.xml
+                    title: Kubernetes blog
+                  - url: https://github.com/siderolabs/talos/releases.atom
+                    title: Talos releases
+      - name: Trial
+        slug: trial
+        columns:
+          - size: full
+            widgets:
+              # Fixture served by the "fixture" controller. HTML is shown
+              # escaped until allow-potentially-dangerous-html is true.
+              - type: extension
+                title: Extension fixture
+                url: http://glance-fixture.selfhosted.svc.cluster.local:8080/card.html
+                fallback-content-type: html
+                allow-potentially-dangerous-html: false
+                cache: 1m
+              - type: custom-api
+                title: Custom API fixture
+                url: http://glance-fixture.selfhosted.svc.cluster.local:8080/status.json
+                cache: 1m
+                template: |
+                  <p>{{ .JSON.String "name" }}: {{ .JSON.Int "count" }}</p>
