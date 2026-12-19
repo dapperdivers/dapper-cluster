@@ -23,7 +23,9 @@ spec:
     Maintenance team for the dapper-cluster GitOps repository (Flux, Talos,
     Kubernetes manifests, Taskfiles, scripts and docs). Route here for:
     standardizing manifests, repository layout, task and tooling work, and
-    documentation in dapperdivers/dapper-cluster.
+    documentation in dapperdivers/dapper-cluster. Also builds the owner's
+    start page cards in dapperdivers/briefing-dashboard (a small Python
+    service), from issues there.
     Do NOT route Round Table platform development (use roundtable-dev) or
     personal tasks (use personal) here.
   nats:
@@ -40,8 +42,9 @@ spec:
   # own. cluster-lead and cluster-coder get it too, after claude-setup-token.
   secrets:
     - name: roundtable-secret
-  # An installation token for dapper-cluster only: contents, pull requests and
-  # issues, no workflows (infrastructure/app/github-token.yaml).
+  # An installation token for dapper-cluster and briefing-dashboard only:
+  # contents, pull requests and issues, no workflows
+  # (infrastructure/app/github-token.yaml).
   github:
     tokenSecretRef:
       name: dapper-cluster-github-token
@@ -61,6 +64,10 @@ spec:
       name: cluster-pr-pipeline
     repos:
       - dapperdivers/dapper-cluster
+      # The start page's card service (owner decision 2026-12-18). A private
+      # repository with no branch protection: the lead merges only after its
+      # Build workflow is green.
+      - dapperdivers/briefing-dashboard
     readyLabel: rt:ready
     inProgressLabel: rt:in-progress
     needsHumanLabel: needs-human
@@ -89,6 +96,7 @@ spec:
       - "roundtable-knights[bot]"
     repos:
       - dapperdivers/dapper-cluster
+      - dapperdivers/briefing-dashboard
     chainRef:
       name: cluster-pr-pipeline-feedback
     maxAttempts: 3

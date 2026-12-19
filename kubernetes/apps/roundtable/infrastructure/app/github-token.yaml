@@ -60,9 +60,10 @@ spec:
 ---
 # Token for the cluster table (knights/app/roundtable-cluster.yaml), whose
 # knights work on dapperdivers/dapper-cluster itself (owner decision
-# 2026-12-01). Same app, but the installation on the dapperdivers account,
-# narrowed to this one repository: contents, pull requests and issues, no
-# `workflows`.
+# 2026-12-01) and, since 2026-12-18, on dapperdivers/briefing-dashboard (the
+# start page's card service). Same app, but the installation on the
+# dapperdivers account, narrowed to these two repositories: contents, pull
+# requests and issues, no `workflows`.
 # This token comes from the roundtable-knights app (roundtable-k8s/roundtable#711),
 # not dunce-bot, so a knight pull request has its own author. The path limit in
 # .github/workflows/ci.yaml ("Round Table - Knight PR Paths") keys on that author,
@@ -77,6 +78,7 @@ spec:
   installID: "187653045"
   repositories:
     - dapper-cluster
+    - briefing-dashboard
   permissions:
     contents: write
     pull_requests: write
