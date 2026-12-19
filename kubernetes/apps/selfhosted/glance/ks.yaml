@@ -46,6 +46,7 @@ spec:
     - name: glance-source
   path: ./deploy
   prune: true
+  serviceAccountName: glance-config
   sourceRef:
     kind: GitRepository
     name: briefing-dashboard
