@@ -1,6 +1,7 @@
 ---
 # The start page's card service and its converter job, both from one image built in the
-# private dapperdivers/briefing-dashboard repository.
+# private dapperdivers/briefing-dashboard repository (source private, image public, as
+# with vault-jobs).
 #   - briefing-dashboard: serves HTML cards at /cards/<name>. Glance (../../glance) shows
 #     them with extension widgets. It never mounts the vault.
 #   - convert: a CronJob that reads the daily briefing's Markdown notes from the vault
@@ -27,8 +28,6 @@ spec:
     defaultPodOptions:
       # Only the card service talks to the Kubernetes API (below).
       automountServiceAccountToken: false
-      imagePullSecrets:
-        - name: briefing-dashboard-pull
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
