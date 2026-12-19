@@ -43,6 +43,9 @@
   color: "ee0701"
 # Round Table: the cluster table picks up rt:ready issues
 # (kubernetes/apps/roundtable/knights/app/roundtable-cluster.yaml)
+- name: groomed
+  color: "1d76db"
+  description: "Written in the groomed shape: goal, context, tasks, acceptance, out of scope"
 - name: rt:ready
   color: "0e8a16"
   description: Ready for the Round Table's cluster knights to pick up
