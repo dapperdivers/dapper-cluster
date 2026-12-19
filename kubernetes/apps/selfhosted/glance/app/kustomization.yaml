@@ -5,4 +5,5 @@ kind: Kustomization
 resources:
   - ./configmap.yaml
   - ./fixture-configmap.yaml
+  - ./ciliumnetworkpolicy.yaml
   - ./helmrelease.yaml

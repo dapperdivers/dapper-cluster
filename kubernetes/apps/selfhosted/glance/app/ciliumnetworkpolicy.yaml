@@ -1,0 +1,24 @@
+---
+# The fixture is only meant for Glance (and anything else in this namespace):
+# a ClusterIP Service alone is reachable from the whole cluster.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: glance-fixture
+spec:
+  description: Glance fixture server, only from the selfhosted namespace.
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/controller: fixture
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: selfhosted
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    # Kubelet probes.
+    - fromEntities:
+        - host
