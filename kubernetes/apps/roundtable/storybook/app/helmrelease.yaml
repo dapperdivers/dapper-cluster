@@ -69,6 +69,10 @@ spec:
 
     route:
       app:
+        annotations:
+          dashboard.home.arpa/name: "Round Table Storybook"
+          dashboard.home.arpa/group: "Tools"
+          dashboard.home.arpa/icon: "storybook"
         hostnames: ["roundtable-storybook.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

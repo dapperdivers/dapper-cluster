@@ -240,6 +240,10 @@ spec:
     route:
       # Open on purpose: has its own gateway token; clients connect by program.
       app:
+        annotations:
+          dashboard.home.arpa/name: "OpenClaw"
+          dashboard.home.arpa/group: "AI"
+          dashboard.home.arpa/icon: "openclaw"
         hostnames: ["molt.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal
@@ -250,6 +254,9 @@ spec:
                 port: http
       syncthing:
         annotations:
+          dashboard.home.arpa/name: "Syncthing (OpenClaw)"
+          dashboard.home.arpa/group: "Tools"
+          dashboard.home.arpa/icon: "syncthing"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["molt-syncthing.${SECRET_DOMAIN}"]
         parentRefs:

@@ -6,6 +6,9 @@ metadata:
   name: authentik-server
   namespace: security
   annotations:
+    dashboard.home.arpa/name: "Authentik"
+    dashboard.home.arpa/group: "Security"
+    dashboard.home.arpa/icon: "authentik"
     # Authentik is the IdP — it must be reachable wherever apps are (incl. publicly
     # exposed apps like hass + mobile). On the external Gateway it's published to public
     # DNS via the Cloudflare tunnel; LAN clients still reach it locally because

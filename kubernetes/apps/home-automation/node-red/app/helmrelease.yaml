@@ -67,6 +67,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Node-RED"
+          dashboard.home.arpa/group: "Home"
+          dashboard.home.arpa/icon: "node-red"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
         parentRefs:

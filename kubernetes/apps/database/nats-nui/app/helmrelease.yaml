@@ -87,6 +87,8 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "NATS NUI"
+          dashboard.home.arpa/group: "Infrastructure"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["nats-nui.${SECRET_DOMAIN}"]
         parentRefs:

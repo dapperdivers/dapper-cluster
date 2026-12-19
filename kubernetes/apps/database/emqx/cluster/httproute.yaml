@@ -5,6 +5,10 @@ kind: HTTPRoute
 metadata:
   name: emqx
   namespace: database
+  annotations:
+    dashboard.home.arpa/name: "EMQX"
+    dashboard.home.arpa/group: "Infrastructure"
+    dashboard.home.arpa/icon: "emqx"
 spec:
   parentRefs:
     - name: internal
