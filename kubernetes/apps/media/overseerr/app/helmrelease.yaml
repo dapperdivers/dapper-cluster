@@ -89,6 +89,9 @@ spec:
       # Own login: Overseerr sign-in with Plex accounts; no forward-auth.
       app:
         annotations:
+          dashboard.home.arpa/name: "Overseerr"
+          dashboard.home.arpa/group: "Media"
+          dashboard.home.arpa/icon: "overseerr"
           gatus.home-operations.com/endpoint: |-
             path: /api/v1/status
         hostnames:

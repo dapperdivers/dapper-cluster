@@ -111,6 +111,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Sonarr"
+          dashboard.home.arpa/group: "Downloads"
+          dashboard.home.arpa/icon: "sonarr"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["sonarr.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:

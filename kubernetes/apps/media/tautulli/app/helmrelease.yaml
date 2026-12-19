@@ -93,6 +93,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Tautulli"
+          dashboard.home.arpa/group: "Media"
+          dashboard.home.arpa/icon: "tautulli"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:

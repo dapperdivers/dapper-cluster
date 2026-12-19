@@ -81,6 +81,9 @@ spec:
     route:
       app:
         annotations:
+          dashboard.home.arpa/name: "Prowlarr"
+          dashboard.home.arpa/group: "Downloads"
+          dashboard.home.arpa/icon: "prowlarr"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN_MEDIA}"]
         parentRefs:

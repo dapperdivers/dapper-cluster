@@ -203,6 +203,9 @@ spec:
         # so set it per-route: plex must be grey/DNS-only to bypass the
         # Cloudflare proxy and reach the WAN directly.
         annotations:
+          dashboard.home.arpa/name: "Plex"
+          dashboard.home.arpa/group: "Media"
+          dashboard.home.arpa/icon: "plex"
           external-dns.kubernetes.io/cloudflare-proxied: "false"
           gatus.home-operations.com/endpoint: |-
             path: /web/index.html
