@@ -53,6 +53,9 @@ spec:
       app:
         annotations:
           authentik.home.arpa/forward-auth: "true"
+          dashboard.home.arpa/name: PeaNUT
+          dashboard.home.arpa/group: Infrastructure
+          dashboard.home.arpa/icon: peanut
         hostnames: ["ups.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

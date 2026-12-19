@@ -11,6 +11,9 @@ metadata:
     gethomepage.dev/name: Grafana
     gethomepage.dev/icon: si-grafana
     gethomepage.dev/group: Monitoring
+    dashboard.home.arpa/name: Grafana
+    dashboard.home.arpa/group: Observability
+    dashboard.home.arpa/icon: grafana
 spec:
   parentRefs:
     - name: internal

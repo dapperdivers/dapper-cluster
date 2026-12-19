@@ -29,6 +29,10 @@ kind: HTTPRoute
 metadata:
   name: athena-proxy
   namespace: network
+  annotations:
+    dashboard.home.arpa/name: "Proxmox (Athena)"
+    dashboard.home.arpa/group: Infrastructure
+    dashboard.home.arpa/icon: proxmox
 spec:
   parentRefs:
     - name: internal
@@ -61,6 +65,10 @@ kind: HTTPRoute
 metadata:
   name: proxmox-proxy
   namespace: network
+  annotations:
+    dashboard.home.arpa/name: Proxmox
+    dashboard.home.arpa/group: Infrastructure
+    dashboard.home.arpa/icon: proxmox
 spec:
   parentRefs:
     - name: internal

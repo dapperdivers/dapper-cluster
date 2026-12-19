@@ -7,6 +7,7 @@ metadata:
   namespace: observability
   annotations:
     authentik.home.arpa/forward-auth: "true"
+    dashboard.home.arpa/enabled: "false"
 spec:
   parentRefs:
     - name: internal

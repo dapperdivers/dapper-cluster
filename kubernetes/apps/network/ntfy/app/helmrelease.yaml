@@ -109,6 +109,10 @@ spec:
     route:
       # Auth: ntfy's own login (user.db users/tokens, deny-all default access; see #5662).
       app:
+        annotations:
+          dashboard.home.arpa/name: ntfy
+          dashboard.home.arpa/group: Tools
+          dashboard.home.arpa/icon: ntfy
         hostnames: ["ntfy.${SECRET_DOMAIN}"]
         parentRefs:
           - name: external

@@ -146,6 +146,7 @@ spec:
       annotations:
         gatus.home-operations.com/endpoint: |-
           path: /badges/talos_version
+        dashboard.home.arpa/enabled: "false"
       hostnames: ["{{ .Release.Name }}.${SECRET_DOMAIN}"]
       parentRefs:
         - name: external
