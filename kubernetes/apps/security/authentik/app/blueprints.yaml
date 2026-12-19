@@ -302,6 +302,14 @@ data:
       - model: authentik_core.application
         identifiers: { slug: entropy }
         attrs: { name: Entropy, group: home, provider: !KeyOf entropy-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/firefly-iii.svg", meta_launch_url: "https://entropy.${SECRET_DOMAIN}" }
+      # glance
+      - model: authentik_providers_proxy.proxyprovider
+        identifiers: { name: Provider for Glance }
+        id: glance-provider
+        attrs: { <<: *proxy, external_host: "https://glance.${SECRET_DOMAIN}" }
+      - model: authentik_core.application
+        identifiers: { slug: glance }
+        attrs: { name: Glance, group: home, provider: !KeyOf glance-provider, meta_icon: "https://cdn.jsdelivr.net/gh/selfhst/icons/svg/glance.svg", meta_launch_url: "https://glance.${SECRET_DOMAIN}" }
       # Embedded outpost: disables the k8s Ingress AND declaratively owns the assigned-
       # provider list. Adding an app = its 2 entries above (with id:) + one !KeyOf line here.
       - model: authentik_outposts.outpost
@@ -361,4 +369,5 @@ data:
             - !KeyOf vaultsync-provider
             - !KeyOf fireflyimporter-provider
             - !KeyOf entropy-provider
+            - !KeyOf glance-provider
             - !KeyOf moltsyncthing-provider
