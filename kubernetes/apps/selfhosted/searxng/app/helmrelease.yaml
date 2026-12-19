@@ -78,6 +78,10 @@ spec:
     route:
       # Open (no forward-auth): search API called by other programs.
       app:
+        annotations:
+          dashboard.home.arpa/name: "SearXNG"
+          dashboard.home.arpa/group: "Tools"
+          dashboard.home.arpa/icon: "searxng"
         hostnames: ["search.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

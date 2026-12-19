@@ -77,6 +77,10 @@ spec:
     route:
       # Own login: Authentik OpenID Connect (ACTUAL_OPENID_* env above); no forward-auth.
       app:
+        annotations:
+          dashboard.home.arpa/name: "Actual Budget"
+          dashboard.home.arpa/group: "Documents & Money"
+          dashboard.home.arpa/icon: "actual-budget"
         hostnames: ["actual.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal

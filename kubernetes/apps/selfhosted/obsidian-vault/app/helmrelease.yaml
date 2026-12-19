@@ -88,6 +88,9 @@ spec:
     route:
       syncthing:
         annotations:
+          dashboard.home.arpa/name: "Syncthing (Obsidian Vault)"
+          dashboard.home.arpa/group: "Tools"
+          dashboard.home.arpa/icon: "syncthing"
           authentik.home.arpa/forward-auth: "true"
         hostnames: ["vault-sync.${SECRET_DOMAIN}"]
         parentRefs:

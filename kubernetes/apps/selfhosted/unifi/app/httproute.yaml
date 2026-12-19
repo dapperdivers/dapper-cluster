@@ -20,6 +20,10 @@ kind: HTTPRoute
 metadata:
   name: unifi
   namespace: selfhosted
+  annotations:
+    dashboard.home.arpa/name: "UniFi Network"
+    dashboard.home.arpa/group: "Infrastructure"
+    dashboard.home.arpa/icon: "ubiquiti-unifi"
 spec:
   parentRefs:
     - name: internal

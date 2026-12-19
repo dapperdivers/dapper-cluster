@@ -111,6 +111,9 @@ spec:
     route:
       # Open (no forward-auth): public site.
       app:
+        annotations:
+          dashboard.home.arpa/name: "Portfolio"
+          dashboard.home.arpa/group: "Tools"
         hostnames:
           - "{{ .Release.Name }}.${SECRET_DOMAIN_PERSONAL}"
           - "www.${SECRET_DOMAIN_PERSONAL}"

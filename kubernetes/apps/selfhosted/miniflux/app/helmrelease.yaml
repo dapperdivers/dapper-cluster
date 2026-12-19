@@ -109,6 +109,10 @@ spec:
     route:
       # Own login: Authentik OIDC (OAUTH2_* env above) plus local admin; no forward-auth.
       app:
+        annotations:
+          dashboard.home.arpa/name: "Miniflux"
+          dashboard.home.arpa/group: "Tools"
+          dashboard.home.arpa/icon: "miniflux"
         hostnames: ["rss.${SECRET_DOMAIN}"]
         parentRefs:
           - name: internal
