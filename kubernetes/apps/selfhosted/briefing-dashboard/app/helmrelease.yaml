@@ -62,6 +62,30 @@ spec:
                   secretKeyRef:
                     name: obsidian-vault-miniflux-secret
                     key: MINIFLUX_API_KEY
+              # Homelab page: alerts, status tiles (queries in the private
+              # repository's deploy/stats.json) and Flux objects.
+              ALERTMANAGER_URL: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093
+              ALERTMANAGER_PUBLIC_URL: https://alertmanager.${SECRET_DOMAIN}
+              PROMETHEUS_URL: http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090
+              STATS_CONFIG: /config/stats.json
+              # House page: entities listed in deploy/house.json. HASS_TOKEN is not set
+              # yet (no key in Infisical); the card says so until it is.
+              HASS_URL: http://home-assistant.home-automation.svc.cluster.local:8123
+              HASS_PUBLIC_URL: https://hass.${SECRET_DOMAIN}
+              HOUSE_CONFIG: /config/house.json
+              # Media page. Two instances of each, standard then UHD; the keys in
+              # briefing-dashboard-secret are in the same order.
+              SONARR_URLS: http://sonarr.media.svc.cluster.local,http://sonarr-uhd.media.svc.cluster.local
+              SONARR_NAMES: HD,UHD
+              RADARR_URLS: http://radarr.media.svc.cluster.local,http://radarr-uhd.media.svc.cluster.local
+              RADARR_NAMES: HD,UHD
+              TAUTULLI_URL: http://tautulli.media.svc.cluster.local:8181
+              # Buttons on the cards post to /actions/ on the start page's own
+              # hostname (the route below).
+              ACTIONS_ENABLED: "true"
+            envFrom:
+              - secretRef:
+                  name: briefing-dashboard-secret
             probes:
               liveness: &probes
                 enabled: true
@@ -120,7 +144,39 @@ spec:
           http:
             port: *port
 
+    # /actions/ on the start page's hostname goes to this service, so a card's form
+    # posts to the same origin, behind the same Authentik sign-in as Glance. Everything
+    # else on that hostname stays with Glance (the more specific path wins).
+    route:
+      actions:
+        annotations:
+          authentik.home.arpa/forward-auth: "true"
+          gatus.home-operations.com/enabled: "false"
+          dashboard.home.arpa/enabled: "false"
+        hostnames: ["glance.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: internal
+            namespace: network
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /actions/
+            backendRefs:
+              - identifier: app
+                port: http
+
     persistence:
+      # stats.json and house.json, built by Flux from deploy/ in the private
+      # dapperdivers/briefing-dashboard repository (the glance-config Kustomization).
+      config:
+        type: configMap
+        name: briefing-dashboard-config
+        advancedMounts:
+          briefing-dashboard:
+            app:
+              - path: /config
+                readOnly: true
       # The converter's output. Derived data, rebuilt from the notes on the next run,
       # so no backup. CephFS because the service and the job are separate pods.
       data:
@@ -156,6 +212,13 @@ spec:
           rules:
             - apiGroups: ["gateway.networking.k8s.io"]
               resources: ["httproutes"]
+              verbs: ["get", "list"]
+            # The Flux card: objects that are not ready.
+            - apiGroups: ["kustomize.toolkit.fluxcd.io"]
+              resources: ["kustomizations"]
+              verbs: ["get", "list"]
+            - apiGroups: ["helm.toolkit.fluxcd.io"]
+              resources: ["helmreleases"]
               verbs: ["get", "list"]
       bindings:
         briefing-dashboard:
