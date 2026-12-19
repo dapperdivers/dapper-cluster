@@ -6,3 +6,4 @@ resources:
   - ./fixture-configmap.yaml
   - ./ciliumnetworkpolicy.yaml
   - ./helmrelease.yaml
+  - ./rbac.yaml

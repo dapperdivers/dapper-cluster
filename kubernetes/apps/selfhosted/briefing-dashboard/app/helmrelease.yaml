@@ -1,0 +1,169 @@
+---
+# The start page's card service and its converter job, both from one image built in the
+# private dapperdivers/briefing-dashboard repository (source private, image public, as
+# with vault-jobs).
+#   - briefing-dashboard: serves HTML cards at /cards/<name>. Glance (../../glance) shows
+#     them with extension widgets. It never mounts the vault.
+#   - convert: a CronJob that reads the daily briefing's Markdown notes from the vault
+#     (read-only) and writes them as JSON to the data volume the service reads.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: briefing-dashboard
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: app-template
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+  values:
+    defaultPodOptions:
+      # Only the card service talks to the Kubernetes API (below).
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+
+    controllers:
+      briefing-dashboard:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          # The apps card lists HTTPRoutes (the ClusterRole below).
+          automountServiceAccountToken: true
+        containers:
+          app:
+            image: &image
+              repository: ghcr.io/dapperdivers/briefing-dashboard
+              tag: 2026.12.19.13@sha256:856325f75e839060ca584f71520ed792a75d3c0b23299a5823ea96dac11b9353
+            env:
+              TZ: &timeZone ${TIME_ZONE}
+              PORT: &port 8080
+              DATA_DIR: /data
+              # Reading card: the reader inside the cluster, and the address a browser uses
+              # for the "save" link.
+              MINIFLUX_URL: http://miniflux.selfhosted.svc.cluster.local:8080
+              MINIFLUX_PUBLIC_URL: https://rss.${SECRET_DOMAIN}
+              MINIFLUX_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: obsidian-vault-miniflux-secret
+                    key: MINIFLUX_API_KEY
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness: *probes
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+
+      # Every 10 minutes: the brief is written once a morning, and a run that finds
+      # nothing new writes nothing.
+      convert:
+        type: cronjob
+        cronjob:
+          schedule: "*/10 * * * *"
+          timeZone: *timeZone
+          concurrencyPolicy: Forbid
+          activeDeadlineSeconds: 300
+          successfulJobsHistory: 1
+          failedJobsHistory: 1
+        containers:
+          app:
+            image: *image
+            command: ["python3", "-m", "briefing_dashboard.convert"]
+            env:
+              TZ: *timeZone
+              BRIEF_DIR: /brief
+              DATA_DIR: /data
+              BRIEF_KEEP_DAYS: "30"
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+
+    service:
+      app:
+        controller: briefing-dashboard
+        ports:
+          http:
+            port: *port
+
+    persistence:
+      # The converter's output. Derived data, rebuilt from the notes on the next run,
+      # so no backup. CephFS because the service and the job are separate pods.
+      data:
+        type: persistentVolumeClaim
+        storageClass: cephfs-shared
+        accessMode: ReadWriteMany
+        size: 1Gi
+        advancedMounts:
+          briefing-dashboard:
+            app:
+              - path: /data
+                readOnly: true
+          convert:
+            app:
+              - path: /data
+      # The daily briefing notes only, read-only, and only in the job.
+      brief:
+        existingClaim: obsidian-second-brain
+        advancedMounts:
+          convert:
+            app:
+              - path: /brief
+                subPath: Agents/Briefings/Daily
+                readOnly: true
+
+    serviceAccount:
+      briefing-dashboard: {}
+
+    rbac:
+      roles:
+        briefing-dashboard:
+          type: ClusterRole
+          rules:
+            - apiGroups: ["gateway.networking.k8s.io"]
+              resources: ["httproutes"]
+              verbs: ["get", "list"]
+      bindings:
+        briefing-dashboard:
+          type: ClusterRoleBinding
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: ClusterRole
+            identifier: briefing-dashboard
+          subjects:
+            - kind: ServiceAccount
+              identifier: briefing-dashboard
