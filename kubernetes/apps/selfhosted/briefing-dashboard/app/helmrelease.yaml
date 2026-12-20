@@ -48,7 +48,7 @@ spec:
           app:
             image: &image
               repository: ghcr.io/dapperdivers/briefing-dashboard
-              tag: 2026.12.19.39@sha256:094b019e3ac2f3ad88e8196855b4ddf8711c5b58906fff59eb1dba929fd5a661
+              tag: 2026.12.19.41@sha256:5b8e7aacfdf7f9614dba3001130055fae1a2bc9e54250fa698212476e51eb12c
             env:
               TZ: &timeZone ${TIME_ZONE}
               PORT: &port 8080
