@@ -21,7 +21,7 @@ spec:
         - name: rook-ceph-tools
           # PINNED: Must match external Ceph cluster version (19.2.x Squid)
           # .renovate/allowedVersions.json5 limits this to v19.x
-          image: quay.io/ceph/ceph:v19.2.7
+          image: quay.io/ceph/ceph:v19.2.8@sha256:7ee84bfe74b0c3b13645338c71c21e08d4e1dd487e60200ddc9bfe230d2d765b
           command:
             - /bin/bash
             - -c
