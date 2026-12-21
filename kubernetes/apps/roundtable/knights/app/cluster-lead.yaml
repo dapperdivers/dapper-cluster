@@ -11,7 +11,7 @@ metadata:
     ai.roundtable.io/table: cluster
     ai.roundtable.io/round-table: cluster
 spec:
-  image: ghcr.io/roundtable-k8s/claude-knight:0726329330c6ccf36249006cb32b07c2569b312b
+  image: ghcr.io/roundtable-k8s/claude-knight:b331f8644cd0eb8d57acb76391086de6cb319456
   domain: lead
   # Read-only in the cluster, no Secrets (infrastructure/app/cluster-lead-rbac.yaml).
   serviceAccountName: cluster-lead
