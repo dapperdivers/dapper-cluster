@@ -100,3 +100,8 @@ spec:
               - path: /app/config/glance.yml
                 subPath: glance.yml
                 readOnly: true
+              # The start page's stylesheet, served by Glance at /assets/user.css
+              # (server.assets-path and theme.custom-css-file in glance.yml).
+              - path: /app/assets/user.css
+                subPath: user.css
+                readOnly: true
