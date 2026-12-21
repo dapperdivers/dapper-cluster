@@ -25,7 +25,7 @@ metadata:
     ai.roundtable.io/round-table: roundtable-dev
 spec:
   # Same claude-knight pin as rt-operator / rt-ui.
-  image: ghcr.io/roundtable-k8s/claude-knight:0726329330c6ccf36249006cb32b07c2569b312b
+  image: ghcr.io/roundtable-k8s/claude-knight:b331f8644cd0eb8d57acb76391086de6cb319456
   domain: local-models
   card:
     description: >-
