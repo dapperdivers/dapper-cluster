@@ -30,7 +30,7 @@ spec:
             # Serves MCP Streamable HTTP at /mcp (bearer token required) and /healthz.
             image:
               repository: ghcr.io/dapperdivers/mcp-servers
-              tag: 2026.12.21.54@sha256:8f11133cef92e9e8ee65e46a6342ea94cf286c6a478eafb1f8545256250e20e8
+              tag: 2026.12.22.57@sha256:35fe7a8c821242ef8d297b24a0405bb53cf6061752b1b48df6fb2f64b1e6ff05
             args: [web-search]
             env:
               TZ: ${TIME_ZONE}
