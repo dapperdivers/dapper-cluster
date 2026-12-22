@@ -31,7 +31,7 @@ spec:
             # HTTP at /mcp (bearer token required) and /healthz.
             image:
               repository: ghcr.io/dapperdivers/mcp-servers
-              tag: 2026.12.15.49@sha256:977e3e8bc0e0790cb2d37d24d85c05eb2f8b0a84c1990b9c99a2b089e74d9ce4
+              tag: 2026.12.21.54@sha256:8f11133cef92e9e8ee65e46a6342ea94cf286c6a478eafb1f8545256250e20e8
             args: [weather]
             env:
               TZ: ${TIME_ZONE}
