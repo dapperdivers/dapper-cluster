@@ -70,7 +70,7 @@ spec:
                   runAsGroup: 2016
                 containers:
                   - name: mkdir
-                    image: quay.io/ceph/ceph:v19.2.7
+                    image: quay.io/ceph/ceph:v19.2.8@sha256:7ee84bfe74b0c3b13645338c71c21e08d4e1dd487e60200ddc9bfe230d2d765b
                     env:
                       - name: VOLSYNC_DIR
                         value: "(( variables.dir ))"

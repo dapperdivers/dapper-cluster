@@ -31,7 +31,7 @@ spec:
               # PINNED: must match the external Ceph cluster (19.2.x Squid), same as
               # the toolbox. .renovate/allowedVersions.json5 limits this to v19.x.
               repository: quay.io/ceph/ceph
-              tag: v19.2.7
+              tag: v19.2.8@sha256:7ee84bfe74b0c3b13645338c71c21e08d4e1dd487e60200ddc9bfe230d2d765b
             command:
               - /bin/bash
               - -c
