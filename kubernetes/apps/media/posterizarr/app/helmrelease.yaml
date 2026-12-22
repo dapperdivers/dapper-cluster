@@ -46,7 +46,7 @@ spec:
           app:
             image:
               repository: ghcr.io/fscorrupt/posterizarr
-              tag: 4.0.12@sha256:31e5b387c96a2c4baa9aca03db0df193fe650dc9e248e77e6d14ac856f347efb
+              tag: 4.0.13@sha256:e7bccb9cc9d3322618a43d875e5731acdc4c16d377dd0859c7eb9573cf6a5d1b
             env:
               TZ: ${TIME_ZONE}
               # No RUN_TIME: the container timer stays off. The nightly
