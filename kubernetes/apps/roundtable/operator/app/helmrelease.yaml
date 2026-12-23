@@ -67,7 +67,7 @@ spec:
     # served. Earlier builds crashloop without agent-sandbox v1alpha1 (#186).
     image:
       repository: ghcr.io/roundtable-k8s/roundtable
-      tag: 549ca107da5971f4fd9b550276a731cada6f42b2
+      tag: dacc539e356994bb6abe2e77899989e0d3c0e68a
       pullPolicy: IfNotPresent
     # agent-sandbox v1.0.13 (agents.x-k8s.io/v1beta1) is installed in
     # agent-sandbox-system (#5103), and this build manages v1beta1 Sandboxes
