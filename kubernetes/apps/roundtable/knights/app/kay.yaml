@@ -12,7 +12,7 @@ metadata:
     # legacy label: shared-workspace mount and the mission planner still read only this one
     ai.roundtable.io/table: personal
 spec:
-  image: ghcr.io/roundtable-k8s/claude-knight:88bad193908088338157f4f4344fb9bfa201dc51
+  image: ghcr.io/roundtable-k8s/claude-knight:47f166dec62e1f26a87f253957664550abfdec2a
   domain: research
   # Claude plan (claude-knight, Claude Code CLI), like galahad. Decision 22, 2026-11-25.
   model: sonnet
