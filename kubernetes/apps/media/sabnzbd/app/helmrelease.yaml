@@ -40,6 +40,10 @@ spec:
                 sabnzbd.media.svc.cluster,
                 sabnzbd.media.svc.cluster.local,
                 sabnzbd.${SECRET_DOMAIN_MEDIA}
+              # The gateway sends X-Forwarded-For, which SABnzbd refuses unless it is told to
+              # read it and which peers may send it. Envoy's pod IP changes, so trust the pod CIDR.
+              SABNZBD__VERIFY_XFF_HEADER: "1"
+              SABNZBD__XFF_TRUSTED_HOSTS: 10.69.0.0/16
               PUSHOVER_ENABLED: true
             envFrom:
               - secretRef:
