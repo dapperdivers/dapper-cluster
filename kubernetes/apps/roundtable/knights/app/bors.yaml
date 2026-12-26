@@ -96,6 +96,9 @@ spec:
       value: subscription
     - name: CLAUDE_PLAN_RESERVE
       value: "1"
+    # High effort: nobody reviews Bors's pull requests before they merge.
+    - name: CLAUDE_EFFORT
+      value: high
     - name: TMPDIR
       value: /data/scratch
   prompt:
