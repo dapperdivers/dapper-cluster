@@ -35,7 +35,7 @@ spec:
               # will drop these cards one day (CUDA 13 cannot build for them).
               # Bump by hand, and rerun the short benchmark in #5844 when you do.
               repository: ghcr.io/ggml-org/llama.cpp
-              tag: server-cuda@sha256:c2a5213104868a3620e65d19d7610433783f59bdd08595425d9b7b3f47acf631
+              tag: server-cuda@sha256:06dc57316cfadf981ea168cc95758600125ec78b33ee6fe7617889b843daf809
             args:
               - --models-preset
               - /config/models.ini
