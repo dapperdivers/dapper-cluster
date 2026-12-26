@@ -18,7 +18,7 @@ metadata:
     # legacy label: shared-workspace mount and the mission planner still read only this one
     ai.roundtable.io/table: personal
 spec:
-  image: ghcr.io/roundtable-k8s/claude-knight:47f166dec62e1f26a87f253957664550abfdec2a
+  image: ghcr.io/roundtable-k8s/claude-knight:84ac910eefea5ba5eaa6d9cb5597fc0ebb1d6c6e
   domain: builder
   serviceAccountName: bors
   # Opus: its pull requests reach the live cluster without a human review.
