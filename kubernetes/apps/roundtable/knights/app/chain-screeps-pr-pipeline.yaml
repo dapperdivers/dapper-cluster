@@ -16,6 +16,9 @@
 # Rendered from chart 0.25.0-dev.g0b275dd. Re-render when the chart's template
 # changes; do not edit the steps by hand. What is specific to this repository
 # lives in the two knights' prompts, not here.
+# One change from the template, to keep when re-rendering: the label is
+# `rt:retry`, not `needs-human`. This table recovers by itself
+# (trigger-screeps-retry.yaml).
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/chain_v1alpha1.json
 ---
 apiVersion: ai.roundtable.io/v1alpha1
@@ -24,7 +27,7 @@ metadata:
   name: screeps-pr-pipeline
   namespace: roundtable
 spec:
-  description: "PR pipeline: plan → implement → review → fix loop → merge, or escalate to a human"
+  description: "PR pipeline: plan → implement → review → fix loop → merge, or retry later"
   roundTableRef:
     name: screeps
   timeoutSeconds: 86400
@@ -279,13 +282,13 @@ spec:
       when: '["fixloop_screeps_coder"].exists(s, steps[s].outcome == "Exhausted") || !["implement_screeps_coder_cheap", "implement_screeps_coder_fast", "implement_screeps_coder_deep", "split_screeps_coder"].exists(s, steps[s].phase == "Succeeded")'
       timeoutSeconds: 600
       task: |
-        Escalate {{ .Input }} to a human.
+        Hand {{ .Input }} to the retry check (trigger-screeps-retry.yaml).
         {{ with .Steps.fixloop_screeps_coder }}{{ if eq .Outcome "Exhausted" }}The PR(s) still need changes after {{ .Iterations }} fix rounds. Last review:
         {{ .Output }}{{ end }}{{ end }}
         {{ if eq .Steps.review.Phase "Skipped" }}No implementation ran: the plan named no known coder/model. Plan:
         {{ .Steps.plan.Output }}{{ end }}
 
-        Add the label `needs-human` (create it if missing) to the issue and to
+        Add the label `rt:retry` (create it if missing) to the issue and to
         every PR on the last review's "PRs:" line, and comment on each with the
         last review (or the plan) and why it was escalated. Do not merge.
         Reply with the URLs you labelled.

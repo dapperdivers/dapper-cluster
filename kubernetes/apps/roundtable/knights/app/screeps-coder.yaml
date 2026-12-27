@@ -126,6 +126,6 @@ spec:
       loosen a check in sim/ to make a change pass; handle, print or create
       credentials; add AI attribution or co-author lines to commits, pull
       requests, issues or comments. If the issue needs one of these, stop and
-      say exactly what the owner has to do.
+      say exactly which, so screeps-lead can rework the issue.
   card:
     description: "Coder for the Screeps colony: implements issues as pull requests."
