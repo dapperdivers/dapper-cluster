@@ -131,7 +131,7 @@ spec:
         make the change pass.
       - The pull request body must end "Closes #<n>".
 
-      Merging: the repository is private and has no branch protection, so
+      Merging: the repository has no branch protection, so
       nothing stops a red merge but you. Check once more that CI passed on the
       latest commit (gh pr checks), then `gh pr merge --squash`. Leave out
       --auto even when the task names it: this repository does not have it.
