@@ -153,6 +153,48 @@ spec:
           kind: GithubAccessToken
           name: roundtable-knights-dapperdivers
 ---
+# Token for the screeps table (knights/app/roundtable-screeps.yaml), whose
+# knights work on dapperdivers/screeps-colony and nothing else (owner decision
+# 2026-12-26). Same app and installation as the two above: contents, pull
+# requests and issues, no `workflows`.
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: GithubAccessToken
+metadata:
+  name: roundtable-knights-screeps
+  namespace: roundtable
+spec:
+  appID: "5999826"
+  installID: "187653045"
+  repositories:
+    - screeps-colony
+  permissions:
+    contents: write
+    pull_requests: write
+    # Issue pickup labels and comments on issues.
+    issues: write
+    metadata: read
+  auth:
+    privateKey:
+      secretRef:
+        name: roundtable-knights-key
+        key: privateKey
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: screeps-github-token
+  namespace: roundtable
+spec:
+  refreshInterval: 30m
+  target:
+    name: screeps-github-token
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: GithubAccessToken
+          name: roundtable-knights-screeps
+---
 # Private key of the roundtable-knights GitHub App (installed on dapperdivers and roundtable-k8s).
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret

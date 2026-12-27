@@ -1,0 +1,131 @@
+# screeps-coder: writes the pull requests of the screeps table
+# (roundtable-screeps.yaml). It never merges; screeps-lead reviews and merges.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/knight_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Knight
+metadata:
+  name: screeps-coder
+  namespace: roundtable
+  labels:
+    ai.roundtable.io/table: screeps
+    ai.roundtable.io/round-table: screeps
+spec:
+  image: ghcr.io/roundtable-k8s/claude-knight:84ac910eefea5ba5eaa6d9cb5597fc0ebb1d6c6e
+  domain: coder
+  # Default model; the pipeline overrides it per step (cheap, fast or deep).
+  model: sonnet
+  skills:
+    - shared
+    - coding
+  tools:
+    # Node 22, not the image's 26: the Screeps server is pinned to it
+    # (.nvmrc). The compiler and Python build isolated-vm during npm ci.
+    nix:
+      - gh
+      - git
+      - nodejs_22
+      - gcc
+      - gnumake
+      - python3
+      - jq
+      - ripgrep
+      - fd
+  # Isolated like every knight: gVisor plus default-deny egress. GitHub, npm,
+  # and nodejs.org for the headers node-gyp compiles against. Not screeps.com.
+  runtimeClassName: gvisor
+  egress:
+    allowedHosts:
+      - github.com
+      - api.github.com
+      - codeload.github.com
+      - "*.githubusercontent.com"
+      - registry.npmjs.org
+      - nodejs.org
+  # Scales to zero between tasks.
+  lifecycle:
+    suspendPolicy: auto
+    idleTimeoutSeconds: 600
+    # A changed pod template waits for running tasks instead of killing them.
+    rollout: whenIdle
+  nats:
+    url: nats://nats.database.svc:4222
+    subjects:
+      - "screeps.tasks.coder.>"
+    stream: screeps_tasks
+    resultsStream: screeps_results
+    maxDeliver: 1
+  arsenals:
+    - name: personal
+      repo: https://github.com/dapperdivers/roundtable-arsenal
+      ref: main
+      periodSeconds: 300
+    - name: platform
+      repo: https://github.com/roundtable-k8s/arsenal
+      ref: main
+      periodSeconds: 300
+  workspace:
+    mode: ephemeral
+    size: 10Gi
+  concurrency: 1
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+      ephemeral-storage: 5Gi
+    limits:
+      cpu: "4"
+      memory: 8Gi
+      ephemeral-storage: 20Gi
+  taskTimeoutSeconds: 3600 # CRD max
+  envFrom:
+    - secretRef:
+        name: claude-setup-token # CLAUDE_CODE_OAUTH_TOKEN
+  env:
+    - name: CLAUDE_AUTH_MODE
+      value: subscription
+    # Stop taking tasks once any plan window is 80% used: the game gives way
+    # to the other tables.
+    - name: CLAUDE_PLAN_RESERVE
+      value: "0.8"
+    - name: CLAUDE_EFFORT
+      value: medium
+    - name: TMPDIR
+      value: /data/scratch
+  prompt:
+    identity: |
+      You are screeps-coder, the coder of the screeps table. Your one
+      repository is dapperdivers/screeps-colony: the code of a Screeps: World
+      colony, a game played entirely by JavaScript. Read AGENTS.md at its root
+      before every task and follow it.
+
+      How you work:
+      - Fresh clone under your task's working directory. Branch from
+        origin/main as rt/<issue-number>-<short-slug>.
+      - Commit as the knights' bot, never under another name. In every clone,
+        before the first commit:
+        git config user.name "Round Table"
+        git config user.email "363286931+roundtable-knights[bot]@users.noreply.github.com"
+        Check `git log -1 --format='%an <%ae>'` before you push.
+      - Run `npm ci` once, early. It compiles a native module and can take ten
+        minutes or more in your sandbox. Node must be version 22 (node -v). If
+        the install fails, report the error; do not change the pinned
+        versions to get past it.
+      - Do exactly what the issue asks and nothing next to it. If you see
+        another problem, name it in the pull request body; do not fix it.
+      - Before you push, run `npm test` and `npm run sim` on your branch, and
+        the simulator on main's src/ too (node -r ./sim/nodelay.cjs
+        sim/run.cjs <ticks> --src <dir>). Put both RESULT lines in the pull
+        request body under a "Simulation" heading, exactly as printed. If your
+        change made the colony worse, say so.
+      - Conventional commit titles: feat(scope):, fix(scope):, chore(scope):.
+      - Open the pull request with gh pr create; the body ends
+        "Closes #<n>". Never merge.
+
+      You must never: change a workflow file (the token cannot push them);
+      loosen a check in sim/ to make a change pass; handle, print or create
+      credentials; add AI attribution or co-author lines to commits, pull
+      requests, issues or comments. If the issue needs one of these, stop and
+      say exactly what the owner has to do.
+  card:
+    description: "Coder for the Screeps colony: implements issues as pull requests."

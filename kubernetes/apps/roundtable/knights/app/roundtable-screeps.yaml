@@ -1,0 +1,79 @@
+# The screeps table (owner decision 2026-12-26): knights that write and improve
+# a Screeps: World colony in dapperdivers/screeps-colony. Screeps is a game
+# played by code, so the work is ordinary pull requests: screeps-lead plans and
+# reviews, screeps-coder writes the change, and CI runs the colony in a real
+# Screeps engine.
+#
+# Nothing here reaches the game yet. Merging only changes the repository; no
+# knight holds a Screeps token.
+#
+# To pause: set issuePickup.suspend: true (running chains finish).
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/roundtable_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: RoundTable
+metadata:
+  name: screeps
+  namespace: roundtable
+spec:
+  description: |
+    The team that builds a Screeps: World colony (a game played by JavaScript)
+    in dapperdivers/screeps-colony. Route here for: colony code, its simulator
+    and its tests. Do NOT route cluster, platform or personal work here.
+  nats:
+    url: nats://nats.database.svc:4222
+    subjectPrefix: screeps
+    tasksStream: screeps_tasks
+    resultsStream: screeps_results
+    createStreams: true
+    streamRetention: WorkQueue
+  knightSelector:
+    matchLabels:
+      ai.roundtable.io/table: screeps
+  # OPENROUTER_API_KEY for the table-owned planner, which has no envFrom of its own.
+  secrets:
+    - name: roundtable-secret
+  # An installation token for screeps-colony only: contents, pull requests and
+  # issues, no workflows (infrastructure/app/github-token.yaml).
+  github:
+    tokenSecretRef:
+      name: screeps-github-token
+      key: token
+  # Both knights run on claude-knight, so the aliases are Claude models.
+  modelAliases:
+    deep: opus
+    fast: sonnet
+    cheap: haiku
+  defaults:
+    taskTimeoutSeconds: 2700
+    concurrency: 1
+  policies:
+    maxMissions: 1
+  issuePickup:
+    chainRef:
+      name: screeps-pr-pipeline
+    repos:
+      - dapperdivers/screeps-colony
+    readyLabel: rt:ready
+    inProgressLabel: rt:in-progress
+    needsHumanLabel: needs-human
+    # The token cannot push workflow files.
+    humanPatterns:
+      - '\.github/workflows'
+    # One at a time to start: each issue is measured against main, and it keeps
+    # the game from crowding the other tables out of the shared Claude plan.
+    maxActive: 1
+    maxActivePerRepo: 1
+    intervalSeconds: 120
+    suspend: false
+  # A knight pull request whose CI goes red, or that conflicts with main, goes
+  # back to screeps-coder; after three tries it is labelled needs-human.
+  prFeedback:
+    enabled: true
+    authors:
+      - "roundtable-knights[bot]"
+    repos:
+      - dapperdivers/screeps-colony
+    chainRef:
+      name: screeps-pr-pipeline-feedback
+    maxAttempts: 3
