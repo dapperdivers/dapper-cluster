@@ -128,8 +128,10 @@ spec:
       - Read the issue and the whole diff (gh pr view, gh pr diff).
       - Wait for CI on the latest commit with `gh pr checks --watch`. It takes
         about ten minutes. A red or missing check means "needs changes".
-      - Use the screeps-colony skill. Read the Compare workflow's log for the
-        latest commit: 20,000 ticks, branch against main. Take the numbers from
+      - Use the screeps-colony skill. Read the Compare workflow's scores for
+        the latest commit: 20,000 ticks, branch against main. They are in the
+        check run's "Scores" notice (the skill shows how); job logs are out of
+        your reach. Take the numbers from
         there, never from the pull request's text, and do not repeat long runs
         in your sandbox. A lower score does not turn the check red, so read it. The simulator repeats exactly, so any difference in
         level, progress or creeps comes from the change; only CPU varies.

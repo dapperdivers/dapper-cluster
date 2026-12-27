@@ -35,7 +35,8 @@ spec:
            reply "nothing new" and stop.
         1. Measure. Find the completed runs of the Benchmark workflow on main
            since the last log comment (gh run list --workflow benchmark.yaml)
-           and take the RESULT lines from their logs. There is one run per
+           and take the RESULT lines from each check run's "Scores" notice (the
+           screeps-colony skill shows how; job logs are out of your reach). There is one run per
            merge that touched src/ or sim/. Do not run the benchmark yourself: it is too
            slow in your sandbox. If the newest run is older than two days or
            failed, say so in the log, and file an issue if the code caused it.
