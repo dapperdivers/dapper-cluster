@@ -47,6 +47,12 @@ resources:
   - cluster-coder.yaml
   - chain-cluster-pr-pipeline.yaml
   - chain-cluster-pr-pipeline-feedback.yaml
+  # The screeps table: knights that build a Screeps colony in dapperdivers/screeps-colony (2026-12-26)
+  - roundtable-screeps.yaml
+  - screeps-lead.yaml
+  - screeps-coder.yaml
+  - chain-screeps-pr-pipeline.yaml
+  - chain-screeps-pr-pipeline-feedback.yaml
   # Daily review of the Renovate pull requests that do not auto-merge
   - trigger-renovate-review.yaml
   # Daily review of the Dependabot pull requests in the roundtable-k8s repositories

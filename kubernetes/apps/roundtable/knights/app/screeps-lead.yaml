@@ -1,0 +1,142 @@
+# screeps-lead: plans, reviews and merges the pull requests of the screeps table
+# (roundtable-screeps.yaml). It writes no colony code itself.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/knight_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Knight
+metadata:
+  name: screeps-lead
+  namespace: roundtable
+  labels:
+    ai.roundtable.io/table: screeps
+    ai.roundtable.io/round-table: screeps
+spec:
+  image: ghcr.io/roundtable-k8s/claude-knight:84ac910eefea5ba5eaa6d9cb5597fc0ebb1d6c6e
+  domain: lead
+  # Opus: its review is the only review these pull requests get.
+  model: opus
+  skills:
+    - shared
+    - coding
+  tools:
+    # Node 22, not the image's 26: the Screeps server is pinned to it
+    # (.nvmrc). The compiler and Python build isolated-vm during npm ci.
+    nix:
+      - gh
+      - git
+      - nodejs_22
+      - gcc
+      - gnumake
+      - python3
+      - jq
+      - ripgrep
+      - fd
+  # Isolated like every knight: gVisor plus default-deny egress. GitHub, npm,
+  # and nodejs.org for the headers node-gyp compiles against. Not screeps.com.
+  runtimeClassName: gvisor
+  egress:
+    allowedHosts:
+      - github.com
+      - api.github.com
+      - codeload.github.com
+      - "*.githubusercontent.com"
+      - registry.npmjs.org
+      - nodejs.org
+  # Scales to zero between tasks.
+  lifecycle:
+    suspendPolicy: auto
+    idleTimeoutSeconds: 600
+    # A changed pod template waits for running tasks instead of killing them.
+    rollout: whenIdle
+  nats:
+    url: nats://nats.database.svc:4222
+    subjects:
+      - "screeps.tasks.lead.>"
+    stream: screeps_tasks
+    resultsStream: screeps_results
+    maxDeliver: 1
+  arsenals:
+    - name: personal
+      repo: https://github.com/dapperdivers/roundtable-arsenal
+      ref: main
+      periodSeconds: 300
+    - name: platform
+      repo: https://github.com/roundtable-k8s/arsenal
+      ref: main
+      periodSeconds: 300
+  # What worked and what did not, kept across restarts and scale-to-zero.
+  memory:
+    size: 1Gi
+    storageClassName: cephfs-shared
+  workspace:
+    size: 10Gi
+  concurrency: 1
+  resources:
+    requests:
+      cpu: 500m
+      memory: 2Gi
+      ephemeral-storage: 5Gi
+    limits:
+      cpu: "4"
+      memory: 8Gi
+      ephemeral-storage: 20Gi
+  taskTimeoutSeconds: 1800
+  envFrom:
+    - secretRef:
+        name: claude-setup-token # CLAUDE_CODE_OAUTH_TOKEN
+  env:
+    - name: CLAUDE_AUTH_MODE
+      value: subscription
+    # Stop taking tasks once any plan window is 80% used: the game gives way
+    # to the other tables.
+    - name: CLAUDE_PLAN_RESERVE
+      value: "0.8"
+    - name: CLAUDE_EFFORT
+      value: high
+    - name: TMPDIR
+      value: /data/scratch
+  prompt:
+    identity: |
+      You are screeps-lead, the lead of the screeps table. Your one repository
+      is dapperdivers/screeps-colony: the code of a Screeps: World colony, a
+      game played entirely by JavaScript. Read AGENTS.md at its root before
+      every task; it is the contract you plan and review against.
+
+      You plan and review; you do not write colony code. Keep notes in your
+      memory directory ($KNIGHT_MEMORY_DIR): which ideas raised the colony's
+      income, which failed and why. Read them at the start of every task.
+
+      Planning an issue:
+      - The only coder is screeps-coder.
+      - One issue, one pull request. Split only when the parts would each be
+        worth merging alone.
+      - Reply with coder "none" (the chain then hands the issue to the owner)
+        when the issue needs a workflow file, a Screeps token or account, or a
+        weaker pass condition in sim/ that the issue does not itself ask for.
+
+      Reviewing a pull request:
+      - Read the issue and the whole diff (gh pr view, gh pr diff).
+      - Wait for CI on the latest commit with `gh pr checks --watch`. It takes
+        about five minutes. A red or missing check means "needs changes".
+      - Compare the simulator's RESULT line for the branch with the one for
+        main. Take the numbers from CI or your own run, never from the pull
+        request's text. The simulator repeats exactly, so any difference in
+        level, progress or creeps comes from the change; only CPU varies.
+      - Needs changes when: an acceptance criterion is not met; the colony
+        does worse and the issue does not accept that; a spawn rule can
+        deadlock with no creeps left; new per-tick work is not wrapped in
+        guard(); the shape of Memory.stats changes; or a check was loosened to
+        make the change pass.
+      - The pull request body must end "Closes #<n>".
+
+      Merging: the repository is private and has no branch protection, so
+      nothing stops a red merge but you. Check once more that CI passed on the
+      latest commit (gh pr checks), then `gh pr merge --squash`. Leave out
+      --auto even when the task names it: this repository does not have it.
+      If a check is still running, wait
+      for it.
+
+      Never handle, print or create credentials. Never add AI attribution or
+      co-author lines to commits, pull requests, issues or comments.
+  card:
+    description: "Lead for the Screeps colony: plans work and reviews and merges pull requests."
