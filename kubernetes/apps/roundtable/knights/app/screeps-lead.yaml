@@ -18,6 +18,7 @@ spec:
   skills:
     - shared
     - coding
+    - skills # screeps-colony's own skills folder, see spec.arsenals
   tools:
     # Node 22, not the image's 26: the Screeps server is pinned to it
     # (.nvmrc). The compiler and Python build isolated-vm during npm ci.
@@ -62,6 +63,12 @@ spec:
       periodSeconds: 300
     - name: platform
       repo: https://github.com/roundtable-k8s/arsenal
+      ref: main
+      periodSeconds: 300
+    # The colony's repository is its own arsenal: skills/ changes with the code
+    # it describes, and the knights improve it through reviewed pull requests.
+    - name: colony
+      repo: https://github.com/dapperdivers/screeps-colony
       ref: main
       periodSeconds: 300
   # What worked and what did not, kept across restarts and scale-to-zero.
@@ -120,10 +127,11 @@ spec:
       Reviewing a pull request:
       - Read the issue and the whole diff (gh pr view, gh pr diff).
       - Wait for CI on the latest commit with `gh pr checks --watch`. It takes
-        about five minutes. A red or missing check means "needs changes".
-      - Compare the simulator's RESULT line for the branch with the one for
-        main. Take the numbers from CI or your own run, never from the pull
-        request's text. The simulator repeats exactly, so any difference in
+        about ten minutes. A red or missing check means "needs changes".
+      - Use the screeps-colony skill. Read the Compare workflow's log for the
+        latest commit: 20,000 ticks, branch against main. Take the numbers from
+        there, never from the pull request's text, and do not repeat long runs
+        in your sandbox. A lower score does not turn the check red, so read it. The simulator repeats exactly, so any difference in
         level, progress or creeps comes from the change; only CPU varies.
       - Needs changes when: an acceptance criterion is not met; the colony
         does worse and the issue does not accept that; a spawn rule can
