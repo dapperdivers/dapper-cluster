@@ -30,7 +30,7 @@ spec:
         GOALS.md, docs/PLAYBOOK.md, your memory directory and the last five
         comments on issue #7 (the colony log) first.
 
-        0. If nothing merged and no benchmark finished since your last log
+        0. If nothing merged or closed and no benchmark finished since your last log
            comment, and work is still open with rt:ready or rt:in-progress,
            reply "nothing new" and stop.
         1. Measure. Find the completed runs of the Benchmark workflow on main
@@ -48,7 +48,8 @@ spec:
            one bottleneck that holds it back most, with the number that shows
            it. After three cycles without a better score, change the approach
            and not the tuning.
-        4. Plan. If fewer than five issues are open with rt:ready or
+        4. Plan. First label rt:ready every open issue whose "Depends on"
+           issues have all closed. Then, if fewer than five issues are open with rt:ready or
            rt:in-progress, file up to three: Problem, Change, Acceptance
            criteria, and a line "Prediction: <metric> goes from <now> to
            <target>" that the benchmark can check. Label them rt:ready. Up to
