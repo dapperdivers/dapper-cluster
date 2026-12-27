@@ -1,6 +1,5 @@
 # Improvement cycle for the screeps table: a scheduled TASK for screeps-lead,
-# every three hours until the colony is competitive (owner decision
-# 2026-12-27), then daily. The pipeline builds what is asked; this decides what to ask
+# every three hours (owner decision 2026-12-27). The pipeline builds what is asked; this decides what to ask
 # for. It reads the benchmark that GitHub Actions runs after every merge, checks earlier
 # predictions, and files the next issues toward GOALS.md.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
@@ -45,7 +44,7 @@ spec:
            Compare the benchmark of its merge commit with the one before. Missed and
            worse than before: file an issue to revert it. Missed but harmless:
            rework it or let it go, and say which.
-        3. Choose. Take the first goal in GOALS.md that is not met. Name the
+        3. Choose. Take an unmet goal from GOALS.md, by the rule given there. Name the
            one bottleneck that holds it back most, with the number that shows
            it. After three cycles without a better score, change the approach
            and not the tuning.
@@ -66,5 +65,5 @@ spec:
 
         Never edit GOALS.md, never file an issue to change it, and never file
         one that connects to the live game or needs a Screeps account.
-        Reply with the log comment's link and one line on what comes next. When goal 3 is met, say
-        so first: the owner then slows this schedule down.
+        Reply with the log comment's link and one line on what comes next. When every goal but
+        4 is met, say so first: the owner then sets new ones.

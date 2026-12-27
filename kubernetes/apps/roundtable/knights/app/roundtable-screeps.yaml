@@ -62,8 +62,8 @@ spec:
     # The token cannot push workflow files.
     humanPatterns:
       - '\.github/workflows'
-    # Fast start (owner decision 2026-12-27): four at once until the colony is
-    # competitive (goal 3 in screeps-colony's GOALS.md), then back to one. The
+    # Fast start (owner decision 2026-12-27): four at once, kept after
+    # the first three goals were met. Back to one when the owner says so. The
     # knights' CLAUDE_PLAN_RESERVE still keeps 20% of the plan for other tables.
     maxActive: 4
     maxActivePerRepo: 4
