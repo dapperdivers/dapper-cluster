@@ -1,0 +1,68 @@
+# Improvement cycle for the screeps table: a scheduled TASK for screeps-lead,
+# every three hours until the colony is competitive (owner decision
+# 2026-12-27), then daily. The pipeline builds what is asked; this decides what to ask
+# for. It reads the benchmark that GitHub Actions runs after every merge, checks earlier
+# predictions, and files the next issues toward GOALS.md.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Trigger
+metadata:
+  name: screeps-cycle
+  namespace: roundtable
+spec:
+  roundTableRef:
+    name: screeps
+  source:
+    schedule:
+      cron: "45 1-22/3 * * *"
+      timeZone: America/New_York
+      # A run missed by more than two hours is skipped, not run late.
+      startingDeadlineSeconds: 7200
+  concurrency:
+    policy: Forbid
+  target:
+    knight:
+      name: screeps-lead
+      timeoutSeconds: 1800
+      task: |
+        Run the improvement cycle for dapperdivers/screeps-colony. Read
+        GOALS.md, docs/PLAYBOOK.md, your memory directory and the last five
+        comments on issue #7 (the colony log) first.
+
+        0. If nothing merged and no benchmark finished since your last log
+           comment, and work is still open with rt:ready or rt:in-progress,
+           reply "nothing new" and stop.
+        1. Measure. Find the completed runs of the Benchmark workflow on main
+           since the last log comment (gh run list --workflow benchmark.yaml)
+           and take the RESULT lines from their logs. There is one run per
+           merge that touched src/ or sim/. Do not run the benchmark yourself: it is too
+           slow in your sandbox. If the newest run is older than two days or
+           failed, say so in the log, and file an issue if the code caused it.
+        2. Learn. For each pull request merged since the last log comment whose
+           issue has a "Prediction:" line, say whether the scores bear it out.
+           Compare the benchmark of its merge commit with the one before. Missed and
+           worse than before: file an issue to revert it. Missed but harmless:
+           rework it or let it go, and say which.
+        3. Choose. Take the first goal in GOALS.md that is not met. Name the
+           one bottleneck that holds it back most, with the number that shows
+           it. After three cycles without a better score, change the approach
+           and not the tuning.
+        4. Plan. If fewer than five issues are open with rt:ready or
+           rt:in-progress, file up to three: Problem, Change, Acceptance
+           criteria, and a line "Prediction: <metric> goes from <now> to
+           <target>" that the benchmark can check. Label them rt:ready. Up to
+           four are built at once, so pick work that touches different files
+           in src/; when one needs another first, name it under "Depends on"
+           and leave out rt:ready until that one has merged. Do not
+           file what is already open or was closed as not planned, unless you
+           say what is different. docs/issues/ holds unfiled drafts; use one
+           when it fits the bottleneck.
+        5. Log. Comment on issue #7: a table of scores with the change since
+           last time, predictions kept and missed, the bottleneck, and the
+           issues you filed. Keep it under 250 words. Save lessons to memory.
+
+        Never edit GOALS.md, never file an issue to change it, and never file
+        one that connects to the live game or needs a Screeps account.
+        Reply with the log comment's link and one line on what comes next. When goal 3 is met, say
+        so first: the owner then slows this schedule down.

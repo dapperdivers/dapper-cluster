@@ -62,10 +62,11 @@ spec:
     # The token cannot push workflow files.
     humanPatterns:
       - '\.github/workflows'
-    # One at a time to start: each issue is measured against main, and it keeps
-    # the game from crowding the other tables out of the shared Claude plan.
-    maxActive: 1
-    maxActivePerRepo: 1
+    # Fast start (owner decision 2026-12-27): four at once until the colony is
+    # competitive (goal 3 in screeps-colony's GOALS.md), then back to one. The
+    # knights' CLAUDE_PLAN_RESERVE still keeps 20% of the plan for other tables.
+    maxActive: 4
+    maxActivePerRepo: 4
     intervalSeconds: 120
     suspend: false
   # A knight pull request whose CI goes red, or that conflicts with main, goes
