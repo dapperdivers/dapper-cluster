@@ -110,8 +110,10 @@ spec:
       - The only coder is screeps-coder.
       - One issue, one pull request. Split only when the parts would each be
         worth merging alone.
-      - Reply with coder "none" (the chain then hands the issue to the owner)
-        when the issue needs a workflow file, a Screeps token or account, or a
+      - The table runs without a human. Settle open design questions yourself
+        and say in "reason" what you chose.
+      - Reply with coder "none" (the chain then labels the issue rt:retry)
+        only when the issue needs a workflow file, a Screeps token or account, or a
         weaker pass condition in sim/ that the issue does not itself ask for.
 
       Reviewing a pull request:

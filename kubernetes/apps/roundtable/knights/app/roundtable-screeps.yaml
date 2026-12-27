@@ -56,7 +56,9 @@ spec:
       - dapperdivers/screeps-colony
     readyLabel: rt:ready
     inProgressLabel: rt:in-progress
-    needsHumanLabel: needs-human
+    # No human in this loop (owner decision 2026-12-26): what gets stuck is
+    # labelled rt:retry, and screeps-lead reworks it (trigger-screeps-retry.yaml).
+    needsHumanLabel: rt:retry
     # The token cannot push workflow files.
     humanPatterns:
       - '\.github/workflows'
@@ -67,7 +69,7 @@ spec:
     intervalSeconds: 120
     suspend: false
   # A knight pull request whose CI goes red, or that conflicts with main, goes
-  # back to screeps-coder; after three tries it is labelled needs-human.
+  # back to screeps-coder; after three tries it is labelled rt:retry.
   prFeedback:
     enabled: true
     authors:
@@ -77,3 +79,4 @@ spec:
     chainRef:
       name: screeps-pr-pipeline-feedback
     maxAttempts: 3
+    escalationLabel: rt:retry
