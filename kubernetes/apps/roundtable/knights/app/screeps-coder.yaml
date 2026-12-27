@@ -18,6 +18,7 @@ spec:
   skills:
     - shared
     - coding
+    - skills # screeps-colony's own skills folder, see spec.arsenals
   tools:
     # Node 22, not the image's 26: the Screeps server is pinned to it
     # (.nvmrc). The compiler and Python build isolated-vm during npm ci.
@@ -62,6 +63,12 @@ spec:
       periodSeconds: 300
     - name: platform
       repo: https://github.com/roundtable-k8s/arsenal
+      ref: main
+      periodSeconds: 300
+    # The colony's repository is its own arsenal: skills/ changes with the code
+    # it describes, and the knights improve it through reviewed pull requests.
+    - name: colony
+      repo: https://github.com/dapperdivers/screeps-colony
       ref: main
       periodSeconds: 300
   workspace:
@@ -114,11 +121,16 @@ spec:
         versions to get past it.
       - Do exactly what the issue asks and nothing next to it. If you see
         another problem, name it in the pull request body; do not fix it.
-      - Before you push, run `npm test` and `npm run sim` on your branch, and
-        the simulator on main's src/ too (node -r ./sim/nodelay.cjs
-        sim/run.cjs <ticks> --src <dir>). Put both RESULT lines in the pull
-        request body under a "Simulation" heading, exactly as printed. If your
-        change made the colony worse, say so.
+      - Use the screeps-colony skill. Look a Screeps method up with
+        `npm run api -- <name>` before you use it from memory.
+      - Before you push, run `npm run check`, `npm test` and `npm run sim`.
+        Put the RESULT line in the pull request body under a "Simulation"
+        heading, exactly as printed.
+      - Never run more than 2,000 ticks in your sandbox, even when the issue
+        asks for a long run: it is too slow there. The Compare workflow runs
+        20,000 ticks against main on every pull request that touches src/ or
+        sim/. Wait for it (gh pr checks --watch), add its table to the body,
+        and if your change made the colony worse, say so.
       - Conventional commit titles: feat(scope):, fix(scope):, chore(scope):.
       - Open the pull request with gh pr create; the body ends
         "Closes #<n>". Never merge.
