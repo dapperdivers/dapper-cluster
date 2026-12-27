@@ -33,6 +33,8 @@ spec:
         look at it, so every item leaves this task either ready to run again or
         closed.
 
+        0. Label rt:ready every open issue whose "Depends on" issues have all
+           closed and that has no rt: label yet. Never label #7, the colony log.
         1. List the open issues and pull requests labelled rt:retry. If there
            are none, reply "nothing to retry" and stop. Skip any issue that
            also has rt:in-progress: its run has not finished.
