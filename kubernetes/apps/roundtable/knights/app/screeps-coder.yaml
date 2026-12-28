@@ -74,16 +74,16 @@ spec:
   workspace:
     mode: ephemeral
     size: 30Gi
-  # Four issues at once (maxActive in roundtable-screeps.yaml).
-  concurrency: 4
+  # Six issues at once (maxActive in roundtable-screeps.yaml).
+  concurrency: 6
   resources:
     requests:
       cpu: "1"
       memory: 4Gi
       ephemeral-storage: 10Gi
     limits:
-      cpu: "8"
-      memory: 16Gi
+      cpu: "12"
+      memory: 24Gi
       ephemeral-storage: 40Gi
   taskTimeoutSeconds: 3600 # CRD max
   envFrom:
