@@ -51,6 +51,10 @@ spec:
            merge that touched src/ or sim/. Do not run the benchmark yourself: it is too
            slow in your sandbox. If the newest run is older than two days or
            failed, say so in the log, and file an issue if the code caused it.
+           For the goals about rivals, read the latest Versus and Duel
+           runs on main (the skill shows how). They play every two hours
+           and every night, not after each merge, so name the commit a
+           result is from and don't wait for one before you plan.
         2. Learn. For each pull request merged since the last log comment whose
            issue has a "Prediction:" line, say whether the scores bear it out.
            For an issue with several changes, judge the whole by the
