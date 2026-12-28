@@ -1,7 +1,8 @@
 # Improvement cycle for the screeps table: a scheduled TASK for screeps-lead,
 # every three hours (owner decision 2026-12-27). The pipeline builds what is asked; this decides what to ask
-# for. It reads the benchmark that GitHub Actions runs after every merge, checks earlier
-# predictions, and files the next issues toward GOALS.md.
+# for. It reads the benchmark that GitHub Actions runs after every merge and the live
+# colony's numbers (issue #48 of the colony's repository), checks earlier predictions,
+# and files the next issues toward GOALS.md.
 # yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
 ---
 apiVersion: ai.roundtable.io/v1alpha1
@@ -28,6 +29,15 @@ spec:
         Run the improvement cycle for dapperdivers/screeps-colony. Read
         GOALS.md, docs/PLAYBOOK.md, your memory directory and the last five
         comments on issue #7 (the colony log) first.
+
+        The colony plays on the official server. Issue #48 holds what it is
+        doing there, one row per hour; read it before step 0. If its state is
+        not "ok", hostiles are in the room, the CPU is near 20, the bucket is
+        falling, or the level, energy and creeps have stood still for a day,
+        that is this cycle's bottleneck: don't stop at step 0, put it first in
+        the log, and file the issue that fixes it before any other. The
+        simulator can be wrong about the real game; when the two disagree,
+        say so in the log.
 
         0. If nothing merged or closed and no benchmark finished since your last log
            comment, and work is still open with rt:ready or rt:in-progress,
@@ -60,10 +70,12 @@ spec:
            say what is different. docs/issues/ holds unfiled drafts; use one
            when it fits the bottleneck.
         5. Log. Comment on issue #7: a table of scores with the change since
-           last time, predictions kept and missed, the bottleneck, and the
+           last time, one line on the live colony (level, creeps, CPU,
+           bucket), predictions kept and missed, the bottleneck, and the
            issues you filed. Keep it under 250 words. Save lessons to memory.
 
-        Never edit GOALS.md, never file an issue to change it, and never file
-        one that connects to the live game or needs a Screeps account.
+        Never edit GOALS.md or issue #48, never file an issue to change them,
+        and never file one that connects to the live game or needs a Screeps
+        account.
         Reply with the log comment's link and one line on what comes next. When every goal but
         4 is met, say so first: the owner then sets new ones.
