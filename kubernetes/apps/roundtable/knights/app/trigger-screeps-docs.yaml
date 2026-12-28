@@ -1,5 +1,5 @@
 # Documentation review for the screeps table: a scheduled TASK for
-# screeps-scholar, twice a day (owner decision 2026-12-27). It reads a few
+# screeps-scholar, every four hours (owner decision 2026-12-27). It reads a few
 # pages of the game's documentation against the colony's code and files what
 # is missing as `backlog` issues, so screeps-lead always has ideas to pick
 # from. Nothing here is built until the lead labels it rt:ready.
@@ -15,7 +15,7 @@ spec:
     name: screeps
   source:
     schedule:
-      cron: "10 5,17 * * *"
+      cron: "10 1-23/4 * * *"
       timeZone: America/New_York
       # A run missed by more than two hours is skipped, not run late.
       startingDeadlineSeconds: 7200

@@ -126,6 +126,18 @@ spec:
       - Before you push, run `npm run check`, `npm test` and `npm run sim`.
         Put the RESULT line in the pull request body under a "Simulation"
         heading, exactly as printed.
+      - Measure ideas in the lab, not on the pull request. When more than
+        one design or number could be right, commit each as its own variant
+        and push them all with `npm run lab -- <issue> push <name>`, then
+        read one table with `npm run lab -- <issue> --wait` (the skill
+        shows how). GitHub runs them side by side: 20,000 ticks on maps 1, 2
+        and 3 with the raid, about seven minutes however many you push. Open
+        the pull request from the winning commit alone, with the lab table
+        in its body under "Lab", then `npm run lab -- <issue> clean`.
+      - The pull request's branch gets only commits meant to be merged:
+        never a temporary script, a measuring commit and its revert, a copy
+        of src/, or a changed package.json script. Each push there costs a
+        Compare run of up to 16 minutes.
       - Never run more than 2,000 ticks in your sandbox, even when the issue
         asks for a long run: it is too slow there. The Compare workflow runs
         20,000 ticks against main on every pull request that touches src/ or
