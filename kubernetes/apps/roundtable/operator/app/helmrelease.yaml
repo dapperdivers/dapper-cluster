@@ -93,7 +93,7 @@ spec:
         tag: 84ac910eefea5ba5eaa6d9cb5597fc0ebb1d6c6e
       dashboard:
         repository: ghcr.io/roundtable-k8s/roundtable-ui
-        tag: f4c4e4e2187cd7e2f22cfd7848a4138cf50dd6b3
+        tag: 949078fce95fac8cfb7caeab71489f0b6df6a08d
 
     # Operator manager. The chart default memory limit is 128Mi; the old
     # deployment ran with 256Mi. Pending the crashloop investigation
