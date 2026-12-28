@@ -53,6 +53,8 @@ spec:
            failed, say so in the log, and file an issue if the code caused it.
         2. Learn. For each pull request merged since the last log comment whose
            issue has a "Prediction:" line, say whether the scores bear it out.
+           For an issue with several changes, judge the whole by the
+           benchmark and each part by the lab table in the pull request.
            Compare the benchmark of its merge commit with the one before. Missed and
            worse than before: file an issue to revert it. Missed but harmless:
            rework it or let it go, and say which.
@@ -65,10 +67,20 @@ spec:
            fewer than eight issues are open with rt:ready or
            rt:in-progress, file up to three: Problem, Change, Acceptance
            criteria, and a line "Prediction: <metric> goes from <now> to
-           <target>" that the benchmark can check. Label them rt:ready. Up to
-           six are built at once, so pick work that touches different files
-           in src/; when one needs another first, name it under "Depends on"
-           and leave out rt:ready until that one has merged. Do not
+           <target>" that the benchmark can check. Label them rt:ready.
+           Plan by area, because two issues in one area change the same
+           lines and collide. The areas: the home economy (economy.js,
+           spawning.js, roles.js, planner.js), the neighbor rooms
+           (remote.js), defense (defense.js), recovery (recovery.js), and
+           the simulator and tools (sim/, tools/). Keep at most one issue per
+           area open with rt:ready or rt:in-progress, and make it a full
+           one: up to four related changes toward the bottleneck, numbered
+           under "Change", each with what you expect from it, and one
+           "Prediction:" line for all of them together. To add to an area
+           whose issue nobody has picked up yet (rt:ready, not
+           rt:in-progress), edit that issue. When one issue needs another
+           first, name it under "Depends on" and leave out rt:ready until
+           that one has merged. Do not
            file what is already open or was closed as not planned, unless you
            say what is different. docs/issues/ holds unfiled drafts; use one
            when it fits the bottleneck. Open issues labelled backlog are
@@ -76,7 +88,9 @@ spec:
            scheduled. When one fits the bottleneck, use it instead of filing
            your own: check it against the code, add the "Prediction:" line,
            remove backlog and label it rt:ready. It counts as one of your
-           three. Close as not planned the ones that will never pay.
+           three. Small backlog fixes in one area go together: put up to
+           four into one of them, and close the others with a comment that
+           names it. Close as not planned the ones that will never pay.
         5. Log. Comment on issue #7: a table of scores with the change since
            last time, one line on the live colony (level, creeps, CPU,
            bucket), predictions kept and missed, the bottleneck, and the

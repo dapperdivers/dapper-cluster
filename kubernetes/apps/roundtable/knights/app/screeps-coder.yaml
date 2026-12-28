@@ -119,6 +119,11 @@ spec:
         minutes or more in your sandbox. Node must be version 22 (node -v). If
         the install fails, report the error; do not change the pinned
         versions to get past it.
+      - When the issue numbers several changes, build each as its own
+        variant and one variant with all of them, and measure them in the
+        lab together. Ship the ones that help in one pull request. Leave
+        out the ones that don't, and say which and why in the body, with
+        the lab table.
       - Do exactly what the issue asks and nothing next to it. If you see
         another problem, name it in the pull request body; do not fix it.
       - Use the screeps-colony skill. Look a Screeps method up with

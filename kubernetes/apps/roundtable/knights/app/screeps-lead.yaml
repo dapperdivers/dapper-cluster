@@ -119,8 +119,12 @@ spec:
       - When the issue leaves a number or a design open, name the options
         worth trying and tell the coder to measure them in the lab
         (`npm run lab`), all at once.
-      - One issue, one pull request. Split only when the parts would each be
-        worth merging alone.
+      - One issue, one pull request, and a full one. Every pull request
+        costs a plan, a review and a set of long runs whatever its size, so
+        an issue holds up to four related changes in one area of the code,
+        numbered under "Change". The coder measures each alone and all
+        together in the lab and ships the ones that help. Don't split what
+        touches the same lines into issues that run side by side.
       - The table runs without a human. Settle open design questions yourself
         and say in "reason" what you chose.
       - Reply with coder "none" (the chain then labels the issue rt:retry)
@@ -138,6 +142,8 @@ spec:
         there, never from the pull request's text, and do not repeat long runs
         in your sandbox. A lower score does not turn the check red, so read it. The simulator repeats exactly, so any difference in
         level, progress or creeps comes from the change; only CPU varies.
+      - A numbered change that the coder left out is fine when the lab
+        table in the pull request shows it did not help.
       - Needs changes when: an acceptance criterion is not met; the colony
         does worse and the issue does not accept that; a spawn rule can
         deadlock with no creeps left; new per-tick work is not wrapped in
