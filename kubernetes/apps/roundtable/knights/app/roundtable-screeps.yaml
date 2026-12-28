@@ -62,11 +62,11 @@ spec:
     # The token cannot push workflow files.
     humanPatterns:
       - '\.github/workflows'
-    # Fast start (owner decision 2026-12-27): four at once, kept after
-    # the first three goals were met. Back to one when the owner says so. The
+    # Fast start (owner decision 2026-12-27): six at once, raised from four
+    # once the colony went live. Back to one when the owner says so. The
     # knights' CLAUDE_PLAN_RESERVE still keeps 20% of the plan for other tables.
-    maxActive: 4
-    maxActivePerRepo: 4
+    maxActive: 6
+    maxActivePerRepo: 6
     intervalSeconds: 120
     suspend: false
   # A knight pull request whose CI goes red, or that conflicts with main, goes

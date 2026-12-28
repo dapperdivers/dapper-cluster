@@ -77,16 +77,16 @@ spec:
     storageClassName: cephfs-shared
   workspace:
     size: 30Gi
-  # Reviews for four issues at once, beside the cycle and the retry check.
-  concurrency: 4
+  # Reviews for six issues at once, beside the cycle and the retry check.
+  concurrency: 6
   resources:
     requests:
       cpu: 500m
       memory: 2Gi
       ephemeral-storage: 5Gi
     limits:
-      cpu: "6"
-      memory: 12Gi
+      cpu: "8"
+      memory: 16Gi
       ephemeral-storage: 20Gi
   taskTimeoutSeconds: 1800
   envFrom:

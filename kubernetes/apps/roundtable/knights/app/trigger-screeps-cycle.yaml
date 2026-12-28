@@ -61,11 +61,12 @@ spec:
            it. After three cycles without a better score, change the approach
            and not the tuning.
         4. Plan. First label rt:ready every open issue whose "Depends on"
-           issues have all closed, except those labelled backlog. Then, if fewer than five issues are open with rt:ready or
+           issues have all closed, except those labelled backlog. Then, if
+           fewer than eight issues are open with rt:ready or
            rt:in-progress, file up to three: Problem, Change, Acceptance
            criteria, and a line "Prediction: <metric> goes from <now> to
            <target>" that the benchmark can check. Label them rt:ready. Up to
-           four are built at once, so pick work that touches different files
+           six are built at once, so pick work that touches different files
            in src/; when one needs another first, name it under "Depends on"
            and leave out rt:ready until that one has merged. Do not
            file what is already open or was closed as not planned, unless you
