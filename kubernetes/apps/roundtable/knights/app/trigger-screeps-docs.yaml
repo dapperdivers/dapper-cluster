@@ -1,0 +1,73 @@
+# Documentation review for the screeps table: a scheduled TASK for
+# screeps-scholar, twice a day (owner decision 2026-12-27). It reads a few
+# pages of the game's documentation against the colony's code and files what
+# is missing as `backlog` issues, so screeps-lead always has ideas to pick
+# from. Nothing here is built until the lead labels it rt:ready.
+# yaml-language-server: $schema=https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/ai.roundtable.io/trigger_v1alpha1.json
+---
+apiVersion: ai.roundtable.io/v1alpha1
+kind: Trigger
+metadata:
+  name: screeps-docs
+  namespace: roundtable
+spec:
+  roundTableRef:
+    name: screeps
+  source:
+    schedule:
+      cron: "10 5,17 * * *"
+      timeZone: America/New_York
+      # A run missed by more than two hours is skipped, not run late.
+      startingDeadlineSeconds: 7200
+  concurrency:
+    policy: Forbid
+  target:
+    knight:
+      name: screeps-scholar
+      timeoutSeconds: 1800
+      task: |
+        Review the game's documentation against dapperdivers/screeps-colony
+        and file what the colony is missing.
+
+        1. Prepare. Clone or update github.com/screeps/docs and the colony.
+           Read GOALS.md, docs/PLAYBOOK.md, your notes, and the titles of every
+           issue, open and closed (gh issue list --state all --limit 300).
+        2. Count the open issues labelled backlog. With 15 or more, file
+           nothing new: go to step 6.
+        3. Choose up to three pages, in this order:
+           - pages of the guide or the reference that changed in screeps/docs
+             since the commit in your notes;
+           - pages you have never read, the ones nearest to the goals under
+             "Now" in GOALS.md first;
+           - when every page is read, the one you read longest ago: the
+             colony's code has changed since.
+           Skip pages about the account, the market's fees in real money, the
+           terms of service and community servers.
+        4. Read each page whole, then the code it is about. Write down every
+           mechanic, structure, method, cost or limit on the page that the
+           colony does not use or gets wrong, with the lines in src/ that show
+           it.
+        5. File the best of them, at most three issues per run and never more
+           than 15 open with the label backlog. Skip what an open issue
+           covers, and what a closed one covered unless you say what is
+           different. Each issue:
+           - title like the others: "feat(economy): ...", "fix(defense): ...";
+           - Problem: what the documentation says, quoted, with the page's
+             address, and what the colony does today, with file and function;
+           - Change: what to build, small enough for one pull request;
+           - Acceptance criteria that the simulator or a unit test can check;
+           - When it matters: the controller level or the situation it needs,
+             and the goal in GOALS.md it serves;
+           - no "Prediction:" line: screeps-lead adds it when it schedules
+             the issue.
+           Label it backlog and nothing else. Never rt:ready.
+        6. Tidy. Close as not planned, with a one-line comment, every open
+           backlog issue that the code on main already does. At most five per
+           run.
+        7. Save to your notes: each page read, the screeps/docs commit, and the
+           issues filed or closed.
+
+        Never edit GOALS.md, issue #7 or issue #48, never open a pull request,
+        and never file an issue that needs a workflow file, a Screeps token or
+        the owner's account.
+        Reply with the pages read and one line per issue filed or closed.

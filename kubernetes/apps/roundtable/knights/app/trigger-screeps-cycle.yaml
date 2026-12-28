@@ -1,5 +1,6 @@
 # Improvement cycle for the screeps table: a scheduled TASK for screeps-lead,
-# every three hours (owner decision 2026-12-27). The pipeline builds what is asked; this decides what to ask
+# every hour (owner decision 2026-12-27: most issues finish within the hour, so a
+# three-hour cycle left the coder idle). Most runs stop at step 0. The pipeline builds what is asked; this decides what to ask
 # for. It reads the benchmark that GitHub Actions runs after every merge and the live
 # colony's numbers (issue #48 of the colony's repository), checks earlier predictions,
 # and files the next issues toward GOALS.md.
@@ -15,10 +16,10 @@ spec:
     name: screeps
   source:
     schedule:
-      cron: "45 1-22/3 * * *"
+      cron: "45 * * * *"
       timeZone: America/New_York
-      # A run missed by more than two hours is skipped, not run late.
-      startingDeadlineSeconds: 7200
+      # A run missed by more than half an hour is skipped, not run late.
+      startingDeadlineSeconds: 1800
   concurrency:
     policy: Forbid
   target:
@@ -59,7 +60,7 @@ spec:
            it. After three cycles without a better score, change the approach
            and not the tuning.
         4. Plan. First label rt:ready every open issue whose "Depends on"
-           issues have all closed. Then, if fewer than five issues are open with rt:ready or
+           issues have all closed, except those labelled backlog. Then, if fewer than five issues are open with rt:ready or
            rt:in-progress, file up to three: Problem, Change, Acceptance
            criteria, and a line "Prediction: <metric> goes from <now> to
            <target>" that the benchmark can check. Label them rt:ready. Up to
@@ -68,7 +69,12 @@ spec:
            and leave out rt:ready until that one has merged. Do not
            file what is already open or was closed as not planned, unless you
            say what is different. docs/issues/ holds unfiled drafts; use one
-           when it fits the bottleneck.
+           when it fits the bottleneck. Open issues labelled backlog are
+           ideas screeps-scholar took from the game's documentation, not yet
+           scheduled. When one fits the bottleneck, use it instead of filing
+           your own: check it against the code, add the "Prediction:" line,
+           remove backlog and label it rt:ready. It counts as one of your
+           three. Close as not planned the ones that will never pay.
         5. Log. Comment on issue #7: a table of scores with the change since
            last time, one line on the live colony (level, creeps, CPU,
            bucket), predictions kept and missed, the bottleneck, and the

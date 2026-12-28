@@ -51,12 +51,15 @@ resources:
   - roundtable-screeps.yaml
   - screeps-lead.yaml
   - screeps-coder.yaml
+  - screeps-scholar.yaml
   - chain-screeps-pr-pipeline.yaml
   - chain-screeps-pr-pipeline-feedback.yaml
   # Hourly: reworks what got stuck instead of handing it to the owner
   - trigger-screeps-retry.yaml
-  # Every three hours: reads the benchmark and files the next work toward the colony's goals
+  # Hourly: reads the benchmark and the live colony, and files the next work toward the colony's goals
   - trigger-screeps-cycle.yaml
+  # Twice a day: reads the game's documentation and files what the colony is missing as backlog issues
+  - trigger-screeps-docs.yaml
   # Daily review of the Renovate pull requests that do not auto-merge
   - trigger-renovate-review.yaml
   # Daily review of the Dependabot pull requests in the roundtable-k8s repositories
