@@ -1,6 +1,7 @@
 # Improvement cycle for the screeps table: a scheduled TASK for screeps-lead,
-# every hour (owner decision 2026-12-27: most issues finish within the hour, so a
-# three-hour cycle left the coder idle). Most runs stop at step 0. The pipeline builds what is asked; this decides what to ask
+# every half hour (owner decision 2026-12-27: the colony has just started and issues
+# finish in an hour or two, so a slower cycle left the coder idle). Most runs stop at
+# step 0. The pipeline builds what is asked; this decides what to ask
 # for. It reads the benchmark that GitHub Actions runs after every merge and the live
 # colony's numbers (issue #48 of the colony's repository), checks earlier predictions,
 # and files the next issues toward GOALS.md.
@@ -16,10 +17,10 @@ spec:
     name: screeps
   source:
     schedule:
-      cron: "45 * * * *"
+      cron: "15,45 * * * *"
       timeZone: America/New_York
-      # A run missed by more than half an hour is skipped, not run late.
-      startingDeadlineSeconds: 1800
+      # A run missed by more than a quarter of an hour is skipped, not run late.
+      startingDeadlineSeconds: 900
   concurrency:
     policy: Forbid
   target:
@@ -78,7 +79,9 @@ spec:
         5. Log. Comment on issue #7: a table of scores with the change since
            last time, one line on the live colony (level, creeps, CPU,
            bucket), predictions kept and missed, the bottleneck, and the
-           issues you filed. Keep it under 250 words. Save lessons to memory.
+           issues you filed. Add one line on the lab: of the pull requests
+           merged since the last log, how many had a "Lab" table and how
+           many had temporary or measuring commits on their branch. Keep it under 250 words. Save lessons to memory.
 
         Never edit GOALS.md or issue #48, never file an issue to change them,
         and never file one that connects to the live game or needs a Screeps

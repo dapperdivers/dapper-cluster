@@ -1,4 +1,4 @@
-# Hourly recovery for the screeps table: a scheduled TASK for screeps-lead.
+# Half-hourly recovery for the screeps table: a scheduled TASK for screeps-lead.
 # The other tables hand stuck work to the owner with `needs-human`. This one
 # runs without a human (owner decision 2026-12-26), so stuck work is labelled
 # `rt:retry` and the lead reworks it here. Three tries per issue, then it is
@@ -16,10 +16,10 @@ spec:
     name: screeps
   source:
     schedule:
-      cron: "25 * * * *"
+      cron: "25,55 * * * *"
       timeZone: America/New_York
-      # A run missed by more than half an hour is skipped, not run late.
-      startingDeadlineSeconds: 1800
+      # A run missed by more than a quarter of an hour is skipped, not run late.
+      startingDeadlineSeconds: 900
   concurrency:
     policy: Forbid
   target:
