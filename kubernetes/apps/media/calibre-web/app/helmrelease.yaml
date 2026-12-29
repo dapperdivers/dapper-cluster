@@ -34,6 +34,9 @@ spec:
               TZ: ${TIME_ZONE}
               PUID: "1000"
               PGID: "150"
+              # v5 starts one web worker per core (max 4), each up to ~550 MB under
+              # load, which would not fit the memory limit. 1 = one process, like v4.
+              CWA_WEB_WORKERS: "1"
             envFrom:
               - secretRef:
                   name: calibre-web-secret
