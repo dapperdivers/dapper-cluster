@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: brandawg93/peanut
-              tag: 6.2.0
+              tag: 6.4.0@sha256:43cfdfc87d086ba719d6710b14d4d203997fb578697fe864d401f85e9ef4dd43
             securityContext:
               privileged: true
             resources:
