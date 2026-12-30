@@ -11,7 +11,7 @@ metadata:
     ai.roundtable.io/table: screeps
     ai.roundtable.io/round-table: screeps
 spec:
-  image: ghcr.io/roundtable-k8s/claude-knight:84ac910eefea5ba5eaa6d9cb5597fc0ebb1d6c6e
+  image: ghcr.io/roundtable-k8s/claude-knight:3ca15eb36ccd4d34af939a86f7235ac795434022
   domain: lead
   # Opus: its review is the only review these pull requests get.
   model: opus
