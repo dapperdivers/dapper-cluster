@@ -36,7 +36,7 @@ uv = "0.14.0"
 # Formatting & linting (run via lefthook git hooks)
 oxfmt = "0.72.0"
 gitleaks = "8.30.1"
-zizmor = "1.33.1"
+zizmor = "1.34.0"
 helmfile = "1.10.0"
 kubectl = "1.38.0"
 task = "3.55.0"
