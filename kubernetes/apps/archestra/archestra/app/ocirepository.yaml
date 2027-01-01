@@ -12,6 +12,6 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 1.5.12
-    digest: sha256:084b9b0bd3e0b38a61c7278aa89f67b5ccea5dee891150aa25350f7193d8d52a
+    tag: 1.5.13
+    digest: sha256:f1ff7c944dca309a72cce111003e7fc2510d9315c785bcbc6714187b7acd92c5
   url: oci://ghcr.io/archestra-ai/helm-charts/archestra-platform
